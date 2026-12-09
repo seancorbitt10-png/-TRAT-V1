@@ -1,0 +1,327 @@
+{
+ "id": "quote-kit",
+ "name": "Quote Kit",
+ "tagline": "A quote calculator and price book for solo service pros, sold from your own Polar storefront.",
+ "icon": "calculator",
+ "plan": "free",
+ "category": "Digital products",
+ "setupCost": {
+  "min": 0,
+  "max": 0
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 0
+ },
+ "setupHours": 2,
+ "skill": "novice",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 150
+ },
+ "status": "in-testing",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A spreadsheet quote calculator, a price book and job forms for one trade, bundled as one download for about $19-29. Solo service pros use it to price jobs faster.",
+ "whatCustomerGets": "A calculator that turns lot size, service type and travel time into a quote, plus ready-to-send estimate and invoice templates. Saves the hour they would spend building one.",
+ "howItMakesMoney": [
+  "One-time sales on your own Polar page. Polar Starter takes 5% + 50 cents per sale. International cards and disputes cost extra ($15 per dispute).",
+  "At $19 you keep about $17.50 per sale before any extra card fees. Payouts go through Stripe to your own bank.",
+  "There is no plan fee on Free, so every sale is yours minus those fees."
+ ],
+ "risks": [
+  "Free templates from Jobber and FreshBooks compete with you. Your edge is the calculator, not the forms.",
+  "Traffic is the hard part. A great product page with no visitors earns nothing. Gumroad sellers earn a median of about $72 a month and fewer than 5% pass $1,000.",
+  "Prices in the kit are examples. Customers must adjust them for their area.",
+  "You must not claim the kit guarantees more jobs or income."
+ ],
+ "steps": [
+  {
+   "id": "account",
+   "title": "Create your Polar account",
+   "who": "you",
+   "minutes": 10,
+   "automation": "manual",
+   "instructions": [
+    "Go to polar.sh and sign up.",
+    "Create an organization with your own name or business name.",
+    "Confirm your email."
+   ],
+   "doneWhen": "You can see your Polar dashboard.",
+   "link": {
+    "label": "Open Polar",
+    "url": "https://polar.sh"
+   }
+  },
+  {
+   "id": "payouts",
+   "title": "Connect your payout account",
+   "who": "you",
+   "minutes": 10,
+   "automation": "manual",
+   "instructions": [
+    "In Polar, open Finance and set up payouts. Polar pays out through Stripe.",
+    "Complete the identity check Stripe asks for."
+   ],
+   "doneWhen": "Polar shows payouts as active.",
+   "note": "$TRAT never handles your ID or bank details. Stripe and Polar do."
+  },
+  {
+   "id": "niche",
+   "title": "Pick your niche",
+   "who": "you",
+   "minutes": 2,
+   "automation": "manual",
+   "instructions": [
+    "Choose a trade from the list on this page.",
+    "Each trade has limited spots so kits do not compete with each other."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "build",
+   "title": "$TRAT builds your kit",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes the calculator, price book and forms for your niche.",
+    "It also writes the product name, description and cover image."
+   ],
+   "doneWhen": "You can preview every file."
+  },
+  {
+   "id": "review",
+   "title": "Check the kit and the starting prices",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Open each file and read it once.",
+    "Check that the example prices look right for your area.",
+    "Tell $TRAT anything to change."
+   ],
+   "doneWhen": "You approve the kit.",
+   "note": "Nothing is published until you approve it."
+  },
+  {
+   "id": "page",
+   "title": "Publish the product on Polar",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "Polar has an API and a sandbox, so $TRAT can create the product, upload the files and set the price once you approve.",
+    "Until that connection is live, you do this by hand: Products, New product, upload, publish."
+   ],
+   "doneWhen": "Your product link opens in a private browser window.",
+   "link": {
+    "label": "Open Polar products",
+    "url": "https://polar.sh/dashboard"
+   }
+  },
+  {
+   "id": "share",
+   "title": "Share your link in 3 places",
+   "who": "you",
+   "minutes": 15,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT writes 3 short posts for places your customers already visit, such as trade groups where self-promotion is allowed.",
+    "Read each group rule first. Post with your link and answer questions."
+   ],
+   "doneWhen": "All 3 posts are live.",
+   "note": "You post, not $TRAT. Many groups ban links, and bot posting gets accounts banned."
+  },
+  {
+   "id": "track",
+   "title": "Check your first numbers",
+   "who": "trat",
+   "minutes": 5,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT reads orders from Polar.",
+    "Views come from your own link stats for now."
+   ],
+   "doneWhen": "You can see visits and sales on your dashboard."
+  }
+ ],
+ "niches": [
+  {
+   "name": "Landscaping and lawn care",
+   "score": 3.15,
+   "slotsLeft": 12,
+   "note": "523,071 solo businesses. Calculators already sell at about $22-29."
+  },
+  {
+   "name": "Plumbing and HVAC",
+   "score": 3.85,
+   "slotsLeft": 3,
+   "note": "Highest score, but contract rules vary by state. Hold until reviewed."
+  },
+  {
+   "name": "Electrical",
+   "score": 3.4,
+   "slotsLeft": 4,
+   "note": "Estimate calculators list near $29. Licensing rules vary by state."
+  },
+  {
+   "name": "House cleaning",
+   "score": 2.7,
+   "slotsLeft": 20,
+   "note": "Biggest audience, lowest receipts, and the most crowded."
+  },
+  {
+   "name": "Photography",
+   "score": 2.6,
+   "slotsLeft": 10,
+   "note": "Free contract templates are common."
+  },
+  {
+   "name": "Pet care",
+   "score": 2.25,
+   "slotsLeft": 10,
+   "note": "Smaller willingness to pay."
+  }
+ ],
+ "unit": {
+  "singular": "sale",
+  "plural": "sales",
+  "mode": "perSale",
+  "profitPerUnit": {
+   "min": 13,
+   "max": 17
+  },
+  "basis": "Price $19-$25. Polar 5% + 50 cents, plus a conservative allowance for international card fees. Gumroad median seller about $72 a month."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 6
+  },
+  "breakEvenMonths": {
+   "min": 0,
+   "max": 0
+  },
+  "basis": "No plan fee, so break-even is immediate. Time to the first sale depends entirely on whether you get visitors. Many never make one."
+ },
+ "ongoing": [
+  {
+   "task": "Answer customer questions",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Post in new places each week",
+   "who": "you",
+   "automation": "partial",
+   "note": "$TRAT drafts the posts."
+  },
+  {
+   "task": "Refresh the kit when prices change",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Watch sales and refunds",
+   "who": "trat",
+   "automation": "api"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 1,
+  "max": 3
+ },
+ "selling": {
+  "channel": "marketplace",
+  "summary": "You post in places your trade already gathers. There is no built-in audience on Polar, so traffic is on you."
+ },
+ "apis": [
+  {
+   "platform": "Polar",
+   "access": "open",
+   "what": "Create products, upload files, read orders. Sandbox and MCP available.",
+   "url": "https://polar.sh/docs",
+   "mcp": true
+  },
+  {
+   "platform": "Stripe (payouts via Polar)",
+   "access": "open",
+   "what": "Polar pays you through Stripe. $TRAT never touches the money.",
+   "url": "https://stripe.com/docs/connect"
+  }
+ ],
+ "approvals": [
+  "Publishing the product page",
+  "Changing the price",
+  "Any post to a public group"
+ ],
+ "compliance": [
+  {
+   "rule": "Honest marketing",
+   "how": "Do not claim income gains or guaranteed jobs. Say what the kit is: a calculator and templates.",
+   "verified": false
+  },
+  {
+   "rule": "Sales tax and VAT",
+   "how": "Polar acts as merchant of record for digital sales in its model. Confirm the exact terms before relying on it.",
+   "verified": false,
+   "url": "https://polar.sh/docs"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Polar Starter fee is 5% + 50 cents, Pro is $20 a month with 3.8% + 40 cents; $15 per dispute.",
+   "source": "Polar pricing",
+   "url": "https://polar.sh/resources/pricing",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Median Gumroad seller earns about $72 a month; under 5% pass $1,000 a month.",
+   "source": "earnly.ai / profitable.app Gumroad stats",
+   "url": "https://earnly.ai",
+   "kind": "data"
+  },
+  {
+   "claim": "Calculators and templates for trades already sell for about $22-29.",
+   "source": "Competitor listing check",
+   "url": "https://www.etsy.com",
+   "kind": "anecdote"
+  }
+ ],
+ "evidenceStrength": "mixed",
+ "milestones": [
+  {
+   "id": "setup",
+   "label": "Kit approved",
+   "hint": "You checked the files and prices.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "review"
+  },
+  {
+   "id": "live",
+   "label": "Product live",
+   "hint": "Your Polar link works.",
+   "kind": "launch",
+   "typical": "Day 1-2",
+   "afterStep": "page"
+  },
+  {
+   "id": "traffic",
+   "label": "First 100 visits",
+   "hint": "Visitors from your own posts.",
+   "kind": "traction",
+   "typical": "Weeks 1-4"
+  },
+  {
+   "id": "sale",
+   "label": "First sale",
+   "hint": "A stranger bought it.",
+   "kind": "revenue",
+   "typical": "1-6 months, if ever"
+  }
+ ],
+ "slotRule": "Each trade niche is capped so two users do not sell the same kit to the same audience. Slots are estimates until real data exists."
+}

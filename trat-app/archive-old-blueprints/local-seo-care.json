@@ -1,0 +1,252 @@
+{
+ "id": "local-seo-care",
+ "name": "Local SEO Care",
+ "tagline": "Monthly local search upkeep for small businesses: listings, Google profile posts and a plain-language report.",
+ "icon": "map-pin",
+ "plan": "pro",
+ "category": "Local services",
+ "setupCost": {
+  "min": 30,
+  "max": 120
+ },
+ "monthlyRunCost": {
+  "min": 30,
+  "max": 80
+ },
+ "setupHours": 10,
+ "skill": "advanced",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 1500
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A monthly service that keeps a business's online listings correct, posts updates to its Google profile and sends a plain report. Priced about $300-600 a month.",
+ "whatCustomerGets": "Correct name, address and phone everywhere, fresh Google posts, and a simple monthly summary.",
+ "howItMakesMoney": [
+  "A retainer of $300-600 per business.",
+  "Listing tools cost about $30-80 a month in total.",
+  "Local SEO takes 3-6 months to show results, so clients may quit early."
+ ],
+ "risks": [
+  "Results are slow and uncertain. Never promise rankings.",
+  "Churn is high when clients do not see movement.",
+  "Google Business Profile API access needs approval.",
+  "AI-generated mass content can trigger Google spam rules.",
+  "Agencies sell this at $800+ a month, so competition is real."
+ ],
+ "steps": [
+  {
+   "id": "tools",
+   "title": "Choose a listing tool",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT compares listing and citation tools by price and API access."
+   ],
+   "doneWhen": "You approve a tool."
+  },
+  {
+   "id": "api",
+   "title": "Request Google Business Profile access",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Submit the access request.",
+    "Wait up to 14 days."
+   ],
+   "doneWhen": "Google approves.",
+   "link": {
+    "label": "Request access",
+    "url": "https://developers.google.com/my-business/content/prereqs"
+   }
+  },
+  {
+   "id": "audit",
+   "title": "Build a free sample audit",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT creates a sample report on a business you have permission to audit."
+   ],
+   "doneWhen": "You have a sample."
+  },
+  {
+   "id": "pitch",
+   "title": "Offer audits to 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show their own listing errors.",
+    "Explain the work and the slow timeline."
+   ],
+   "doneWhen": "10 owners offered an audit.",
+   "note": "Tell clients results take months."
+  },
+  {
+   "id": "auth",
+   "title": "Get manager access",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "The owner adds your account as manager."
+   ],
+   "doneWhen": "Your account shows as manager."
+  },
+  {
+   "id": "fix",
+   "title": "Fix listings and post updates",
+   "who": "trat",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT drafts posts.",
+    "You approve them."
+   ],
+   "doneWhen": "Posts and listings are updated."
+  },
+  {
+   "id": "report",
+   "title": "Send the monthly report",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "$TRAT summarizes views, calls and direction requests from Google."
+   ],
+   "doneWhen": "The client receives the report."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 150,
+   "max": 400
+  },
+  "basis": "Retainer $300-600 minus about $30-80 of tools per client. Local SEO retainers priced from agency lists."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "breakEvenMonths": {
+   "min": 3,
+   "max": 9
+  },
+  "basis": "Our estimate. Clients churn if results take longer than 3-4 months to show."
+ },
+ "ongoing": [
+  {
+   "task": "Update listings",
+   "who": "trat",
+   "automation": "partial"
+  },
+  {
+   "task": "Draft and post Google updates",
+   "who": "trat",
+   "automation": "partial"
+  },
+  {
+   "task": "Approve posts",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Monthly report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 6
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "A free audit showing real listing errors opens the conversation."
+ },
+ "apis": [
+  {
+   "platform": "Google Business Profile API",
+   "access": "approval",
+   "what": "Posts, hours and insights.",
+   "url": "https://developers.google.com/my-business/content/faq",
+   "gate": "Access request reviewed within about 14 days."
+  }
+ ],
+ "approvals": [
+  "Every Google post",
+  "Any change to business name, address or phone"
+ ],
+ "compliance": [
+  {
+   "rule": "Google policy",
+   "how": "Stored content max 30 days. Owner authorization needed.",
+   "verified": true,
+   "url": "https://developers.google.com/my-business/content/policies"
+  },
+  {
+   "rule": "No promises",
+   "how": "Do not promise rankings, calls or sales.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Local SEO retainers commonly run $300-$1,500 a month at agencies.",
+   "source": "webfx.com, whitespark.ca pricing",
+   "url": "https://whitespark.ca/pricing",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "api",
+   "label": "API approved",
+   "hint": "Google says yes.",
+   "kind": "setup",
+   "typical": "1-3 weeks",
+   "afterStep": "api"
+  },
+  {
+   "id": "audit",
+   "label": "Sample audit ready",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "audit"
+  },
+  {
+   "id": "client",
+   "label": "First client",
+   "hint": "An owner added you.",
+   "kind": "traction",
+   "typical": "2-5 months",
+   "afterStep": "auth"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "2-5 months"
+  }
+ ],
+ "slotRule": "One user per trade per town."
+}

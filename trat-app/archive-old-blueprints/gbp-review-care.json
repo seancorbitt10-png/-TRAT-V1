@@ -1,0 +1,318 @@
+{
+ "id": "gbp-review-care",
+ "name": "Review Reply Care",
+ "tagline": "Draft and post replies to Google reviews for local service businesses, on a monthly retainer.",
+ "icon": "star",
+ "plan": "go",
+ "category": "Local services",
+ "setupCost": {
+  "min": 0,
+  "max": 20
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 15
+ },
+ "setupHours": 5,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 300
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A monthly service for local businesses: each new Google review gets a thoughtful reply within a day, and you send a short monthly summary. Priced around $79-149 per business.",
+ "whatCustomerGets": "Replies on every review, written in their voice and approved by them or by you, plus a one-page monthly report.",
+ "howItMakesMoney": [
+  "A retainer per business. One client at $99 covers the Go plan fee of $39 with room to spare.",
+  "Your costs are close to zero because the Google API is free. Your real cost is the time it takes to find clients.",
+  "Review replies never include fake reviews. Writing or buying fake reviews is banned by Google and by the FTC."
+ ],
+ "risks": [
+  "Selling is manual. Nobody here finds clients for you.",
+  "Google must approve your API access first. That can take up to 14 days and is not guaranteed.",
+  "Replies must come from the owner or someone the owner authorized. If the owner removes you, you lose access.",
+  "Replies about a customer must never reveal private details.",
+  "Cheap AI reply tools already exist, so your edge is taste and reliability."
+ ],
+ "steps": [
+  {
+   "id": "google",
+   "title": "Create a Google account for the business",
+   "who": "you",
+   "minutes": 10,
+   "automation": "manual",
+   "instructions": [
+    "Make a separate Google account used only for this work.",
+    "Turn on two-step verification."
+   ],
+   "doneWhen": "You can sign in with two-step verification on.",
+   "link": {
+    "label": "Google account",
+    "url": "https://accounts.google.com"
+   }
+  },
+  {
+   "id": "api",
+   "title": "Request Google Business Profile API access",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Create a Google Cloud project.",
+    "Fill in the Business Profile API access request.",
+    "Wait for the review (Google says up to 14 days)."
+   ],
+   "doneWhen": "Google confirms approval.",
+   "link": {
+    "label": "Request access",
+    "url": "https://developers.google.com/my-business/content/prereqs"
+   },
+   "note": "Google does not open this API to everyone. $TRAT can prepare the answers for you."
+  },
+  {
+   "id": "pitch",
+   "title": "$TRAT writes your offer and a sample report",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes a one-page offer, a sample monthly report and 5 sample replies.",
+    "Samples use made-up reviews and are labeled as samples."
+   ],
+   "doneWhen": "You have the offer page and sample report."
+  },
+  {
+   "id": "pick",
+   "title": "Pick 20 local businesses to approach",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Choose businesses in one trade and one town that have unanswered reviews.",
+    "Prefer ones with 20-150 reviews.",
+    "Write down the owner name and how to reach them."
+   ],
+   "doneWhen": "You have a list of 20."
+  },
+  {
+   "id": "reach",
+   "title": "Contact the owners yourself",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Visit or call in person, or send one personal email each.",
+    "Show one real example of an unanswered review and a reply you would write.",
+    "Do not use mass email tools or automated texting."
+   ],
+   "doneWhen": "You have talked to at least 10 owners.",
+   "note": "Cold outreach has legal rules. Send only 1-to-1 messages until the lawyer reviews this."
+  },
+  {
+   "id": "auth",
+   "title": "Get the owner to add you as a manager",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Ask the owner to add your Google account as a manager of their Business Profile.",
+    "Never ask for their password."
+   ],
+   "doneWhen": "Your account shows as manager."
+  },
+  {
+   "id": "connect",
+   "title": "$TRAT drafts replies",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "Once Google approves API access, $TRAT reads new reviews and drafts a reply for each.",
+    "Every reply waits for approval before posting."
+   ],
+   "doneWhen": "Drafts appear in your inbox."
+  },
+  {
+   "id": "approve",
+   "title": "Approve and post the replies",
+   "who": "you",
+   "minutes": 10,
+   "automation": "partial",
+   "instructions": [
+    "Read each draft.",
+    "Edit anything that sounds off, then approve.",
+    "Flag anything that mentions a person or a complaint to the owner first."
+   ],
+   "doneWhen": "The replies are live on Google.",
+   "note": "Negative reviews always go to the owner before a reply."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 70,
+   "max": 150
+  },
+  "basis": "Retainer $79-149 a month minus about $10 of tools per client. Pricing is a range from similar local services; no audited data."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 1,
+   "max": 4
+  },
+  "basis": "Our estimate. One client clears the fee, but winning that client is the slow part. API approval may add up to two weeks."
+ },
+ "ongoing": [
+  {
+   "task": "Draft replies to new reviews",
+   "who": "trat",
+   "automation": "api",
+   "note": "Needs Google API approval first."
+  },
+  {
+   "task": "Approve replies",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Send the monthly report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find and talk to new clients",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Keep access authorized",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 2,
+  "max": 5
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "You contact local owners one at a time. $TRAT writes the materials but does not send mass messages."
+ },
+ "apis": [
+  {
+   "platform": "Google Business Profile API",
+   "access": "approval",
+   "what": "Read reviews, post replies.",
+   "url": "https://developers.google.com/my-business/content/faq",
+   "gate": "Access request reviewed within about 14 days. Owner authorization needed to reply. Stored content max 30 days."
+  },
+  {
+   "platform": "Gmail / email",
+   "access": "open",
+   "what": "Draft and send monthly reports.",
+   "url": "https://developers.google.com/gmail/api"
+  }
+ ],
+ "approvals": [
+  "Every review reply before it posts",
+  "Replies to 1-3 star reviews (owner approves)",
+  "Anything mentioning a named customer"
+ ],
+ "compliance": [
+  {
+   "rule": "FTC fake review rule",
+   "how": "Never write, buy or post fake reviews. Never reply as a customer. Penalties are up to $51,744 per violation.",
+   "verified": false,
+   "url": "https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers"
+  },
+  {
+   "rule": "Google policy",
+   "how": "Stored review content may be kept 30 days at most. Replies need owner authorization.",
+   "verified": false,
+   "url": "https://developers.google.com/my-business/content/policies"
+  },
+  {
+   "rule": "Cold outreach",
+   "how": "CAN-SPAM for email; TCPA for texts and auto-dialed calls. Use 1-to-1 contact only until reviewed.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Google Business Profile API is not open to the public; access request reviewed within 14 days.",
+   "source": "Google developer FAQ",
+   "url": "https://developers.google.com/my-business/content/faq",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Replying to reviews requires owner authorization.",
+   "source": "Google policies",
+   "url": "https://developers.google.com/my-business/content/policies",
+   "kind": "vendor"
+  },
+  {
+   "claim": "FTC rule bans fake and AI-generated reviews.",
+   "source": "FTC",
+   "url": "https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers",
+   "kind": "data"
+  },
+  {
+   "claim": "Local review management retainers commonly run about $79-$300 a month.",
+   "source": "Vendor pricing pages",
+   "url": "https://whitespark.ca/pricing",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "mixed",
+ "milestones": [
+  {
+   "id": "api",
+   "label": "API approved",
+   "hint": "Google says yes.",
+   "kind": "setup",
+   "typical": "1-3 weeks",
+   "afterStep": "api"
+  },
+  {
+   "id": "pitch",
+   "label": "Offer ready",
+   "hint": "You have the samples.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "pitch"
+  },
+  {
+   "id": "talk",
+   "label": "10 owners contacted",
+   "hint": "Real conversations.",
+   "kind": "launch",
+   "typical": "Weeks 2-4",
+   "afterStep": "reach"
+  },
+  {
+   "id": "client",
+   "label": "First client",
+   "hint": "An owner added you and agreed to pay.",
+   "kind": "traction",
+   "typical": "1-3 months, if it happens",
+   "afterStep": "auth"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in your account.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per trade per town, so two $TRAT users never pitch the same plumber. This needs real location data before launch."
+}

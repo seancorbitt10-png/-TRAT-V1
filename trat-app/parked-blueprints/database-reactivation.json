@@ -1,0 +1,266 @@
+{
+ "id": "database-reactivation",
+ "name": "Database reactivation",
+ "tagline": "Win back a business's old leads with email-first follow-up campaigns.",
+ "icon": "phone-missed",
+ "plan": "pro",
+ "category": "Sales follow-up",
+ "status": "planned",
+ "setupCost": {
+  "min": 20,
+  "max": 65
+ },
+ "monthlyRunCost": {
+  "min": 15,
+  "max": 60
+ },
+ "setupHours": 8,
+ "skill": "advanced",
+ "whatYouSell": "A campaign that reaches a business's old customers and leads, starting with email, and hands replies to the owner. Priced about $600-1,500 per business, as a retainer or a share of recovered sales.",
+ "whatCustomerGets": "Old leads re-contacted, with any replies sent straight to them.",
+ "howItMakesMoney": [
+  "A retainer of about $600-1,500 per business, or a share of sales you recover.",
+  "AI drafts the messages, and you approve each campaign.",
+  "Costs are small until texting is added."
+ ],
+ "risks": [
+  "Texts to old leads need prior express written consent, and many lists do not have it.",
+  "Texting needs carrier registration and fees, and registration takes days to weeks.",
+  "Pricing by share of recovered sales must follow the FTC rules on earnings claims.",
+  "This has the highest legal risk of the nine, so start with email only."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a business type",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one type with big old lists, such as clinics or auto shops."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "consent",
+   "title": "Check consent before sending",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Ask how the client got each contact.",
+    "Skip contacts without a clear opt-in."
+   ],
+   "doneWhen": "You know which contacts are usable."
+  },
+  {
+   "id": "draft",
+   "title": "$TRAT drafts the email sequence",
+   "who": "trat",
+   "minutes": 30,
+   "automation": "api",
+   "instructions": [
+    "It writes three emails in the owner's voice.",
+    "Each has an opt-out and the business address."
+   ],
+   "doneWhen": "You have an approved sequence."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Explain that you start with email.",
+    "State your fee clearly and make no promises on results."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "connect",
+   "title": "Connect the client's contacts",
+   "who": "you",
+   "minutes": 25,
+   "automation": "partial",
+   "instructions": [
+    "The owner connects or exports their list.",
+    "Import only contacts with consent."
+   ],
+   "doneWhen": "The list is loaded."
+  },
+  {
+   "id": "send",
+   "title": "Approve and send",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "The owner approves each email.",
+    "Texts stay off until a lawyer reviews the consent flow."
+   ],
+   "doneWhen": "The first campaign is sent."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 600,
+   "max": 1500
+  },
+  "profitPerUnit": {
+   "min": 540,
+   "max": 1440
+  },
+  "basis": "Retainer $600-1,500 minus about $60 of tools and fees per client. Share-of-sales pricing needs lawyer review."
+ },
+ "whatItTakes": {
+  "clientsInCase": 10,
+  "hoursPerWeekInCase": 8,
+  "needs": [
+   "Win clients with old lists by outreach, which takes weeks of pitching.",
+   "Check consent on every list before sending.",
+   "Texting waits until a lawyer reviews the flow."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two clients clear the Pro fee. Consent checks can slow the first campaign."
+ },
+ "ongoing": [
+  {
+   "task": "Draft and personalise messages",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Approve each campaign",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Pass replies to the owner",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 8
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Offer a small test on part of their list, email only."
+ },
+ "apis": [
+  {
+   "platform": "Client's CRM or email tool",
+   "access": "open",
+   "what": "Read contacts and send campaigns the client approves.",
+   "url": "https://developers.klaviyo.com/en/docs/set_up_oauth"
+  },
+  {
+   "platform": "Texting provider",
+   "access": "restricted",
+   "what": "Texts need carrier registration first.",
+   "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc",
+   "gate": "Registration takes days to weeks and has fees."
+  }
+ ],
+ "approvals": [
+  "Every campaign before it sends",
+  "Any text message",
+  "Any list import"
+ ],
+ "compliance": [
+  {
+   "rule": "CAN-SPAM",
+   "how": "Opt-out and physical address in every email.",
+   "verified": false,
+   "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business"
+  },
+  {
+   "rule": "Texting consent",
+   "how": "Marketing texts need prior express written consent.",
+   "verified": false,
+   "url": "https://natlawreview.com/article/tcpa-compliance-marketing-campaigns-practical-steps-reduce-risk"
+  },
+  {
+   "rule": "Texting registration",
+   "how": "Brand, campaign and carrier fees apply.",
+   "verified": false,
+   "url": "https://support.twilio.com/hc/en-us/articles/1260803965530"
+  },
+  {
+   "rule": "Earnings claims",
+   "how": "Share-of-sales pricing and any results language need lawyer review.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Texting registration fees: $4.50 brand, $15 campaign vetting, then $1.50-10 a month.",
+   "source": "Twilio",
+   "url": "https://support.twilio.com/hc/en-us/articles/1260803965530",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Marketing texts need prior express written consent.",
+   "source": "National Law Review",
+   "url": "https://natlawreview.com/article/tcpa-compliance-marketing-campaigns-practical-steps-reduce-risk",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "You know who you help.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "consent",
+   "label": "Consent checked",
+   "hint": "Usable contacts known.",
+   "kind": "setup",
+   "typical": "Week 1",
+   "afterStep": "consent"
+  },
+  {
+   "id": "live",
+   "label": "First campaign sent",
+   "hint": "Emails are out.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "send"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "No limit. Each client's list is their own.",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

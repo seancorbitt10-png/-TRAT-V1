@@ -1,0 +1,234 @@
+{
+ "id": "website-care-plan",
+ "name": "Website build plus care plan",
+ "tagline": "Build a small business website, then keep it updated on a monthly care plan.",
+ "icon": "globe",
+ "plan": "plus",
+ "category": "Web",
+ "status": "planned",
+ "setupCost": {
+  "min": 0,
+  "max": 50
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 30
+ },
+ "setupHours": 8,
+ "skill": "intermediate",
+ "whatYouSell": "A simple website for a small business, then a monthly plan for updates, edits and small fixes. Priced about $400-900 a month blended across the build and the care plan.",
+ "whatCustomerGets": "A clear site that is kept current without the owner touching it.",
+ "howItMakesMoney": [
+  "A build fee plus a monthly care plan.",
+  "AI drafts the pages and copy, and you check them.",
+  "The client owns the domain and hosting, so your costs stay low."
+ ],
+ "risks": [
+  "Our price for this one is an estimate and has not been researched yet.",
+  "Builds take real hours up front.",
+  "You cannot promise search rankings or leads.",
+  "Clients may ask for changes without end."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a niche",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one business type that often has no good website."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "template",
+   "title": "$TRAT prepares a site template",
+   "who": "trat",
+   "minutes": 40,
+   "automation": "api",
+   "instructions": [
+    "It writes page text for one niche with placeholders.",
+    "The template states what is example text."
+   ],
+   "doneWhen": "You have an approved template."
+  },
+  {
+   "id": "sample",
+   "title": "Build a sample site",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Use the template to build a sample for one prospect.",
+    "Do not publish it."
+   ],
+   "doneWhen": "You have a sample to show."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show the sample site.",
+    "Explain the build fee and the monthly plan."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "access",
+   "title": "Set up domain and hosting",
+   "who": "you",
+   "minutes": 40,
+   "automation": "partial",
+   "instructions": [
+    "The client buys their own domain and hosting.",
+    "They invite you as an editor."
+   ],
+   "doneWhen": "You can edit the site."
+  },
+  {
+   "id": "launch",
+   "title": "Approve and launch",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "The owner approves every page.",
+    "Publish only after approval."
+   ],
+   "doneWhen": "The site is live."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 400,
+   "max": 900
+  },
+  "profitPerUnit": {
+   "min": 360,
+   "max": 860
+  },
+  "basis": "Build fee and care plan blended to a monthly figure, minus about $40 of tools. Our estimate."
+ },
+ "whatItTakes": {
+  "clientsInCase": 17,
+  "hoursPerWeekInCase": 12,
+  "needs": [
+   "Win clients by outreach, which takes weeks of steady pitching.",
+   "Builds take real hours up front.",
+   "The client owns the domain and host."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two clients clear the Plus fee. The build fee can pay back sooner."
+ },
+ "ongoing": [
+  {
+   "task": "Draft page text and updates",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Publish approved changes",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 4,
+  "max": 12
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "A sample site built for the prospect's own business."
+ },
+ "apis": [
+  {
+   "platform": "Site builder",
+   "access": "open",
+   "what": "Create and edit pages the client invites you to.",
+   "url": "https://www.upwork.com"
+  }
+ ],
+ "approvals": [
+  "Every page before it goes live",
+  "Any change to the domain or hosting"
+ ],
+ "compliance": [
+  {
+   "rule": "Results",
+   "how": "Do not promise rankings, leads or sales.",
+   "verified": false
+  },
+  {
+   "rule": "Site basics",
+   "how": "Add a privacy policy and contact details.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Website pricing is our estimate and has not been researched yet.",
+   "source": "Internal estimate",
+   "url": "https://www.upwork.com",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "You know who you help.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "sample",
+   "label": "Sample site ready",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "sample"
+  },
+  {
+   "id": "live",
+   "label": "First site live",
+   "hint": "A client approved it.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "launch"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per business type per town.",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

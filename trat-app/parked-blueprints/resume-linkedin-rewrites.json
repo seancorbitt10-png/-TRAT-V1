@@ -1,0 +1,237 @@
+{
+ "id": "resume-linkedin-rewrites",
+ "name": "Resume and LinkedIn rewrites",
+ "tagline": "Rewrite job seekers' resumes and LinkedIn profiles with AI help, charged per job.",
+ "icon": "newspaper",
+ "plan": "free",
+ "category": "Career services",
+ "setupCost": {
+  "min": 0,
+  "max": 20
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 15
+ },
+ "setupHours": 4,
+ "skill": "novice",
+ "status": "planned",
+ "whatYouSell": "A finished resume, cover letter or LinkedIn rewrite for a job seeker, written from their own history and checked by you. Priced about $100-300 per job.",
+ "whatCustomerGets": "A clean, keyword-aware resume and profile they can use the same week.",
+ "howItMakesMoney": [
+  "A flat fee per job, about $100-200 for a resume and more for a bundle with LinkedIn.",
+  "AI drafts the first version, so each job takes about 30-60 minutes of your review.",
+  "There is no recurring client, so income depends on finding new customers each month."
+ ],
+ "risks": [
+  "The market is crowded: resume writers on freelance sites list at $10 an hour and up.",
+  "Every month needs new customers, because jobs do not repeat.",
+  "You cannot promise interviews or job offers.",
+  "AI drafts need a real read-through for facts and tone."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick who you help",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Choose one group, such as nurses, veterans or career changers.",
+    "Write one line on who you help."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "samples",
+   "title": "$TRAT drafts three sample resumes",
+   "who": "trat",
+   "minutes": 25,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes before-and-after samples from made-up profiles.",
+    "Each sample states it is an example."
+   ],
+   "doneWhen": "You have three approved samples."
+  },
+  {
+   "id": "listing",
+   "title": "Set up your listing",
+   "who": "you",
+   "minutes": 40,
+   "automation": "manual",
+   "instructions": [
+    "Create a listing with samples and a price list on a freelance site.",
+    "Add your own photo and a short bio."
+   ],
+   "doneWhen": "Your listing is live.",
+   "link": {
+    "label": "Open Upwork",
+    "url": "https://www.upwork.com"
+   }
+  },
+  {
+   "id": "intake",
+   "title": "$TRAT builds your intake form",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "api",
+   "instructions": [
+    "$TRAT creates the questions you ask each customer.",
+    "It asks for facts you can check, not guesses."
+   ],
+   "doneWhen": "You have an approved intake form."
+  },
+  {
+   "id": "pitch",
+   "title": "Reach out to 10 people",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Post in groups and communities where your niche job-hunts.",
+    "Offer a free resume review to start the conversation."
+   ],
+   "doneWhen": "You have messaged 10 people."
+  },
+  {
+   "id": "review",
+   "title": "Review each draft",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "Check every fact with the customer.",
+    "Remove anything you cannot back up."
+   ],
+   "doneWhen": "The customer approves the final."
+  }
+ ],
+ "unit": {
+  "singular": "job",
+  "plural": "jobs",
+  "mode": "perSale",
+  "pricePerUnit": {
+   "min": 100,
+   "max": 200
+  },
+  "profitPerUnit": {
+   "min": 95,
+   "max": 195
+  },
+  "basis": "Price $100-200 per job minus about $5 of AI and tool costs. Not recurring."
+ },
+ "whatItTakes": {
+  "clientsInCase": 20,
+  "hoursPerWeekInCase": 5,
+  "needs": [
+   "Win about 20 new customers every month, because jobs do not repeat.",
+   "Compete on a niche, not on price, in a crowded market.",
+   "Every draft is checked by you before it is sent."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 0,
+   "max": 1
+  },
+  "breakEvenMonths": {
+   "min": 0,
+   "max": 1
+  },
+  "basis": "Our estimate. No plan fee, so almost no costs to cover. The first customer can come within days if your listing gets seen."
+ },
+ "ongoing": [
+  {
+   "task": "Draft resumes",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Review and send each job",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Find new customers",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 6
+ },
+ "selling": {
+  "channel": "marketplace",
+  "summary": "Freelance sites bring inbound customers. A niche and samples beat a low price."
+ },
+ "apis": [
+  {
+   "platform": "Freelance marketplace",
+   "access": "none",
+   "what": "Listing and orders stay manual.",
+   "url": "https://www.upwork.com"
+  }
+ ],
+ "approvals": [
+  "Every resume before it goes to a customer",
+  "Any claim about the customer's experience"
+ ],
+ "compliance": [
+  {
+   "rule": "No job promises",
+   "how": "Never promise interviews or offers.",
+   "verified": false
+  },
+  {
+   "rule": "Customer data",
+   "how": "Resumes hold personal details. Store them only as long as the job needs.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Resume writing runs about $75-500 per resume at 2-4 hours each.",
+   "source": "Earnify side-hustle guide",
+   "url": "https://www.earnifyhub.com/blog/side-hustles/resume-writing-side-hustle-income-2026",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "Resume writers list at $10 an hour on Upwork, so the market is crowded.",
+   "source": "Upwork resume writers",
+   "url": "https://www.upwork.com/en-gb/hire/resume-writers/",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "You know who you help.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "live",
+   "label": "Listing live",
+   "hint": "Customers can find you.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "listing"
+  },
+  {
+   "id": "first",
+   "label": "First paid job",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "Days to 1 month"
+  }
+ ],
+ "slotRule": "No limit. Every job seeker is a separate customer.",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

@@ -1,0 +1,288 @@
+{
+ "id": "ai-phone-front-desk",
+ "name": "AI Phone Front Desk",
+ "tagline": "A voice assistant that answers calls for a local business, takes messages and books jobs.",
+ "icon": "phone-call",
+ "plan": "pro",
+ "category": "Local services",
+ "setupCost": {
+  "min": 50,
+  "max": 150
+ },
+ "monthlyRunCost": {
+  "min": 97,
+  "max": 150
+ },
+ "setupHours": 14,
+ "skill": "advanced",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 1200
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A voice assistant that answers a local business's phone, says it is an AI, collects the caller's details and hands off urgent calls. Priced about $200-400 a month per business.",
+ "whatCustomerGets": "Every call answered, with a text summary after each call.",
+ "howItMakesMoney": [
+  "A retainer of $200-400 per business.",
+  "Voice platforms cost about $49-199 per client plus about $0.13-0.31 a minute for calls.",
+  "Platform choice decides viability: a $200 retainer on a $199 platform leaves about $1 profit.",
+  "A shared tool stack costs about $97 a month across all clients."
+ ],
+ "risks": [
+  "Voice AI can say wrong things. It follows a strict script and hands off anything unclear.",
+  "You must tell callers they are speaking to an AI.",
+  "Recording laws differ by state. Some need every party's consent.",
+  "Packaged AI receptionists sell for $29-199 a month, so your retainer must be earned by setup and service.",
+  "AI voice costs are not included in tonight's build.",
+  "Selling is manual and slow."
+ ],
+ "steps": [
+  {
+   "id": "platform",
+   "title": "Choose the voice platform",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT compares platforms by per-minute cost, call transfer and API access.",
+    "The cheapest platform that can transfer urgent calls wins."
+   ],
+   "doneWhen": "You approve one platform."
+  },
+  {
+   "id": "twilio",
+   "title": "Set up business phone numbers",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Create or reuse a Twilio account.",
+    "Buy a local number for the pilot."
+   ],
+   "doneWhen": "The number rings your test line.",
+   "link": {
+    "label": "Open Twilio",
+    "url": "https://www.twilio.com"
+   }
+  },
+  {
+   "id": "script",
+   "title": "$TRAT writes the call script",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes greeting, questions, emergency handoff and AI disclosure.",
+    "The script says what it cannot do."
+   ],
+   "doneWhen": "You have an approved script."
+  },
+  {
+   "id": "trade",
+   "title": "Pick a trade and town",
+   "who": "you",
+   "minutes": 5,
+   "automation": "manual",
+   "instructions": [
+    "Choose one."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "demo",
+   "title": "Record a demo call",
+   "who": "you",
+   "minutes": 45,
+   "automation": "manual",
+   "instructions": [
+    "Call the number yourself with realistic situations.",
+    "Save a recording you made. Do not record real callers without consent."
+   ],
+   "doneWhen": "You have a demo to play."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Play the demo.",
+    "Tell them exactly what happens on an unclear call."
+   ],
+   "doneWhen": "You have pitched 10 owners.",
+   "note": "Do not promise more booked jobs."
+  },
+  {
+   "id": "forward",
+   "title": "Set up call forwarding and handoff",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Forward missed or after-hours calls.",
+    "Add the emergency handoff number."
+   ],
+   "doneWhen": "A test call reaches the assistant and the handoff works."
+  },
+  {
+   "id": "review",
+   "title": "Weekly call review",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "Read summaries.",
+    "Listen to flagged calls.",
+    "Update the script."
+   ],
+   "doneWhen": "Flagged calls are resolved."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 100,
+   "max": 250
+  },
+  "basis": "Retainer $200-400 minus platform $49-199. The $97 shared stack is counted in run cost."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 4
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 6
+  },
+  "basis": "Our estimate. Needs about 1-3 clients to clear the Pro fee plus the shared stack. Winning clients is the slow part."
+ },
+ "ongoing": [
+  {
+   "task": "Answer calls",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Send call summaries",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Review flagged calls",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Update the script",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 6
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "A demo call convinces owners faster than anything else."
+ },
+ "apis": [
+  {
+   "platform": "Twilio Voice",
+   "access": "approval",
+   "what": "Phone numbers, call forwarding.",
+   "url": "https://www.twilio.com/docs/voice",
+   "gate": "A2P rules apply to texts; voice needs number setup."
+  },
+  {
+   "platform": "Voice AI platform (to be chosen)",
+   "access": "open",
+   "what": "Run the assistant.",
+   "url": "https://www.twilio.com/docs/voice"
+  }
+ ],
+ "approvals": [
+  "The script before it goes live",
+  "Any new call rule",
+  "Transfers to the owner's emergency number"
+ ],
+ "compliance": [
+  {
+   "rule": "AI disclosure",
+   "how": "Callers must be told they are speaking to an AI.",
+   "verified": false
+  },
+  {
+   "rule": "Call recording",
+   "how": "Some states require all-party consent. Do not record unless the lawyer approves.",
+   "verified": false
+  },
+  {
+   "rule": "TCPA",
+   "how": "Do not use the assistant for outbound calls.",
+   "verified": false,
+   "url": "https://www.fcc.gov/consumers/guides/stop-unwanted-robocalls-and-texts"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Voice AI all-in costs about $0.13-0.31 a minute.",
+   "source": "callsy.ai AI voice cost",
+   "url": "https://callsy.ai",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Packaged AI receptionists sell for $29-199 a month; agencies charge $800-3,500.",
+   "source": "toolfab.ai, aireceptionist.fyi",
+   "url": "https://toolfab.ai",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "plat",
+   "label": "Platform chosen",
+   "hint": "Cost and handoff checked.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "platform"
+  },
+  {
+   "id": "demo",
+   "label": "Demo ready",
+   "hint": "You can play it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "demo"
+  },
+  {
+   "id": "live",
+   "label": "First live client",
+   "hint": "Real calls answered.",
+   "kind": "traction",
+   "typical": "1-4 months",
+   "afterStep": "forward"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-4 months"
+  }
+ ],
+ "slotRule": "One user per trade per town."
+}

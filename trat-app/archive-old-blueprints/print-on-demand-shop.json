@@ -1,0 +1,313 @@
+{
+ "id": "print-on-demand-shop",
+ "name": "Print-on-Demand Shop",
+ "tagline": "Designs you approve, printed and shipped by Printify, sold in your own Etsy shop.",
+ "icon": "shirt",
+ "plan": "go",
+ "category": "E-commerce",
+ "setupCost": {
+  "min": 30,
+  "max": 80
+ },
+ "monthlyRunCost": {
+  "min": 5,
+  "max": 25
+ },
+ "setupHours": 8,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 300
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "Shirts, mugs or posters with designs you approve, made only when someone orders. Printify prints and ships them. You never hold stock.",
+ "whatCustomerGets": "A product with a design that fits a clear interest, such as a hobby or a profession.",
+ "howItMakesMoney": [
+  "You earn the gap between what the customer pays and the print cost, minus Etsy fees. About $5-10 profit per sale is typical.",
+  "Etsy charges about $0.20 to list each item and takes a fee on each sale.",
+  "At $6.64 profit per sale, 6 sales a month cover a $39 plan fee. Beginner shops often earn $50-$300 a month in revenue."
+ ],
+ "risks": [
+  "Etsy banned bot-generated listings and fully AI-made patterns as of Oct 2026. Every listing needs real human involvement and disclosure.",
+  "Etsy and Printify are crowded. Most new shops get few sales for months.",
+  "Printify must approve $TRAT's app (up to a week), and Etsy commercial access needs manual review.",
+  "Copyright and trademark: never use brand names, characters or song lines."
+ ],
+ "steps": [
+  {
+   "id": "etsy",
+   "title": "Open your Etsy shop",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Create an Etsy seller account and set up billing and identity.",
+    "Name the shop and write the About section yourself.",
+    "Set up payments."
+   ],
+   "doneWhen": "Your shop is open.",
+   "link": {
+    "label": "Open Etsy",
+    "url": "https://www.etsy.com/sell"
+   }
+  },
+  {
+   "id": "printify",
+   "title": "Create a Printify account",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Sign up at Printify and connect your Etsy shop.",
+    "Pick 1-2 print partners with good reviews."
+   ],
+   "doneWhen": "Printify shows your Etsy shop as connected.",
+   "link": {
+    "label": "Open Printify",
+    "url": "https://printify.com"
+   }
+  },
+  {
+   "id": "niche",
+   "title": "Pick one niche",
+   "who": "you",
+   "minutes": 10,
+   "automation": "manual",
+   "instructions": [
+    "Choose one clear interest, such as a hobby.",
+    "Avoid anything tied to a brand, a show or a celebrity."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "ideas",
+   "title": "$TRAT proposes 10 design ideas",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes 10 text-based design ideas and listing titles for your niche.",
+    "You choose the best 3."
+   ],
+   "doneWhen": "You have 3 ideas you like."
+  },
+  {
+   "id": "design",
+   "title": "Create or finalize the designs",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Make the artwork yourself, or edit an idea in a design tool.",
+    "Check it is original and trademark-free."
+   ],
+   "doneWhen": "You have approved design files.",
+   "note": "Etsy requires real human involvement. This step cannot be skipped."
+  },
+  {
+   "id": "listing",
+   "title": "$TRAT prepares the listings",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT writes titles, tags and descriptions.",
+    "It adds the required AI and production-partner disclosure."
+   ],
+   "doneWhen": "You have drafts to approve."
+  },
+  {
+   "id": "publish",
+   "title": "Approve and publish the listings",
+   "who": "you",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "Read each listing.",
+    "Approve it.",
+    "Listings go live as drafts first, then you publish."
+   ],
+   "doneWhen": "Your listings are live.",
+   "note": "Printify limits publishing to 200 requests per 30 minutes. Start small."
+  },
+  {
+   "id": "order",
+   "title": "Place one test order for yourself",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Buy your own product once.",
+    "Check the print quality and the shipping time."
+   ],
+   "doneWhen": "You have seen the finished product.",
+   "note": "You should never sell something you have not held."
+  }
+ ],
+ "unit": {
+  "singular": "sale",
+  "plural": "sales",
+  "mode": "perSale",
+  "profitPerUnit": {
+   "min": 5,
+   "max": 10
+  },
+  "basis": "About $6.64 profit per sale in one margin audit; $10 with a higher price. Etsy listing fees counted in run cost."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 2,
+   "max": 6
+  },
+  "breakEvenMonths": {
+   "min": 4,
+   "max": 12
+  },
+  "basis": "Our estimate. New Etsy shops are slow to get traffic, and the plan fee needs about 4-13 sales a month."
+ },
+ "ongoing": [
+  {
+   "task": "Add 2-4 designs a month",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Draft new listings",
+   "who": "trat",
+   "automation": "partial"
+  },
+  {
+   "task": "Answer buyer messages",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Watch returns and print quality",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Track sales and fees",
+   "who": "trat",
+   "automation": "api"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 2,
+  "max": 6
+ },
+ "selling": {
+  "channel": "marketplace",
+  "summary": "Etsy search is your only built-in traffic. Titles and tags matter more than ads."
+ },
+ "apis": [
+  {
+   "platform": "Printify",
+   "access": "approval",
+   "what": "Create and publish products.",
+   "url": "https://developers.printify.com",
+   "gate": "App review up to a week. products.write scope. 200 publishes per 30 minutes."
+  },
+  {
+   "platform": "Etsy Open API",
+   "access": "restricted",
+   "what": "Draft listings and upload files.",
+   "url": "https://developer.etsy.com",
+   "gate": "Commercial access needs manual review. Bot-generated listings are banned."
+  }
+ ],
+ "approvals": [
+  "Every design",
+  "Every listing before it is published",
+  "Any price change"
+ ],
+ "compliance": [
+  {
+   "rule": "Etsy AI policy",
+   "how": "Disclose AI use and the production partner. Listings need individual human involvement.",
+   "verified": false,
+   "url": "https://www.etsy.com/legal/creativity-standards"
+  },
+  {
+   "rule": "Trademark and copyright",
+   "how": "No brand names, characters or lyrics. Check each design.",
+   "verified": false
+  },
+  {
+   "rule": "FTC",
+   "how": "Do not post fake reviews or claim a guarantee.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "POD profit is about $6.64 a sale in one audit.",
+   "source": "merchtitans / mydesigns POD margin guides",
+   "url": "https://merchtitans.com",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Etsy banned bot-generated listings from Oct 22, 2026.",
+   "source": "Etsy policy coverage",
+   "url": "https://www.printful.com/blog/etsy-ai-policy",
+   "kind": "data"
+  },
+  {
+   "claim": "Printify OAuth apps need review up to a week; 200 publishes per 30 minutes.",
+   "source": "Printify developer docs",
+   "url": "https://developers.printify.com",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Beginner POD shops often make $50-$300 revenue a month.",
+   "source": "dropship.me POD earnings",
+   "url": "https://dropship.me",
+   "kind": "anecdote"
+  }
+ ],
+ "evidenceStrength": "mixed",
+ "milestones": [
+  {
+   "id": "shop",
+   "label": "Shop and Printify connected",
+   "hint": "Accounts ready.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "printify"
+  },
+  {
+   "id": "designs",
+   "label": "3 designs approved",
+   "hint": "Your original work.",
+   "kind": "setup",
+   "typical": "Week 1",
+   "afterStep": "design"
+  },
+  {
+   "id": "live",
+   "label": "Listings live",
+   "hint": "Visible on Etsy.",
+   "kind": "launch",
+   "typical": "Week 1-2",
+   "afterStep": "publish"
+  },
+  {
+   "id": "sale",
+   "label": "First sale",
+   "hint": "A stranger bought.",
+   "kind": "traction",
+   "typical": "1-3 months, if ever"
+  },
+  {
+   "id": "even",
+   "label": "Covering the plan fee",
+   "hint": "About 4-13 sales a month.",
+   "kind": "revenue",
+   "typical": "4-12 months"
+  }
+ ],
+ "slotRule": "Each niche has a cap so listings do not compete with each other. Needs real data on listing overlap."
+}

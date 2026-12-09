@@ -1,0 +1,284 @@
+{
+ "id": "software-review-channel",
+ "name": "Software Review Channel",
+ "tagline": "A faceless YouTube channel reviewing business software for solo service pros, paid through affiliate links.",
+ "icon": "clapperboard",
+ "plan": "go",
+ "category": "Content",
+ "setupCost": {
+  "min": 10,
+  "max": 30
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 20
+ },
+ "setupHours": 6,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 200
+ },
+ "status": "in-testing",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "Nothing directly. You publish screen-recorded reviews and walkthroughs of tools like Jobber and Square, and earn a commission when viewers sign up through your link.",
+ "whatCustomerGets": "Viewers get a clear look at a tool before they pay for it: real screens, real setup, and honest pros and cons.",
+ "howItMakesMoney": [
+  "Affiliate commissions. Jobber pays 20% recurring for 12 months. Dubsado pays $35 flat per sale.",
+  "Most programs approve you only after you have a few videos live.",
+  "YouTube ad revenue needs 1,000 subscribers and 4,000 watch hours first."
+ ],
+ "risks": [
+  "This is the slowest business here. Most small channels take many months to earn anything.",
+  "Affiliate programs have their own approval rules, and commissions vary.",
+  "Uploads from a new API app stay private until it passes YouTube's audit, so you may publish from YouTube Studio for now.",
+  "YouTube Partner Program thresholds double on Feb 1, 2027, but affiliate links do not need it.",
+  "Each video needs real screen recordings. Mass-produced AI videos risk being demonetized."
+ ],
+ "steps": [
+  {
+   "id": "google",
+   "title": "Create a separate Google account",
+   "who": "you",
+   "minutes": 10,
+   "automation": "manual",
+   "instructions": [
+    "Go to accounts.google.com and create an account just for this channel.",
+    "Don't put a software brand name in the channel name or handle."
+   ],
+   "link": {
+    "label": "Create a Google account",
+    "url": "https://accounts.google.com/signup"
+   },
+   "doneWhen": "You can sign in to the new account."
+  },
+  {
+   "id": "channel",
+   "title": "Create and verify the channel",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Open YouTube signed in to the new account and select Create channel.",
+    "Add your channel name and a picture.",
+    "Verify your phone number in YouTube Studio under Settings, then Channel."
+   ],
+   "link": {
+    "label": "Open YouTube Studio",
+    "url": "https://studio.youtube.com"
+   },
+   "doneWhen": "YouTube Studio shows your phone as verified."
+  },
+  {
+   "id": "trials",
+   "title": "Start free trials of the tools you'll review",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Start a free trial of Jobber.",
+    "Start a free account for Square Appointments.",
+    "Put the trial end dates in your calendar."
+   ],
+   "doneWhen": "You can sign in to both tools."
+  },
+  {
+   "id": "scripts",
+   "title": "$TRAT drafts your first 5 video plans",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes a title, outline and shot list for each video.",
+    "Topics start with quotes, invoices, online booking and payment reminders."
+   ],
+   "doneWhen": "You have 5 video plans to approve."
+  },
+  {
+   "id": "record",
+   "title": "Record each video",
+   "who": "you",
+   "minutes": 45,
+   "automation": "manual",
+   "instructions": [
+    "Follow the shot list while you screen-record the tool.",
+    "Talk through what you're clicking and why.",
+    "Save the recording."
+   ],
+   "doneWhen": "The raw recording is saved.",
+   "note": "Repeat for each video. Real demos are what keep the channel within YouTube's rules."
+  },
+  {
+   "id": "upload",
+   "title": "Upload and add the disclosure",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT prepares the title, description and tags.",
+    "It adds an affiliate disclosure line to every description."
+   ],
+   "doneWhen": "The video is published.",
+   "note": "Uploads from a new API app stay private until it passes YouTube's API audit, so you may publish from YouTube Studio for now."
+  },
+  {
+   "id": "affiliate",
+   "title": "Apply to affiliate programs",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Wait until 3-5 videos are live.",
+    "Apply to Jobber through PartnerStack and to Square through Impact.",
+    "Paste your channel link in each application."
+   ],
+   "doneWhen": "Your applications are submitted."
+  }
+ ],
+ "unit": {
+  "singular": "referral",
+  "plural": "referrals",
+  "mode": "perSale",
+  "profitPerUnit": {
+   "min": 10,
+   "max": 40
+  },
+  "basis": "Assumption, not verified: one-time or first-month commission per signup. Real programs vary. One small-channel case earned $15-20 a month after a year."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 3,
+   "max": 9
+  },
+  "breakEvenMonths": {
+   "min": 6,
+   "max": 18
+  },
+  "basis": "Our estimate. The Go fee needs about 1-4 referrals a month, which usually takes a channel with steady views."
+ },
+ "ongoing": [
+  {
+   "task": "Plan and script new videos",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Record each video",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Upload and add affiliate disclosure",
+   "who": "trat",
+   "automation": "partial"
+  },
+  {
+   "task": "Read comments and replies",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Track clicks and signups",
+   "who": "trat",
+   "automation": "partial"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 6
+ },
+ "selling": {
+  "channel": "audience",
+  "summary": "YouTube search and recommendations bring viewers. You build the audience slowly with real demos."
+ },
+ "apis": [
+  {
+   "platform": "YouTube Data API",
+   "access": "restricted",
+   "what": "Upload videos and read stats.",
+   "url": "https://developers.google.com/youtube/v3",
+   "gate": "About 6 uploads a day per project by default. Unverified projects upload as private until audited."
+  },
+  {
+   "platform": "Affiliate networks (PartnerStack, Impact)",
+   "access": "none",
+   "what": "No API to apply. You apply by hand.",
+   "url": "https://impact.com"
+  }
+ ],
+ "approvals": [
+  "Every video before upload",
+  "Every description with affiliate links"
+ ],
+ "compliance": [
+  {
+   "rule": "FTC endorsement disclosure",
+   "how": "Say clearly in each video and description that you earn commissions.",
+   "verified": false,
+   "url": "https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers"
+  },
+  {
+   "rule": "YouTube policies",
+   "how": "Real demos and original commentary. Disclose synthetic or altered content where YouTube requires it.",
+   "verified": false,
+   "url": "https://support.google.com/youtube/answer/2801973"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "YouTube Partner Program thresholds double Feb 1, 2027; affiliate links do not need YPP.",
+   "source": "vidiq.com",
+   "url": "https://vidiq.com",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Small-channel affiliate income of $15-20 a month after about a year (one case).",
+   "source": "fluxnote.io",
+   "url": "https://fluxnote.io",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "YouTube API: about 6 uploads a day by default; unverified projects upload private.",
+   "source": "YouTube API docs",
+   "url": "https://developers.google.com/youtube/v3",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "chan",
+   "label": "Channel verified",
+   "hint": "Set up and verified.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "channel"
+  },
+  {
+   "id": "five",
+   "label": "5 videos live",
+   "hint": "Real demos.",
+   "kind": "launch",
+   "typical": "Weeks 2-8",
+   "afterStep": "upload"
+  },
+  {
+   "id": "affil",
+   "label": "First program accepted",
+   "hint": "An affiliate approved you.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "affiliate"
+  },
+  {
+   "id": "click",
+   "label": "First referral",
+   "hint": "A real signup.",
+   "kind": "revenue",
+   "typical": "3-9 months, if ever"
+  }
+ ],
+ "slotRule": "Each software category has one user so channels do not copy each other."
+}

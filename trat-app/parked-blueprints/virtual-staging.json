@@ -1,0 +1,224 @@
+{
+ "id": "virtual-staging",
+ "name": "Virtual staging for real estate agents",
+ "tagline": "Digitally furnish empty listing photos for real estate agents, charged per listing.",
+ "icon": "layers",
+ "plan": "go",
+ "category": "Real estate",
+ "setupCost": {
+  "min": 0,
+  "max": 40
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 40
+ },
+ "setupHours": 5,
+ "skill": "novice",
+ "whatYouSell": "Staged versions of an agent's empty-room listing photos, delivered fast. Priced about $100-250 per listing for 3-8 photos.",
+ "whatCustomerGets": "Listing photos that show how a room can feel, back within a day.",
+ "howItMakesMoney": [
+  "A per-listing fee of about $100-250.",
+  "AI staging tools cost about $1-15 a photo, so most of the price is yours.",
+  "Agents list again and again, so repeat work is the goal."
+ ],
+ "risks": [
+  "Agents can use cheap AI tools themselves, so you must sell speed and quality.",
+  "Income depends on how many listings each agent has.",
+  "Rules on disclosing staged photos vary by MLS and are not checked yet.",
+  "Poor-quality staging hurts the agent's listing."
+ ],
+ "steps": [
+  {
+   "id": "tool",
+   "title": "Pick an AI staging tool",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Try two tools on the same empty-room photo.",
+    "Choose the one with the most realistic result."
+   ],
+   "doneWhen": "You have chosen a tool."
+  },
+  {
+   "id": "samples",
+   "title": "$TRAT builds a before-and-after set",
+   "who": "trat",
+   "minutes": 25,
+   "automation": "api",
+   "instructions": [
+    "It prepares a portfolio from public-domain or your own photos.",
+    "Each pair is labelled as an example."
+   ],
+   "doneWhen": "You have a portfolio."
+  },
+  {
+   "id": "rules",
+   "title": "Check disclosure rules",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Find your local MLS rule on staged photos.",
+    "Add the required label to every image."
+   ],
+   "doneWhen": "You know the rule."
+  },
+  {
+   "id": "pitch",
+   "title": "Reach out to 10 agents",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Offer one free staged room on their next vacant listing.",
+    "State the turnaround time."
+   ],
+   "doneWhen": "You have contacted 10 agents."
+  },
+  {
+   "id": "deliver",
+   "title": "Deliver the first listing",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "Stage the photos and add the disclosure label.",
+    "Send before-and-after files for approval."
+   ],
+   "doneWhen": "The agent approves the set."
+  }
+ ],
+ "unit": {
+  "singular": "listing",
+  "plural": "listings",
+  "mode": "perSale",
+  "pricePerUnit": {
+   "min": 100,
+   "max": 250
+  },
+  "profitPerUnit": {
+   "min": 90,
+   "max": 240
+  },
+  "basis": "Price $100-250 per listing minus about $10 of AI credits. Not recurring."
+ },
+ "whatItTakes": {
+  "clientsInCase": 20,
+  "hoursPerWeekInCase": 3,
+  "needs": [
+   "Win agents who list often, because income follows their listings.",
+   "Compete with $1-15 AI tools on speed and quality.",
+   "Every set is checked by you and labelled as staged."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two listings clear the Go fee, but agents can be slow to reply."
+ },
+ "ongoing": [
+  {
+   "task": "Stage photos",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Check quality and label",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Find new agents",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 2,
+  "max": 5
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "A free staged room on a real vacant listing is the strongest pitch."
+ },
+ "apis": [
+  {
+   "platform": "AI staging tool",
+   "access": "open",
+   "what": "Generate staged images.",
+   "url": "https://www.snappr.com/blog/virtual-staging-cost"
+  }
+ ],
+ "approvals": [
+  "Every staged set before it goes to an agent",
+  "The disclosure label on each image"
+ ],
+ "compliance": [
+  {
+   "rule": "Disclosure",
+   "how": "Many MLSs require staged photos to be labelled. Check yours.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Human-edited staging runs about $20-50 a photo, and a listing needs 3-8 photos.",
+   "source": "Maverick Frame",
+   "url": "https://www.maverickframe.com/blog/virtual-staging-cost/",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "AI staging starts at about $1 a photo.",
+   "source": "Snappr",
+   "url": "https://www.snappr.com/blog/virtual-staging-cost",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "tool",
+   "label": "Tool chosen",
+   "hint": "Quality checked.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "tool"
+  },
+  {
+   "id": "port",
+   "label": "Portfolio ready",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "samples"
+  },
+  {
+   "id": "first",
+   "label": "First listing delivered",
+   "hint": "An agent approved it.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "deliver"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per metro area.",
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

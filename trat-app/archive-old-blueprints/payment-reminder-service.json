@@ -1,0 +1,259 @@
+{
+ "id": "payment-reminder-service",
+ "name": "Invoice Chase Service",
+ "tagline": "Polite payment reminders for local service pros, sent from the pro's own Stripe account.",
+ "icon": "mail",
+ "plan": "plus",
+ "category": "Local services",
+ "setupCost": {
+  "min": 0,
+  "max": 30
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 25
+ },
+ "setupHours": 6,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 500
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A monthly service that sends friendly payment reminders for unpaid invoices and payment links. Priced about $79-149 a month per business.",
+ "whatCustomerGets": "Fewer unpaid invoices and less awkward chasing. Money goes straight to the owner's Stripe account.",
+ "howItMakesMoney": [
+  "A retainer of $79-149 per business.",
+  "Your costs are small: email sending and a shared tool, about $5-20 a client.",
+  "$TRAT never touches the owner's money. Stripe Connect keeps it in their account."
+ ],
+ "risks": [
+  "Collections have rules. You may only remind about debts the owner is owed, never threaten, and never contact third parties.",
+  "Owners who use QuickBooks or Jobber may already have built-in reminders.",
+  "Tone matters. A bad reminder can lose the owner a customer.",
+  "Selling is manual."
+ ],
+ "steps": [
+  {
+   "id": "stripe",
+   "title": "Create your own Stripe account",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Sign up at Stripe and complete verification.",
+    "Use it to bill your clients."
+   ],
+   "doneWhen": "You can accept payments.",
+   "link": {
+    "label": "Open Stripe",
+    "url": "https://dashboard.stripe.com/register"
+   }
+  },
+  {
+   "id": "templates",
+   "title": "$TRAT writes the reminder sequence",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "api",
+   "instructions": [
+    "$TRAT drafts a 3-step reminder: friendly, firm, final.",
+    "Every message states who the invoice is from and how to pay."
+   ],
+   "doneWhen": "You have approved templates."
+  },
+  {
+   "id": "trade",
+   "title": "Pick one trade and one town",
+   "who": "you",
+   "minutes": 5,
+   "automation": "manual",
+   "instructions": [
+    "Choose a trade."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "pitch",
+   "title": "Talk to 10 owners",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Ask how many unpaid invoices they chase.",
+    "Offer a 14-day trial."
+   ],
+   "doneWhen": "At least 10 conversations.",
+   "note": "Do not promise recovered dollars."
+  },
+  {
+   "id": "connect",
+   "title": "Connect the owner's Stripe",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Send the owner a Stripe Connect link.",
+    "They sign in and approve limited access."
+   ],
+   "doneWhen": "Stripe shows the connection.",
+   "link": {
+    "label": "Stripe Connect",
+    "url": "https://stripe.com/docs/connect"
+   }
+  },
+  {
+   "id": "run",
+   "title": "Turn on reminders",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "$TRAT reads unpaid invoices and drafts reminders.",
+    "Each batch needs your approval at first."
+   ],
+   "doneWhen": "Reminders go out."
+  },
+  {
+   "id": "report",
+   "title": "Send the monthly report",
+   "who": "trat",
+   "minutes": 5,
+   "automation": "api",
+   "instructions": [
+    "$TRAT reports reminders sent and invoices paid."
+   ],
+   "doneWhen": "The client receives the report."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 60,
+   "max": 130
+  },
+  "basis": "Retainer $79-149 minus $5-20 of tools. No audited data on prices."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 4
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 6
+  },
+  "basis": "Our estimate. Owners need to see it work on their own invoices before paying."
+ },
+ "ongoing": [
+  {
+   "task": "Send approved reminders",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Approve each new template",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Monthly report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 1,
+  "max": 3
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Show owners their own unpaid invoices. That is the whole pitch."
+ },
+ "apis": [
+  {
+   "platform": "Stripe Connect",
+   "access": "open",
+   "what": "Read invoices and payment links on the owner's account with limited access.",
+   "url": "https://stripe.com/docs/connect",
+   "mcp": true
+  },
+  {
+   "platform": "Gmail / email",
+   "access": "open",
+   "what": "Send reminders.",
+   "url": "https://developers.google.com/gmail/api"
+  }
+ ],
+ "approvals": [
+  "Every new template",
+  "Any reminder that mentions late fees",
+  "Anything sent after 3 reminders"
+ ],
+ "compliance": [
+  {
+   "rule": "Debt collection rules",
+   "how": "Only the original creditor's own reminders. Never threaten. Check state rules.",
+   "verified": false
+  },
+  {
+   "rule": "CAN-SPAM",
+   "how": "Include sender identity and a way to stop.",
+   "verified": true,
+   "url": "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Stripe Connect keeps funds in the connected account; Stripe offers an official MCP server.",
+   "source": "Stripe docs",
+   "url": "https://stripe.com/docs/connect",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "tmpl",
+   "label": "Templates approved",
+   "hint": "Ready to use.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "templates"
+  },
+  {
+   "id": "pitch",
+   "label": "10 owners talked to",
+   "hint": "Real conversations.",
+   "kind": "launch",
+   "typical": "Weeks 1-4",
+   "afterStep": "pitch"
+  },
+  {
+   "id": "live",
+   "label": "First client connected",
+   "hint": "Reminders go out.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "run"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-4 months"
+  }
+ ],
+ "slotRule": "One user per trade per town."
+}

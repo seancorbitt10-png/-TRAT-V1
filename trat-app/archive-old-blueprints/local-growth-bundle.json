@@ -1,0 +1,239 @@
+{
+ "id": "local-growth-bundle",
+ "name": "Local Growth Bundle",
+ "tagline": "Review replies, missed-call text-back and invoice reminders, sold together as one monthly package.",
+ "icon": "layers",
+ "plan": "pro",
+ "category": "Local services",
+ "setupCost": {
+  "min": 30,
+  "max": 100
+ },
+ "monthlyRunCost": {
+  "min": 20,
+  "max": 60
+ },
+ "setupHours": 10,
+ "skill": "advanced",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 1500
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "requires": [
+  "gbp-review-care",
+  "missed-call-textback",
+  "payment-reminder-service"
+ ],
+ "whatYouSell": "One package for a local business: review replies, missed-call texting and invoice reminders. Priced about $249-449 a month.",
+ "whatCustomerGets": "Three problems handled by one person, with one monthly report.",
+ "howItMakesMoney": [
+  "One bundle at $349 with $30 of tools earns about $320 and clears the Pro fee of $149.",
+  "Fewer, larger clients cost less to manage than many small ones."
+ ],
+ "risks": [
+  "It inherits every limit of the three businesses it combines, including Google API approval and texting registration.",
+  "Run the three pieces for real clients first. Do not launch the bundle before that.",
+  "Selling a bigger package takes more trust."
+ ],
+ "steps": [
+  {
+   "id": "prereq",
+   "title": "Finish the three businesses first",
+   "who": "you",
+   "minutes": 0,
+   "automation": "manual",
+   "instructions": [
+    "Complete Review Reply Care, Missed-Call Text-Back and Invoice Chase Service setup.",
+    "Have at least one real client on one of them."
+   ],
+   "doneWhen": "You have a client on at least one piece.",
+   "note": "This stops $TRAT from selling a bundle it has not proven."
+  },
+  {
+   "id": "package",
+   "title": "$TRAT writes the bundle offer",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "api",
+   "instructions": [
+    "$TRAT drafts three price tiers and a combined monthly report."
+   ],
+   "doneWhen": "You have the offer."
+  },
+  {
+   "id": "pick",
+   "title": "Choose existing clients to upsell",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Pick clients who already pay for one piece."
+   ],
+   "doneWhen": "You have a short list."
+  },
+  {
+   "id": "pitch",
+   "title": "Offer the bundle",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Show their own numbers: reviews answered, calls missed, invoices chased."
+   ],
+   "doneWhen": "You have talked to every client on the list."
+  },
+  {
+   "id": "connect",
+   "title": "Connect the missing pieces",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT turns on whichever pieces the client does not have yet."
+   ],
+   "doneWhen": "All three pieces run."
+  },
+  {
+   "id": "report",
+   "title": "Send one monthly report",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "$TRAT combines the three reports."
+   ],
+   "doneWhen": "The client receives it."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 200,
+   "max": 400
+  },
+  "basis": "Package $249-449 minus about $30-50 of tools."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 3,
+   "max": 6
+  },
+  "breakEvenMonths": {
+   "min": 4,
+   "max": 8
+  },
+  "basis": "Our estimate. Cannot start until the three pieces work for a real client."
+ },
+ "ongoing": [
+  {
+   "task": "Run the three pieces",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Monthly combined report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Client check-in",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 3,
+  "max": 6
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Easiest to sell to clients who already pay for one piece."
+ },
+ "apis": [
+  {
+   "platform": "Google Business Profile API",
+   "access": "approval",
+   "what": "See Review Reply Care.",
+   "url": "https://developers.google.com/my-business/content/faq",
+   "gate": "Same gate as Review Reply Care."
+  },
+  {
+   "platform": "Twilio",
+   "access": "approval",
+   "what": "See Missed-Call Text-Back.",
+   "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc",
+   "gate": "Same gate."
+  },
+  {
+   "platform": "Stripe Connect",
+   "access": "open",
+   "what": "See Invoice Chase Service.",
+   "url": "https://stripe.com/docs/connect",
+   "mcp": true
+  }
+ ],
+ "approvals": [
+  "Everything each piece already requires"
+ ],
+ "compliance": [
+  {
+   "rule": "All rules of the three pieces",
+   "how": "Each piece keeps its own rules.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Bundled local service packages are sold by agencies at higher monthly prices than single services.",
+   "source": "Agency pricing pages",
+   "url": "https://www.highlevel.com",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "pre",
+   "label": "Three pieces proven",
+   "hint": "At least one real client.",
+   "kind": "setup",
+   "typical": "2-6 months",
+   "afterStep": "prereq"
+  },
+  {
+   "id": "offer",
+   "label": "Offer ready",
+   "hint": "You have the bundle.",
+   "kind": "launch",
+   "typical": "Day 1 after",
+   "afterStep": "package"
+  },
+  {
+   "id": "sale",
+   "label": "First bundle client",
+   "hint": "An upsell.",
+   "kind": "traction",
+   "typical": "3-6 months",
+   "afterStep": "pitch"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "3-6 months"
+  }
+ ],
+ "slotRule": "One user per trade per town."
+}

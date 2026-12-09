@@ -1,0 +1,428 @@
+{
+  "id": "newsletter-management",
+  "name": "Newsletter management",
+  "tagline": "Write, design and send a small business's or creator's email newsletter every month.",
+  "icon": "mail",
+  "plan": "plus",
+  "category": "Email marketing",
+  "status": "planned",
+  "setupCost": {
+    "min": 0,
+    "max": 50
+  },
+  "monthlyRunCost": {
+    "min": 15,
+    "max": 50
+  },
+  "setupHours": 6,
+  "skill": "intermediate",
+  "startQuestion": {
+    "label": "Who do you want to serve?",
+    "placeholder": "For example: yoga studios in Woodstock, GA"
+  },
+  "whatYouSell": "A done-for-you email newsletter: topics, writing, design and sending, with the owner approving each issue. You set your own price.",
+  "whatCustomerGets": "A regular email to their customers without writing it themselves.",
+  "howItMakesMoney": [
+    "Clients pay you a monthly fee for one or two issues a month. You set the price.",
+    "An email platform costs about $15-50 a month, which comes out of what you earn.",
+    "AI drafts, and you edit so it sounds like the owner."
+  ],
+  "risks": [
+    "Results depend on the client's list size and quality.",
+    "Every email must follow CAN-SPAM, with fines up to $53,088 per email.",
+    "Owners may stall on approvals.",
+    "Many freelancers sell the same service."
+  ],
+  "steps": [
+    {
+      "id": "research",
+      "title": "Find owners to pitch",
+      "who": "trat",
+      "minutes": 30,
+      "automation": "partial",
+      "instructions": [
+        "Searches public sources for local businesses in your niche.",
+        "Opens each website and notes only what is visible.",
+        "Skips any site it cannot open, and says so.",
+        "Gives you a short list with a source for every fact. Nobody is contacted."
+      ],
+      "doneWhen": "You have a list of prospects with a source for each fact."
+    },
+    {
+      "id": "sample",
+      "title": "Write a sample issue for your best prospect",
+      "who": "trat",
+      "minutes": 30,
+      "automation": "api",
+      "instructions": [
+        "Writes one full issue using facts from the owner's own site and public pages.",
+        "Adds a source link for every claim and checks each link.",
+        "Writes the pitch email that goes with it. Nothing is sent."
+      ],
+      "doneWhen": "You have a sample issue and a draft pitch email to review."
+    },
+    {
+      "id": "account",
+      "title": "Create your email account",
+      "who": "you",
+      "minutes": 15,
+      "automation": "manual",
+      "gate": "account",
+      "why": "Only you can create and confirm an account in your name. $TRAT never creates accounts for you.",
+      "instructions": [
+        "Open MailerLite and click Sign up.",
+        "Enter your name, your email and a new password you use nowhere else.",
+        "Open the email MailerLite sends you and click Verify email address.",
+        "Answer the profile questions plainly and honestly. Clear answers help your approval.",
+        "Ask MailerLite to confirm your account. The button may say Get confirmed or Request approval."
+      ],
+      "link": {
+        "label": "Open MailerLite",
+        "url": "https://www.mailerlite.com/"
+      },
+      "doneWhen": "You have asked MailerLite to confirm your account.",
+      "note": "MailerLite reviews new accounts before they can send. It does not say how long that takes, so do this step early.",
+      "faq": [
+        {
+          "q": "I did not get the verification email",
+          "a": "Check your spam folder first. Then use the resend link on the sign-up page, or contact MailerLite support."
+        },
+        {
+          "q": "Why does MailerLite review my account?",
+          "a": "New accounts are checked before they can send campaigns, to protect email delivery for everyone. While it is reviewed you can still build content, but sending is paused."
+        },
+        {
+          "q": "How long does confirmation take?",
+          "a": "MailerLite does not publish a time. Carry on with the next steps while you wait. We will tell you if the agent is held up."
+        },
+        {
+          "q": "Can you create the account for me?",
+          "a": "No. Accounts, passwords and payments stay with you, so the account is yours and stays safe."
+        },
+        {
+          "q": "Do I need a website to use MailerLite?",
+          "a": "No. MailerLite says a website is not required."
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "title": "Choose a paid plan",
+      "who": "you",
+      "minutes": 5,
+      "automation": "manual",
+      "gate": "billing",
+      "why": "Payments are yours, and $TRAT never sees or stores your card. A paid plan is needed because MailerLite says sending through its API is on paid plans.",
+      "instructions": [
+        "In MailerLite, find the Upgrade or Subscription page.",
+        "Pick the Comfort plan. It starts at $12 a month for up to 500 subscribers.",
+        "Choose monthly billing unless you are sure you want to pay for a year.",
+        "Type your card details on MailerLite's own page and nowhere else."
+      ],
+      "link": {
+        "label": "See MailerLite pricing",
+        "url": "https://www.mailerlite.com/pricing"
+      },
+      "doneWhen": "Your MailerLite account shows a paid plan.",
+      "faq": [
+        {
+          "q": "How much will this cost?",
+          "a": "Comfort starts at $12 a month for 500 subscribers and $19 for 1,000, per MailerLite's pricing page (September 2026). The price goes up as your list grows."
+        },
+        {
+          "q": "Why can't I use the free plan?",
+          "a": "The free plan stops at 250 subscribers, and MailerLite says sending through its API is on paid plans. $TRAT needs the API."
+        },
+        {
+          "q": "Can I cancel later?",
+          "a": "Billing is between you and MailerLite. Read their terms before you pay."
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "title": "Prove you own your sending domain",
+      "who": "you",
+      "minutes": 20,
+      "automation": "manual",
+      "gate": "account",
+      "why": "MailerLite will not send campaigns until your domain is authenticated, and only the domain's owner can change its DNS settings.",
+      "instructions": [
+        "In MailerLite, open Account settings and then Domains.",
+        "Click Add domain and enter the domain you will send from, like yourname.com.",
+        "Click Authenticate. MailerLite shows records to copy.",
+        "Open the DNS settings where you bought the domain.",
+        "Add each record exactly as MailerLite shows it, then save.",
+        "Back in MailerLite, click Check DNS Records."
+      ],
+      "link": {
+        "label": "MailerLite's domain guide",
+        "url": "https://www.mailerlite.com/help/how-to-verify-and-authenticate-your-domain"
+      },
+      "doneWhen": "MailerLite shows your domain as authenticated.",
+      "note": "DNS changes can take a while to spread. If the check fails, wait a bit and check again.",
+      "faq": [
+        {
+          "q": "I do not have a domain",
+          "a": "Buy one from a domain seller first. It is a small yearly cost. Pick a short name that matches the business."
+        },
+        {
+          "q": "I do not know where my DNS settings are",
+          "a": "They are wherever you bought the domain. Search that company's help for DNS settings. MailerLite also has guides for GoDaddy, Squarespace and SiteGround."
+        },
+        {
+          "q": "The check failed",
+          "a": "Make sure each record's name and value match exactly, with no extra spaces. Wait a little and check again. MailerLite's domain guide has a troubleshooting section."
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "title": "Let $TRAT connect to your account",
+      "who": "you",
+      "minutes": 5,
+      "automation": "manual",
+      "gate": "account",
+      "why": "This gives $TRAT permission to draft and schedule newsletters in your account. You can remove it at any time.",
+      "instructions": [
+        "In MailerLite, click Integrations in the left menu.",
+        "Next to MailerLite API, click Use.",
+        "Click Generate new token and name it TRAT.",
+        "Copy the token. MailerLite shows it only once.",
+        "Paste it into the secure connect box $TRAT shows you. Never paste it into the chat."
+      ],
+      "link": {
+        "label": "MailerLite API guide",
+        "url": "https://developers.mailerlite.com/docs/"
+      },
+      "doneWhen": "$TRAT shows MailerLite as connected.",
+      "note": "Preview build: the secure connect box is not built yet, so there is nothing to paste. Do not enter a real token anywhere in this preview.",
+      "faq": [
+        {
+          "q": "Is it safe to give $TRAT a token?",
+          "a": "A token lets $TRAT do only what MailerLite's API allows in your account, and nobody needs your password. You can delete the token in MailerLite at any time to cut access."
+        },
+        {
+          "q": "I lost the token",
+          "a": "MailerLite shows a token only once. Delete it and generate a new one."
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Approve and send your pitch emails",
+      "who": "you",
+      "minutes": 90,
+      "automation": "partial",
+      "gate": "approval",
+      "why": "These emails go out in your name, so you read and approve each one. $TRAT writes the drafts.",
+      "instructions": [
+        "Open the draft pitch email for each owner.",
+        "Check every fact against the owner's own website.",
+        "Add your name and mailing address to the footer.",
+        "Make sure the footer has a line telling people how to opt out.",
+        "Send it from your own email. Do not promise results."
+      ],
+      "doneWhen": "You have sent pitches to the owners you chose.",
+      "faq": [
+        {
+          "q": "Why does the footer need my address?",
+          "a": "US law (CAN-SPAM) requires commercial email to have a valid mailing address, a way to opt out, and honest subject lines."
+        },
+        {
+          "q": "Can $TRAT send these for me?",
+          "a": "Not yet. Messages to your customers always wait for your approval."
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "title": "Get the owner's subscriber list ready",
+      "who": "you",
+      "minutes": 25,
+      "automation": "partial",
+      "gate": "approval",
+      "why": "A subscriber list is the owner's data and needs the people's consent, so you and the owner decide what goes in.",
+      "instructions": [
+        "Ask the owner how their email list was collected.",
+        "Use only people who agreed to get emails from the business.",
+        "Never import a list you cannot show consent for.",
+        "For clinics, do not import a patient list. Start with new signups.",
+        "Or add a signup form to the owner's website."
+      ],
+      "doneWhen": "The list is in the account, or a signup form is live.",
+      "faq": [
+        {
+          "q": "The owner has an old list",
+          "a": "Ask how the people joined and whether they agreed to emails. Import only those who did, and keep the record."
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Approve and send the first issue",
+      "who": "you",
+      "minutes": 30,
+      "automation": "partial",
+      "gate": "approval",
+      "why": "The newsletter goes to the owner's customers, so the owner approves each issue in writing.",
+      "instructions": [
+        "Send the draft to the owner.",
+        "Wait for the owner to write back that it is approved.",
+        "Check the footer has the address and the opt-out.",
+        "Schedule the send."
+      ],
+      "doneWhen": "The first issue is sent."
+    }
+  ],
+  "unit": {
+    "singular": "client",
+    "plural": "clients",
+    "mode": "recurring",
+    "pricePerUnit": {
+      "min": 500,
+      "max": 1200
+    },
+    "profitPerUnit": {
+      "min": 460,
+      "max": 1160
+    },
+    "basis": "Price is up to you."
+  },
+  "whatItTakes": {
+    "clientsInCase": 13,
+    "hoursPerWeekInCase": 10,
+    "needs": [
+      "Win clients by outreach, which takes weeks of steady pitching.",
+      "Each client sends topics and approves each issue.",
+      "Every issue meets CAN-SPAM: opt-out and a physical address."
+    ]
+  },
+  "timeline": {
+    "firstRevenueMonths": {
+      "min": 1,
+      "max": 3
+    },
+    "breakEvenMonths": {
+      "min": 2,
+      "max": 5
+    },
+    "basis": "Our estimate. One or two clients clear the Plus fee. Winning them is the slow part."
+  },
+  "ongoing": [
+    {
+      "task": "Draft each issue",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Edit and send after approval",
+      "who": "you",
+      "automation": "partial"
+    },
+    {
+      "task": "Report opens and clicks",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Find new clients",
+      "who": "you",
+      "automation": "manual"
+    }
+  ],
+  "userHoursPerWeek": {
+    "min": 3,
+    "max": 10
+  },
+  "selling": {
+    "channel": "outreach",
+    "summary": "A sample issue written for the prospect's own business."
+  },
+  "apis": [
+    {
+      "platform": "MailerLite (API token)",
+      "access": "restricted",
+      "what": "Create and schedule campaigns, manage subscribers, read reports. $TRAT drafts, and you approve every send.",
+      "gate": "New accounts must be confirmed before they can send, and a sending domain must be authenticated. Sending through the API is on paid plans (Comfort starts at $12 a month for 500 subscribers, per MailerLite's pricing page, September 2026).",
+      "mcp": true,
+      "url": "https://developers.mailerlite.com/docs/"
+    }
+  ],
+  "approvals": [
+    "Every issue before it is sent",
+    "Any list import",
+    "Any change to the sending domain"
+  ],
+  "compliance": [
+    {
+      "rule": "CAN-SPAM",
+      "how": "Each email needs a physical address, an opt-out and honest subject lines. Fines reach $53,088 per email.",
+      "verified": false,
+      "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business"
+    },
+    {
+      "rule": "Only email people who agreed",
+      "how": "Import only subscribers who agreed to hear from the business, and keep the record. Do not import a clinic's patient list until a lawyer has reviewed the health-privacy rules.",
+      "verified": false
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Small businesses do pay freelancers and agencies for email marketing support.",
+      "source": "Nutshell pricing guide",
+      "url": "https://www.nutshell.com/blog/cost-of-email-marketing",
+      "kind": "anecdote"
+    },
+    {
+      "claim": "CAN-SPAM penalties reach $53,088 per non-compliant email.",
+      "source": "FTC",
+      "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+      "kind": "anecdote"
+    },
+    {
+      "claim": "MailerLite requires a confirmed account and an authenticated domain before sending, and lists sending through the API as a paid-plan feature.",
+      "source": "MailerLite help and pricing pages, read December 2026",
+      "url": "https://www.mailerlite.com/help/how-to-create-an-account",
+      "kind": "vendor"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "prospects",
+      "label": "Prospects found",
+      "hint": "You know who to pitch.",
+      "kind": "setup",
+      "typical": "Day 1",
+      "afterStep": "research"
+    },
+    {
+      "id": "sample",
+      "label": "Sample ready",
+      "hint": "You can show it.",
+      "kind": "launch",
+      "typical": "Day 1",
+      "afterStep": "sample"
+    },
+    {
+      "id": "live",
+      "label": "First issue sent",
+      "hint": "A client's list got an email.",
+      "kind": "traction",
+      "typical": "1-3 months",
+      "afterStep": "send"
+    },
+    {
+      "id": "pay",
+      "label": "First payment",
+      "hint": "Money in.",
+      "kind": "revenue",
+      "typical": "1-3 months"
+    }
+  ],
+  "slotRule": "One user per niche.",
+  "demandSignal": false,
+  "testedIn": [],
+  "placeholder": false,
+  "evidenceStrength": "anecdotal"
+}

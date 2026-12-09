@@ -1,0 +1,253 @@
+{
+ "id": "social-media-management",
+ "name": "Social media management for local businesses",
+ "tagline": "Plan, draft and schedule a local business's social posts each month, with the owner approving every post.",
+ "icon": "megaphone",
+ "plan": "go",
+ "category": "Local marketing",
+ "setupCost": {
+  "min": 0,
+  "max": 30
+ },
+ "monthlyRunCost": {
+  "min": 20,
+  "max": 60
+ },
+ "setupHours": 7,
+ "skill": "intermediate",
+ "whatYouSell": "A monthly content service: a posting calendar, drafted posts and photos, scheduled after the owner approves each one. Priced about $500-1,200 a month per business.",
+ "whatCustomerGets": "A steady, on-brand social presence without the owner writing posts.",
+ "howItMakesMoney": [
+  "A retainer of about $500-1,200 per business for one or two platforms.",
+  "AI drafts captions and ideas, and you add real photos from the owner.",
+  "A scheduling tool is the main cost."
+ ],
+ "risks": [
+  "Hours add up: 8-12 posts a month per client.",
+  "The owner must send real photos and approve posts, which slows things.",
+  "Results are slow and hard to prove.",
+  "Meta's access rules for posting are not checked yet.",
+  "Many freelancers sell the same service."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a niche",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one business type, such as salons or gyms."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "tool",
+   "title": "Set up a scheduling tool",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Create an account with a scheduler that supports business accounts.",
+    "Keep your client logins out of your own accounts."
+   ],
+   "doneWhen": "Your scheduler is ready."
+  },
+  {
+   "id": "sample",
+   "title": "$TRAT drafts a sample month",
+   "who": "trat",
+   "minutes": 30,
+   "automation": "api",
+   "instructions": [
+    "It writes a posting calendar and 8 sample captions for one prospect.",
+    "Nothing is published."
+   ],
+   "doneWhen": "You have a sample to show."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show the sample and ask what they want posted.",
+    "State what you need from them each month."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "access",
+   "title": "Connect the client's accounts",
+   "who": "you",
+   "minutes": 25,
+   "automation": "partial",
+   "instructions": [
+    "The owner connects their page through the scheduler's sign-in flow.",
+    "Never ask for passwords."
+   ],
+   "doneWhen": "The account is connected."
+  },
+  {
+   "id": "approve",
+   "title": "Approve the first month",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "Send the owner the calendar.",
+    "Publish only what they approve."
+   ],
+   "doneWhen": "The first month is approved."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 500,
+   "max": 1200
+  },
+  "profitPerUnit": {
+   "min": 470,
+   "max": 1170
+  },
+  "basis": "Retainer $500-1,200 minus about $30 of tools per client. Beginner retainers sit at the low end."
+ },
+ "whatItTakes": {
+  "clientsInCase": 8,
+  "hoursPerWeekInCase": 15,
+  "needs": [
+   "Win clients by outreach, which takes weeks of steady pitching.",
+   "Each client sends photos and approves posts every month.",
+   "At 8 clients the hours are close to our 15-hour limit, so AI drafting must really help."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One client clears the Go fee. Winning clients is the slow part."
+ },
+ "ongoing": [
+  {
+   "task": "Draft the monthly calendar and captions",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Collect photos from the owner",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Approve and publish posts",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Report results",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 5,
+  "max": 15
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "A sample month drawn from the prospect's own business is the best pitch."
+ },
+ "apis": [
+  {
+   "platform": "Meta Graph API (via scheduler)",
+   "access": "approval",
+   "what": "Schedule posts to Facebook and Instagram business pages.",
+   "url": "https://developers.facebook.com/docs/",
+   "gate": "Access rules for posting are not verified yet."
+  }
+ ],
+ "approvals": [
+  "Every post before it publishes",
+  "Any reply to a customer comment",
+  "Any paid promotion"
+ ],
+ "compliance": [
+  {
+   "rule": "Platform rules",
+   "how": "Follow each platform's rules on automation and disclosure.",
+   "verified": false
+  },
+  {
+   "rule": "Photos and music",
+   "how": "Only use photos and audio the client owns or has rights to.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Beginner retainers run about $500-1,200 a month per client.",
+   "source": "dev.to pricing guide",
+   "url": "https://dev.to/fermainpariz/how-much-should-you-charge-for-social-media-management-2026-pricing-guide-312k",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "A starter package of 8-12 posts runs about $500-2,000 a month.",
+   "source": "ContentStudio",
+   "url": "https://contentstudio.io/blog/social-media-management-cost",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "You know who you help.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "sample",
+   "label": "Sample ready",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "sample"
+  },
+  {
+   "id": "live",
+   "label": "First live client",
+   "hint": "Posts are going out.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "access"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per business type per town.",
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

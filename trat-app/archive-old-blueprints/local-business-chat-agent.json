@@ -1,0 +1,275 @@
+{
+ "id": "local-business-chat-agent",
+ "name": "Website Chat Front Desk",
+ "tagline": "A chat box on a local business site that answers common questions and collects job requests.",
+ "icon": "message-square",
+ "plan": "plus",
+ "category": "Local services",
+ "setupCost": {
+  "min": 20,
+  "max": 80
+ },
+ "monthlyRunCost": {
+  "min": 20,
+  "max": 60
+ },
+ "setupHours": 10,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 1000
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A chat assistant for a local business website. It answers hours, prices and service-area questions from the owner's own notes and collects job requests. Priced about $149-300 a month per business.",
+ "whatCustomerGets": "Visitors get answers at 11 pm. The owner gets neat job requests by email or text.",
+ "howItMakesMoney": [
+  "A monthly retainer of $149-300 per business.",
+  "A chat platform costs about $20-60 a month per client.",
+  "AI usage costs are not included yet. Tonight's version is templates only."
+ ],
+ "risks": [
+  "The assistant must never invent prices, promise times or give legal or medical advice. It uses only what the owner approved.",
+  "Prompt injection: visitors can type tricks. The assistant has no power to take actions beyond collecting a request.",
+  "Many site builders now include a chat box for free.",
+  "You must tell visitors they are talking to an AI.",
+  "Selling is manual."
+ ],
+ "steps": [
+  {
+   "id": "platform",
+   "title": "Pick a chat platform",
+   "who": "trat",
+   "minutes": 15,
+   "automation": "partial",
+   "instructions": [
+    "$TRAT compares 2-3 platforms by monthly cost and API access.",
+    "You approve one."
+   ],
+   "doneWhen": "You have a platform account."
+  },
+  {
+   "id": "niche",
+   "title": "Pick a trade",
+   "who": "you",
+   "minutes": 5,
+   "automation": "manual",
+   "instructions": [
+    "Choose one trade and one town."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "kb",
+   "title": "$TRAT builds the answer sheet",
+   "who": "trat",
+   "minutes": 20,
+   "automation": "api",
+   "instructions": [
+    "$TRAT writes an answer sheet template for the trade: hours, services, area, pricing rules, what not to say.",
+    "The owner fills it in later."
+   ],
+   "doneWhen": "You have a template to fill in."
+  },
+  {
+   "id": "demo",
+   "title": "Build a demo for one real business",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Use a local business site you have permission to demo.",
+    "Show it working with real questions."
+   ],
+   "doneWhen": "You can show the demo."
+  },
+  {
+   "id": "pitch",
+   "title": "Show owners the demo",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Talk to 10 owners yourself.",
+    "Be clear about what the assistant will never do."
+   ],
+   "doneWhen": "You have pitched 10 owners.",
+   "note": "Do not claim it books jobs or earns money. Say what it does."
+  },
+  {
+   "id": "fill",
+   "title": "Owner approves the answer sheet",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "The owner reviews every answer.",
+    "Anything not written down is answered with a handoff to the owner."
+   ],
+   "doneWhen": "The owner signs off."
+  },
+  {
+   "id": "install",
+   "title": "Install the chat box",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Paste one line of code into the site, or ask the owner's web person to.",
+    "Test on phone and desktop."
+   ],
+   "doneWhen": "The chat box appears on the live site."
+  },
+  {
+   "id": "review",
+   "title": "Weekly review of conversations",
+   "who": "you",
+   "minutes": 15,
+   "automation": "partial",
+   "instructions": [
+    "Read conversations flagged by $TRAT.",
+    "Fix wrong answers in the sheet."
+   ],
+   "doneWhen": "Flagged items are resolved."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 100,
+   "max": 230
+  },
+  "basis": "Retainer $149-300 minus $20-60 platform cost. AI usage cost not included in this estimate."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 4
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 6
+  },
+  "basis": "Our estimate. Selling and getting the owner to fill in the answer sheet take longer than building."
+ },
+ "ongoing": [
+  {
+   "task": "Review flagged chats",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Update the answer sheet",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Send monthly summary",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 2,
+  "max": 5
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Live demos on a real local site convert better than slides. You show it one owner at a time."
+ },
+ "apis": [
+  {
+   "platform": "Chat platform (to be chosen)",
+   "access": "open",
+   "what": "Create bots, read chats.",
+   "url": "https://developers.google.com"
+  },
+  {
+   "platform": "Gmail / email",
+   "access": "open",
+   "what": "Send job requests to the owner.",
+   "url": "https://developers.google.com/gmail/api"
+  }
+ ],
+ "approvals": [
+  "The answer sheet before it goes live",
+  "Any new rule the assistant follows",
+  "Anything outside the answer sheet is handed to the owner"
+ ],
+ "compliance": [
+  {
+   "rule": "AI disclosure",
+   "how": "Tell visitors they are talking to an AI and give a way to reach a person.",
+   "verified": false
+  },
+  {
+   "rule": "Privacy",
+   "how": "Do not store more visitor data than needed. Tell visitors what you collect.",
+   "verified": false
+  },
+  {
+   "rule": "OWASP LLM risks",
+   "how": "Treat all visitor text as untrusted. The assistant has no tools beyond collecting a request.",
+   "verified": true,
+   "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "OWASP lists prompt injection, sensitive information disclosure and excessive agency as top LLM risks.",
+   "source": "OWASP LLM Top 10",
+   "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+   "kind": "data"
+  },
+  {
+   "claim": "Packaged AI receptionist and chat tools sell for $29-199 a month, which pressures retainers.",
+   "source": "toolfab.ai AI receptionist pricing",
+   "url": "https://toolfab.ai",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "anecdotal",
+ "milestones": [
+  {
+   "id": "kb",
+   "label": "Answer sheet template ready",
+   "hint": "You can fill it in with an owner.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "kb"
+  },
+  {
+   "id": "demo",
+   "label": "Demo built",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "demo"
+  },
+  {
+   "id": "live",
+   "label": "First chat box live",
+   "hint": "On a paying or trial client site.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "install"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-4 months"
+  }
+ ],
+ "slotRule": "One user per trade per town. Needs location data."
+}

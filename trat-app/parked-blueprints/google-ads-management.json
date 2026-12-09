@@ -1,0 +1,246 @@
+{
+ "id": "google-ads-management",
+ "name": "Google Ads management for local services",
+ "tagline": "Run and improve Google Ads campaigns for local service businesses on a monthly fee.",
+ "icon": "megaphone",
+ "plan": "pro",
+ "category": "Local marketing",
+ "status": "planned",
+ "setupCost": {
+  "min": 0,
+  "max": 50
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 30
+ },
+ "setupHours": 10,
+ "skill": "advanced",
+ "whatYouSell": "Setup and ongoing management of a local business's Google Ads: keywords, ad copy, budgets and reports. Priced about $600-1,500 a month, plus the client's own ad spend.",
+ "whatCustomerGets": "Their ads run by someone watching them weekly, with a plain monthly report.",
+ "howItMakesMoney": [
+  "A monthly management fee of about $600-1,500 per business.",
+  "The client pays Google directly for ad spend.",
+  "AI drafts ads and flags waste, and you decide what changes."
+ ],
+ "risks": [
+  "Ad spend is the client's money, so mistakes cost them real dollars.",
+  "$TRAT needs an approved Google Ads developer token, which takes time.",
+  "Results are not predictable.",
+  "Budget changes always wait for your approval."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a trade and town",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one trade, such as roofers or dentists, and one area."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "token",
+   "title": "Apply for API access",
+   "who": "you",
+   "minutes": 45,
+   "automation": "manual",
+   "instructions": [
+    "Create a manager account and apply for a developer token.",
+    "Complete OAuth brand verification and advertiser verification."
+   ],
+   "doneWhen": "Your application is submitted.",
+   "link": {
+    "label": "Developer token guide",
+    "url": "https://developers.google.com/google-ads/api/docs/first-call/dev-token"
+   },
+   "note": "Approval can take weeks and is not guaranteed."
+  },
+  {
+   "id": "audit",
+   "title": "$TRAT audits local ad listings",
+   "who": "trat",
+   "minutes": 30,
+   "automation": "api",
+   "instructions": [
+    "It finds businesses running weak or no ads.",
+    "It lists the likely wasted spend."
+   ],
+   "doneWhen": "You have a prospect list."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show the audit for their own business.",
+    "Be clear that you do not control results."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "access",
+   "title": "Get account access",
+   "who": "you",
+   "minutes": 30,
+   "automation": "partial",
+   "instructions": [
+    "The owner links their ad account to your manager account.",
+    "Set a monthly budget cap together."
+   ],
+   "doneWhen": "You can manage the account."
+  },
+  {
+   "id": "launch",
+   "title": "Approve the first campaign",
+   "who": "you",
+   "minutes": 40,
+   "automation": "partial",
+   "instructions": [
+    "Review keywords, ads and budget.",
+    "Nothing runs until you approve it."
+   ],
+   "doneWhen": "The campaign is live."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 600,
+   "max": 1500
+  },
+  "profitPerUnit": {
+   "min": 580,
+   "max": 1480
+  },
+  "basis": "Management fee $600-1,500 minus about $20 of tools. Ad spend is paid by the client."
+ },
+ "whatItTakes": {
+  "clientsInCase": 12,
+  "hoursPerWeekInCase": 12,
+  "needs": [
+   "Win local businesses by outreach, which takes weeks of steady pitching.",
+   "Get Google's developer token approved, which can take weeks.",
+   "Every budget change waits for your approval."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two clients clear the Pro fee. Token approval and winning clients are the slow parts."
+ },
+ "ongoing": [
+  {
+   "task": "Monitor spend and flag waste",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Approve budget and ad changes",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Send monthly report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 4,
+  "max": 12
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "An audit of the prospect's current ads is the strongest opener."
+ },
+ "apis": [
+  {
+   "platform": "Google Ads API",
+   "access": "approval",
+   "what": "Read and edit campaigns, budgets and reports.",
+   "url": "https://developers.google.com/google-ads/api/docs/first-call/dev-token",
+   "gate": "Basic Access needs a verified OAuth brand profile and advertiser verification."
+  }
+ ],
+ "approvals": [
+  "Every new campaign",
+  "Any budget change",
+  "Any ad before it runs"
+ ],
+ "compliance": [
+  {
+   "rule": "Ad policies",
+   "how": "Follow Google Ads policies for each trade.",
+   "verified": false
+  },
+  {
+   "rule": "Results",
+   "how": "Never promise leads, calls or rankings.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Basic Access now requires a verified OAuth brand profile and advertiser verification.",
+   "source": "Google Ads developer blog",
+   "url": "https://developers.google.com/ads/blog/posts/2026/02/an-update-on-google-ads-api-developer",
+   "kind": "vendor"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "Trade and town set.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "token",
+   "label": "API access requested",
+   "hint": "Applied to Google.",
+   "kind": "setup",
+   "typical": "Week 1",
+   "afterStep": "token"
+  },
+  {
+   "id": "live",
+   "label": "First live campaign",
+   "hint": "Ads are running.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "launch"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per trade per town.",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

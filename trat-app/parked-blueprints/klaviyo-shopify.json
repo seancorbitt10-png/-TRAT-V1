@@ -1,0 +1,254 @@
+{
+ "id": "klaviyo-shopify",
+ "name": "Klaviyo email and SMS for Shopify stores",
+ "tagline": "Build and run a Shopify store's automated email and text flows in Klaviyo.",
+ "icon": "message-square",
+ "plan": "pro",
+ "category": "Email marketing",
+ "status": "planned",
+ "setupCost": {
+  "min": 0,
+  "max": 50
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 60
+ },
+ "setupHours": 8,
+ "skill": "advanced",
+ "whatYouSell": "Welcome, cart and win-back email flows for a Shopify store, run month to month, with texts added once consent is in place. Priced about $600-1,500 a month per store.",
+ "whatCustomerGets": "Automated emails that follow up with shoppers without the owner doing it by hand.",
+ "howItMakesMoney": [
+  "A retainer of about $600-1,500 per store.",
+  "The store pays for its own Klaviyo plan.",
+  "AI drafts copy and flows, and you set them up and check them."
+ ],
+ "risks": [
+  "Klaviyo must allowlist the account before the connection works.",
+  "Texts need written consent and carrier registration.",
+  "Results depend on the store's traffic and list.",
+  "You cannot promise sales."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a store type",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one kind of Shopify store, such as coffee or skincare."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "access",
+   "title": "Request Klaviyo app access",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Ask Klaviyo to allowlist your account for OAuth apps.",
+    "Test with a Klaviyo test account."
+   ],
+   "doneWhen": "Your access is approved.",
+   "link": {
+    "label": "Klaviyo OAuth guide",
+    "url": "https://developers.klaviyo.com/en/docs/set_up_oauth"
+   },
+   "note": "Approval takes time and is not guaranteed."
+  },
+  {
+   "id": "flows",
+   "title": "$TRAT drafts three starter flows",
+   "who": "trat",
+   "minutes": 40,
+   "automation": "api",
+   "instructions": [
+    "It drafts welcome, abandoned cart and win-back emails.",
+    "Nothing is sent."
+   ],
+   "doneWhen": "You have drafts to show."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 store owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show the drafts for their own store.",
+    "Say what you need from them."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "connect",
+   "title": "Connect the store",
+   "who": "you",
+   "minutes": 25,
+   "automation": "partial",
+   "instructions": [
+    "The owner installs the connection through Klaviyo's sign-in.",
+    "Never ask for passwords."
+   ],
+   "doneWhen": "The store is connected."
+  },
+  {
+   "id": "approve",
+   "title": "Approve flows before they go live",
+   "who": "you",
+   "minutes": 40,
+   "automation": "partial",
+   "instructions": [
+    "The owner approves each email.",
+    "Texts stay off until consent is set up."
+   ],
+   "doneWhen": "The flows are live."
+  }
+ ],
+ "unit": {
+  "singular": "store",
+  "plural": "stores",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 600,
+   "max": 1500
+  },
+  "profitPerUnit": {
+   "min": 570,
+   "max": 1470
+  },
+  "basis": "Retainer $600-1,500 minus about $30 of tools. The store pays for its own Klaviyo plan."
+ },
+ "whatItTakes": {
+  "clientsInCase": 10,
+  "hoursPerWeekInCase": 12,
+  "needs": [
+   "Win Shopify store owners by outreach, which takes weeks of pitching.",
+   "Get Klaviyo to allowlist the account before connecting stores.",
+   "Start with email only. Add texts after consent and 10DLC registration."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two stores clear the Pro fee. Winning them is the slow part."
+ },
+ "ongoing": [
+  {
+   "task": "Draft emails and flows",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Approve and activate",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Report results",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new stores",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 4,
+  "max": 12
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Show drafts built from the prospect's own store."
+ },
+ "apis": [
+  {
+   "platform": "Klaviyo",
+   "access": "approval",
+   "what": "Read store data, build flows, send campaigns.",
+   "url": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "gate": "The account must be allowlisted by Klaviyo."
+  }
+ ],
+ "approvals": [
+  "Every email before it goes live",
+  "Any text message campaign",
+  "Any list import"
+ ],
+ "compliance": [
+  {
+   "rule": "CAN-SPAM",
+   "how": "Opt-out and physical address in every email. Fines reach $53,088 per email.",
+   "verified": false,
+   "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business"
+  },
+  {
+   "rule": "Texting",
+   "how": "Marketing texts need prior express written consent and carrier registration.",
+   "verified": false,
+   "url": "https://support.twilio.com/hc/en-us/articles/1260803965530"
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Freelancers charge about $500-2,000 a month for email support.",
+   "source": "Nutshell pricing guide",
+   "url": "https://www.nutshell.com/blog/cost-of-email-marketing",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "Klaviyo requires OAuth, and the account must be allowlisted.",
+   "source": "Klaviyo docs",
+   "url": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "kind": "vendor"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "You know who you help.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "access",
+   "label": "Access approved",
+   "hint": "Klaviyo said yes.",
+   "kind": "setup",
+   "typical": "Weeks",
+   "afterStep": "access"
+  },
+  {
+   "id": "live",
+   "label": "First store live",
+   "hint": "Flows are sending.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "approve"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per store category.",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

@@ -1,0 +1,247 @@
+{
+ "id": "gbp-management",
+ "name": "Google Business Profile management",
+ "tagline": "Keep a local business's Google profile active with weekly posts, photos, review replies and Q&A.",
+ "icon": "map-pin",
+ "plan": "go",
+ "category": "Local marketing",
+ "setupCost": {
+  "min": 0,
+  "max": 30
+ },
+ "monthlyRunCost": {
+  "min": 0,
+  "max": 30
+ },
+ "setupHours": 6,
+ "skill": "novice",
+ "whatYouSell": "A monthly service that keeps a local business's Google profile current: weekly posts, fresh photos, review replies and question answers. Priced about $300-600 a month per business.",
+ "whatCustomerGets": "A profile that looks run and cared for, with every review answered, and a short monthly report.",
+ "howItMakesMoney": [
+  "A retainer of about $300-600 per business.",
+  "Each client takes about 4-6 hours of work a month, most of it drafted by AI and checked by you.",
+  "Costs are small, so most of the retainer stays with you."
+ ],
+ "risks": [
+  "Owners judge it by calls and customers, which you do not control.",
+  "Review replies need the owner's approval, and fake reviews are never allowed.",
+  "Google's profile API access rules are not checked yet.",
+  "Many agencies and freelancers sell the same thing."
+ ],
+ "steps": [
+  {
+   "id": "niche",
+   "title": "Pick a trade and town",
+   "who": "you",
+   "minutes": 15,
+   "automation": "manual",
+   "instructions": [
+    "Choose one trade, such as plumbers or dentists, and one area."
+   ],
+   "doneWhen": "Your niche is saved."
+  },
+  {
+   "id": "audit",
+   "title": "$TRAT audits 20 local profiles",
+   "who": "trat",
+   "minutes": 30,
+   "automation": "api",
+   "instructions": [
+    "$TRAT lists profiles missing posts, photos or review replies.",
+    "It ranks them by how much they would gain."
+   ],
+   "doneWhen": "You have a list of 20 prospects."
+  },
+  {
+   "id": "sample",
+   "title": "$TRAT writes a free sample month",
+   "who": "trat",
+   "minutes": 25,
+   "automation": "api",
+   "instructions": [
+    "It drafts four weekly posts and five review replies for one prospect.",
+    "Nothing is published."
+   ],
+   "doneWhen": "You have a sample to show."
+  },
+  {
+   "id": "pitch",
+   "title": "Pitch 10 owners",
+   "who": "you",
+   "minutes": 90,
+   "automation": "manual",
+   "instructions": [
+    "Show the audit and the sample.",
+    "Say exactly what you will do each week."
+   ],
+   "doneWhen": "You have pitched 10 owners."
+  },
+  {
+   "id": "access",
+   "title": "Get profile access",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "The owner invites you as a manager on the profile.",
+    "Never ask for their Google password."
+   ],
+   "doneWhen": "You can see the profile."
+  },
+  {
+   "id": "calendar",
+   "title": "Approve the first month",
+   "who": "you",
+   "minutes": 20,
+   "automation": "partial",
+   "instructions": [
+    "Review the month of posts and replies.",
+    "Approve or edit each one."
+   ],
+   "doneWhen": "The first month is approved."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "pricePerUnit": {
+   "min": 300,
+   "max": 600
+  },
+  "profitPerUnit": {
+   "min": 280,
+   "max": 580
+  },
+  "basis": "Retainer $300-600 minus about $20 of tools. Needs the owner's approval on every post."
+ },
+ "whatItTakes": {
+  "clientsInCase": 10,
+  "hoursPerWeekInCase": 12,
+  "needs": [
+   "Win clients by outreach, which takes weeks of steady pitching.",
+   "Each client needs about 4-6 hours a month.",
+   "Google's profile access rules are not checked yet."
+  ]
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. One or two clients clear the Go fee. Winning them is the slow part."
+ },
+ "ongoing": [
+  {
+   "task": "Draft posts and review replies",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Approve and publish",
+   "who": "you",
+   "automation": "partial"
+  },
+  {
+   "task": "Send the monthly report",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 4,
+  "max": 12
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "Show an audit of their own profile and a free sample month."
+ },
+ "apis": [
+  {
+   "platform": "Google Business Profile",
+   "access": "approval",
+   "what": "Read profile, post updates, reply to reviews.",
+   "url": "https://developers.google.com/my-business",
+   "gate": "Access rules are not verified yet."
+  }
+ ],
+ "approvals": [
+  "Every post before it publishes",
+  "Every review reply",
+  "Any change to business hours or details"
+ ],
+ "compliance": [
+  {
+   "rule": "Reviews",
+   "how": "Never write or buy fake reviews. Only reply to real ones.",
+   "verified": false
+  },
+  {
+   "rule": "Platform rules",
+   "how": "Follow Google's Business Profile content policy.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Freelancers charge about $300-1,000 a month for profile management.",
+   "source": "Officeconsumer guide",
+   "url": "https://officeconsumer.com/how-much-does-google-business-profile-optimization-cost-w-examples-faqs/",
+   "kind": "anecdote"
+  },
+  {
+   "claim": "Management is about 4-6 hours of skilled work a month per profile.",
+   "source": "Colorado Web Impressions",
+   "url": "https://coloradowebimpressions.com/answers/how-much-does-google-business-profile-management-cost",
+   "kind": "anecdote"
+  }
+ ],
+ "milestones": [
+  {
+   "id": "niche",
+   "label": "Niche chosen",
+   "hint": "Trade and town set.",
+   "kind": "setup",
+   "typical": "Day 1",
+   "afterStep": "niche"
+  },
+  {
+   "id": "sample",
+   "label": "Sample ready",
+   "hint": "You can show it.",
+   "kind": "launch",
+   "typical": "Week 1",
+   "afterStep": "sample"
+  },
+  {
+   "id": "live",
+   "label": "First live client",
+   "hint": "Profile is managed.",
+   "kind": "traction",
+   "typical": "1-3 months",
+   "afterStep": "access"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per trade per town.",
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "evidenceStrength": "anecdotal"
+}

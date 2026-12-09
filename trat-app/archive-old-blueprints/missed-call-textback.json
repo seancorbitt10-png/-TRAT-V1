@@ -1,0 +1,301 @@
+{
+ "id": "missed-call-textback",
+ "name": "Missed-Call Text-Back",
+ "tagline": "When a local business misses a call, the caller gets a text with a link to book or leave a message.",
+ "icon": "phone-missed",
+ "plan": "plus",
+ "category": "Local services",
+ "setupCost": {
+  "min": 20,
+  "max": 60
+ },
+ "monthlyRunCost": {
+  "min": 5,
+  "max": 30
+ },
+ "setupHours": 8,
+ "skill": "intermediate",
+ "revenueEstimate": {
+  "low": 0,
+  "high": 800
+ },
+ "status": "planned",
+ "demandSignal": false,
+ "testedIn": [],
+ "placeholder": false,
+ "whatYouSell": "A service for plumbers, HVAC, lawn care and similar trades: if they miss a call, the caller automatically gets a friendly text. Priced around $99-199 a month per business.",
+ "whatCustomerGets": "Fewer lost customers when they are on a job and cannot pick up. The owner sees each missed call and each reply in one place.",
+ "howItMakesMoney": [
+  "A monthly retainer per business, about $99-199.",
+  "Your costs per business are about $10-25 for a phone number and texts.",
+  "One client at $149 with $20 of costs earns about $129 and clears the Plus fee of $79."
+ ],
+ "risks": [
+  "Texting rules are strict. You need US business texting registration (A2P 10DLC) through Twilio, which takes days to weeks.",
+  "Each caller can opt out at any time. You must honor it within 10 business days, and sooner is better.",
+  "The text must only respond to a call they made. It must not become a marketing blast.",
+  "Selling is manual and slow.",
+  "Free tools already offer this inside some phone systems."
+ ],
+ "steps": [
+  {
+   "id": "twilio",
+   "title": "Create your Twilio account",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Sign up at Twilio and verify your identity.",
+    "Add a payment method."
+   ],
+   "doneWhen": "You can see your Twilio console.",
+   "link": {
+    "label": "Open Twilio",
+    "url": "https://www.twilio.com"
+   }
+  },
+  {
+   "id": "brand",
+   "title": "Register your business for texting",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Register as a sole proprietor or company in the Twilio console.",
+    "Brand fee is $4.50 for sole proprietors; campaign vetting costs about $15 plus $2 a month.",
+    "Vetting can take up to 5 business days."
+   ],
+   "doneWhen": "Twilio shows your brand and campaign as approved.",
+   "link": {
+    "label": "Twilio texting rules",
+    "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc"
+   },
+   "note": "Your clients are covered under your brand registration or their own. Check the current rules in Twilio."
+  },
+  {
+   "id": "script",
+   "title": "$TRAT writes the text and the opt-out wording",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "$TRAT drafts the missed-call text, the follow-up and the opt-out reply.",
+    "The text always says who it is from and how to stop."
+   ],
+   "doneWhen": "You have approved wording."
+  },
+  {
+   "id": "pick",
+   "title": "Choose 20 businesses in one trade",
+   "who": "you",
+   "minutes": 30,
+   "automation": "manual",
+   "instructions": [
+    "Pick a trade and a town.",
+    "Prefer owners who often miss calls, such as one-truck operators."
+   ],
+   "doneWhen": "You have a list."
+  },
+  {
+   "id": "pitch",
+   "title": "Offer a 14-day trial in person or by phone",
+   "who": "you",
+   "minutes": 60,
+   "automation": "manual",
+   "instructions": [
+    "Talk to owners yourself.",
+    "Explain what it does and what it costs.",
+    "Do not use auto-dialers or mass texts."
+   ],
+   "doneWhen": "At least 10 owners have heard the offer.",
+   "note": "Selling is your job. Verify cold-contact rules with the lawyer first."
+  },
+  {
+   "id": "forward",
+   "title": "Set up call forwarding for the client",
+   "who": "you",
+   "minutes": 20,
+   "automation": "manual",
+   "instructions": [
+    "Help the client forward missed calls to a Twilio number.",
+    "Test it with a real call."
+   ],
+   "doneWhen": "A test call produces the text."
+  },
+  {
+   "id": "live",
+   "title": "Turn on the text-back",
+   "who": "trat",
+   "minutes": 10,
+   "automation": "api",
+   "instructions": [
+    "$TRAT connects Twilio and turns on the flow.",
+    "Replies reach the owner by text or email."
+   ],
+   "doneWhen": "Missed calls trigger the text."
+  },
+  {
+   "id": "report",
+   "title": "Send the weekly report",
+   "who": "trat",
+   "minutes": 5,
+   "automation": "api",
+   "instructions": [
+    "$TRAT counts missed calls, texts sent and replies.",
+    "You send the report with a short note."
+   ],
+   "doneWhen": "The client receives the report."
+  }
+ ],
+ "unit": {
+  "singular": "client",
+  "plural": "clients",
+  "mode": "recurring",
+  "profitPerUnit": {
+   "min": 80,
+   "max": 170
+  },
+  "basis": "Retainer $99-199 minus about $10-25 for phone number and texts. No audited data on prices."
+ },
+ "timeline": {
+  "firstRevenueMonths": {
+   "min": 1,
+   "max": 3
+  },
+  "breakEvenMonths": {
+   "min": 2,
+   "max": 5
+  },
+  "basis": "Our estimate. Texting approval can take up to a week, and winning the first client takes several conversations."
+ },
+ "ongoing": [
+  {
+   "task": "Monitor delivery and opt-outs",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Send weekly reports",
+   "who": "trat",
+   "automation": "api"
+  },
+  {
+   "task": "Handle client questions",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Find new clients",
+   "who": "you",
+   "automation": "manual"
+  },
+  {
+   "task": "Honor every opt-out",
+   "who": "trat",
+   "automation": "api"
+  }
+ ],
+ "userHoursPerWeek": {
+  "min": 2,
+  "max": 5
+ },
+ "selling": {
+  "channel": "outreach",
+  "summary": "You talk to trades businesses one at a time. The service sells itself once an owner sees a missed call turn into a job."
+ },
+ "apis": [
+  {
+   "platform": "Twilio",
+   "access": "approval",
+   "what": "Send texts, receive replies, forward calls.",
+   "url": "https://www.twilio.com/docs/messaging",
+   "gate": "A2P 10DLC brand and campaign registration. Sole proprietor brand $4.50, vetting about $15, $2 a month. Vetting up to 5 business days."
+  },
+  {
+   "platform": "Stripe",
+   "access": "open",
+   "what": "Bill each client monthly.",
+   "url": "https://stripe.com/docs/connect",
+   "mcp": true
+  }
+ ],
+ "approvals": [
+  "The text wording before it goes live",
+  "Any change to the flow",
+  "Any reply that is not an opt-out confirmation"
+ ],
+ "compliance": [
+  {
+   "rule": "TCPA and opt-outs",
+   "how": "Honor any reasonable opt-out, within 10 business days. Missed-call texts are generally a response to an inbound call; confirm with a lawyer.",
+   "verified": false,
+   "url": "https://www.fcc.gov/consumers/guides/stop-unwanted-robocalls-and-texts"
+  },
+  {
+   "rule": "A2P 10DLC",
+   "how": "Register brand and campaign before sending texts.",
+   "verified": true,
+   "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc"
+  },
+  {
+   "rule": "Call recording",
+   "how": "Do not record calls. Some states need all-party consent.",
+   "verified": false
+  }
+ ],
+ "evidence": [
+  {
+   "claim": "Twilio sole-proprietor brand $4.50, vetting $15, $2 a month; vetting up to 5 business days.",
+   "source": "Twilio docs",
+   "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc",
+   "kind": "vendor"
+  },
+  {
+   "claim": "Any reasonable opt-out must be honored within 10 business days (FCC rule effective April 2025).",
+   "source": "FCC",
+   "url": "https://www.fcc.gov",
+   "kind": "data"
+  },
+  {
+   "claim": "Missed-call text-back is a common agency offer at about $99-199 a month.",
+   "source": "Agency pricing pages",
+   "url": "https://www.highlevel.com",
+   "kind": "vendor"
+  }
+ ],
+ "evidenceStrength": "mixed",
+ "milestones": [
+  {
+   "id": "reg",
+   "label": "Texting registered",
+   "hint": "Twilio approved you.",
+   "kind": "setup",
+   "typical": "1-2 weeks",
+   "afterStep": "brand"
+  },
+  {
+   "id": "pitch",
+   "label": "10 owners pitched",
+   "hint": "Real conversations.",
+   "kind": "launch",
+   "typical": "Weeks 2-4",
+   "afterStep": "pitch"
+  },
+  {
+   "id": "trial",
+   "label": "First trial live",
+   "hint": "A client forwards calls.",
+   "kind": "traction",
+   "typical": "1-2 months",
+   "afterStep": "live"
+  },
+  {
+   "id": "pay",
+   "label": "First payment",
+   "hint": "Money in.",
+   "kind": "revenue",
+   "typical": "1-3 months"
+  }
+ ],
+ "slotRule": "One user per trade per town so two users never text the same plumber's callers."
+}
