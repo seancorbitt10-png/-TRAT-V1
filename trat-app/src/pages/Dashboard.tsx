@@ -8,6 +8,8 @@ import { DEMO_IDS, RANGES, getRange, type RangeKey } from '../lib/series';
 import { PerfChart } from '../components/PerfChart';
 import { BusinessStrip } from '../components/BusinessStrip';
 import { PlanBadge } from '../components/Badges';
+import { getPlaybook } from '../lib/playbook';
+import { progress } from '../lib/work';
 
 const compareLabel = (r: RangeKey) => (r === '1D' ? 'vs yesterday' : r === 'All' ? '' : r === 'YTD' ? 'vs the same stretch before' : `vs previous ${r.replace('D', '')} days`);
 
@@ -19,7 +21,7 @@ function SetupPhase() {
       <section className="glass p-8 text-center">
         <h2 className="text-3xl">Start your first business</h2>
         <p className="mx-auto mt-3 max-w-[52ch] text-muted">
-          Nothing is running yet. Pick a business, follow its short setup steps, and your numbers will appear here once it's live.
+          Nothing is running yet. Pick a business and your agent works through setup with you. Your numbers will appear here once it's live.
         </p>
         <Link to="/businesses" className="btn btn-primary mt-6">Browse businesses</Link>
       </section>
@@ -28,13 +30,13 @@ function SetupPhase() {
   return (
     <section className="glass p-6 sm:p-8">
       <h2 className="text-3xl">Setup in progress</h2>
-      <p className="mt-2 max-w-[60ch] text-muted">Performance charts appear after a business goes live. Until then, finish the steps below.</p>
+      <p className="mt-2 max-w-[60ch] text-muted">Performance charts appear after a business goes live. Until then, keep working through your plan.</p>
       <ul className="mt-6 flex list-none flex-col gap-3 p-0">
         {ids.map((id) => {
           const b = getBusiness(id);
           if (!b) return null;
-          const done = state.started[id].done.length;
-          const pct = b.steps.length ? Math.round((done / b.steps.length) * 100) : 0;
+          const tasks = getPlaybook(id)?.tasks ?? [];
+          const { done, pct } = progress(tasks, state.work[id] ?? { done: [], thread: [], artifacts: [], answers: {} });
           return (
             <li key={id} className="tile flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-0 flex-1">
@@ -42,9 +44,9 @@ function SetupPhase() {
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name} setup progress`}>
                   <div className="h-full rounded-full bg-[var(--fg)]" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="mt-1 text-xs text-muted">{b.steps.length ? `${done} of ${b.steps.length} steps done` : 'Blueprint not written yet'}</div>
+                <div className="mt-1 text-xs text-muted">{tasks.length ? `${done} of ${tasks.length} steps done` : 'Not available yet'}</div>
               </div>
-              <Link to={`/businesses/${id}`} className="btn">Continue setup</Link>
+              <Link to={`/businesses/${id}`} className="btn">Open</Link>
             </li>
           );
         })}

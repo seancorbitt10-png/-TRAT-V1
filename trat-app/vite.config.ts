@@ -5,13 +5,21 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // Content Security Policy for the standalone build. The hosted preview (VITE_MEMORY) is served inside another page's
 // sandbox, which sets its own policy, so it is left alone there. Inline script and style are needed by the single-file build.
+// Sign-in and saved data talk to Supabase, so its address is allowed here when it is configured.
+const supabaseOrigin = (() => {
+  try {
+    return process.env.VITE_SUPABASE_URL ? new URL(process.env.VITE_SUPABASE_URL).origin : '';
+  } catch {
+    return '';
+  }
+})();
 const csp = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self'${supabaseOrigin ? ' ' + supabaseOrigin : ''}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

@@ -4,8 +4,9 @@ import { Box, ChartNoAxesColumn, ChevronDown, Clapperboard, CreditCard, House, L
 import bg from '../assets/bg.webp';
 import { useApp } from '../lib/store';
 import { PLAN_LABEL } from '../types';
-import { ChatBar } from './ChatBar';
+import { useAuth } from '../lib/authctx';
 import { InboxBell } from './Inbox';
+import { BottomChat } from './BottomChat';
 
 const NAV = [
   { to: '/', label: 'Dashboard', Icon: House, end: true },
@@ -20,7 +21,8 @@ const NAV = [
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { state } = useApp();
+  const { state, reset } = useApp();
+  const auth = useAuth();
   return (
     <nav className="glass flex h-full w-[248px] flex-col !rounded-[28px] p-3" aria-label="Main">
       <div className="flex items-center justify-between gap-2 pb-4 pl-4 pr-2 pt-5">
@@ -54,6 +56,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </span>
           <ChevronDown size={16} className="text-muted" aria-hidden />
         </NavLink>
+        {auth.enabled && auth.session && (
+          <button className="btn mt-2 w-full" onClick={() => { void auth.signOut().then(reset); }} title={auth.session.user.email}>Sign out</button>
+        )}
       </div>
     </nav>
   );
@@ -90,7 +95,7 @@ export default function Layout() {
         <main className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
           <Outlet />
         </main>
-        <ChatBar />
+        <BottomChat />
       </div>
     </div>
   );

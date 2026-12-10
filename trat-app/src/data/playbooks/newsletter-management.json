@@ -1,0 +1,103 @@
+{
+  "intro": "Here is how we will run Newsletter management together. Pick a step and I will focus on it. I do the writing and organizing; you create accounts, make calls and approve anything that goes to other people.",
+  "tasks": [
+    {
+      "id": "platforms",
+      "title": "Set up your platforms",
+      "who": "both",
+      "gate": "account",
+      "blurb": "Your email platform account and sending basics. Only you can create accounts and pay for them, so I walk you through each one.",
+      "fromSteps": ["account", "billing", "domain", "connect"],
+      "focus": "Help the person create and get confirmed on an email platform account (MailerLite), choose a paid plan, set up a sending address, and know what is next.",
+      "actions": [
+        { "id": "open", "label": "Open MailerLite", "kind": "link", "url": "https://www.mailerlite.com/" },
+        { "id": "guide", "label": "Walk me through it", "kind": "ai", "instruction": "Guide the person through the platform setup one short step at a time. Start with the first step they have not done. Ask them to tell you when each step is finished." },
+        { "id": "stuck", "label": "I'm stuck", "kind": "ai", "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do." }
+      ]
+    },
+    {
+      "id": "offer",
+      "title": "Choose who you serve and your offer",
+      "who": "agent",
+      "blurb": "Pick a kind of local business to serve and a clear, honest offer. You set your own price.",
+      "focus": "Help the person choose one kind of business to serve and write a clear offer for a done-for-you monthly email newsletter.",
+      "actions": [
+        { "id": "niche", "label": "Help me choose who to serve", "kind": "ai", "instruction": "Ask up to three short questions about the person's location, interests and contacts. Then suggest three specific kinds of local business to serve, with one honest sentence each on why a newsletter fits them. Do not claim results." },
+        { "id": "offer", "label": "Draft my offer", "kind": "ai", "saveAs": "My offer", "instruction": "Write a one-page offer: who it is for, what the client gets each month (issues, writing, design, sending), what the client approves, what the client provides, and what is not included. Leave the price as [your price]. No promises about results." }
+      ]
+    },
+    {
+      "id": "prospects",
+      "title": "Find businesses to pitch",
+      "who": "both",
+      "blurb": "I make you a checklist and search phrases, and I organize any list you gather. Finding real contacts automatically needs a data source we have not connected yet.",
+      "focus": "Help the person build a list of local businesses worth pitching, using only public information the person provides or finds. Never invent businesses or contact details.",
+      "actions": [
+        { "id": "checklist", "label": "Build my prospect checklist", "kind": "ai", "saveAs": "Prospect checklist", "instruction": "Write a checklist of what makes a business a good newsletter prospect, ten search phrases the person can type into a search engine or map to find them, and where public contact details usually appear. Do not list real businesses." },
+        { "id": "organize", "label": "Organize my list", "kind": "ai", "saveAs": "Prospect list", "instruction": "Ask the person to paste the businesses they found (name, website, anything they noticed). Then turn it into a clean table, mark which details are missing, and suggest which three to pitch first and why. Use only what they pasted." },
+        { "id": "auto", "label": "Find prospects for me", "kind": "locked", "reason": "This needs a business data source connected to Strat. It is not built yet, so for now I organize the list you gather." }
+      ]
+    },
+    {
+      "id": "scripts",
+      "title": "Get call scripts",
+      "who": "agent",
+      "blurb": "Scripts for calling or visiting owners. You make the calls; I write what to say.",
+      "focus": "Write short, honest scripts for the person to use when contacting local business owners.",
+      "actions": [
+        { "id": "call", "label": "Write my call script", "kind": "ai", "saveAs": "Call script", "instruction": "Write a call script under 150 words: a friendly opener, one sentence on what the person offers, one question about their current email marketing, how to ask for a short meeting, and a polite exit. Add a two-line reminder to check do-not-call lists and call during business hours." },
+        { "id": "voicemail", "label": "Write voicemail and follow-up", "kind": "ai", "saveAs": "Voicemail and follow-up", "instruction": "Write a 20-second voicemail and a short follow-up email to use after it. Keep both honest and low-pressure. The email needs an unsubscribe line and [your mailing address]." },
+        { "id": "objections", "label": "Prepare answers to common objections", "kind": "ai", "saveAs": "Objection answers", "instruction": "List the six objections a small business owner is most likely to give to a newsletter offer, with a short honest reply to each. Never promise results." }
+      ]
+    },
+    {
+      "id": "sample",
+      "title": "Write a sample issue and pitch",
+      "who": "agent",
+      "gate": "approval",
+      "blurb": "A real sample issue for one prospect, and the pitch email that goes with it. Nothing is sent by Strat; you review and send it yourself.",
+      "focus": "Write a sample newsletter issue and pitch email for one specific prospect, using only facts the person gives you.",
+      "actions": [
+        { "id": "sample", "label": "Draft a sample issue", "kind": "ai", "saveAs": "Sample issue", "instruction": "Ask for the prospect's business name, what they sell, and two facts from their own website, unless the person already gave them. Then write one full sample issue: subject line, preview text, a short intro, two or three sections, and a footer with [unsubscribe link] and [mailing address]. Use only the facts given." },
+        { "id": "pitch", "label": "Draft the pitch email", "kind": "ai", "saveAs": "Pitch email", "instruction": "Write a short pitch email (under 120 words) to go with the sample issue. Be specific, honest and low-pressure. Include [unsubscribe line] and [mailing address]." }
+      ]
+    },
+    {
+      "id": "billing",
+      "title": "Set up Stripe to get paid",
+      "who": "both",
+      "gate": "billing",
+      "blurb": "How you collect payment from clients. Only you can create the Stripe account and enter your business and bank details.",
+      "focus": "Help the person get ready to invoice a client with Stripe, and write a plain scope of work. Remind them a lawyer should review any contract.",
+      "actions": [
+        { "id": "open", "label": "Open Stripe", "kind": "link", "url": "https://stripe.com/" },
+        { "id": "guide", "label": "Walk me through it", "kind": "ai", "instruction": "Explain in plain steps what the person does on Stripe's website to get ready to bill a client monthly: create the account, verify their business details, and create a product with a monthly price. Say Stripe may ask for identity and bank details that only they enter. Do not advise on taxes." },
+        { "id": "scope", "label": "Draft a plain scope of work", "kind": "ai", "saveAs": "Scope of work", "instruction": "Write a one-page plain-language scope of work for the client: what is delivered each month, what the client approves, what the client provides, how to cancel, and what is not included. Put [price] and [your name] in brackets. Start with a note that this is not legal advice and a lawyer should review it before use." }
+      ]
+    },
+    {
+      "id": "onboard",
+      "title": "Start your first client",
+      "who": "agent",
+      "blurb": "What to send once someone says yes: a short questionnaire and a welcome email.",
+      "focus": "Prepare what the person needs to start a new newsletter client smoothly.",
+      "actions": [
+        { "id": "questions", "label": "Draft the client questionnaire", "kind": "ai", "saveAs": "Client questionnaire", "instruction": "Write a questionnaire of at most ten questions a new newsletter client answers: their customers, their voice, topics, things to avoid, news, links and logo, and who approves each issue." },
+        { "id": "welcome", "label": "Draft the welcome email", "kind": "ai", "saveAs": "Welcome email", "instruction": "Write a short welcome email to a new client explaining what happens next, what you need from them and when the first issue will be ready ([date]). Keep it friendly and plain." }
+      ]
+    },
+    {
+      "id": "monthly",
+      "title": "Run the monthly issue",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "Each month I draft the issue; the client approves it; you send it. Every issue needs the client's approval before it goes out.",
+      "focus": "Help the person produce and check each monthly newsletter issue for a client.",
+      "actions": [
+        { "id": "issue", "label": "Draft this month's issue", "kind": "ai", "saveAs": "Monthly issue", "instruction": "Ask for the client's name and this month's news, offers or events unless already given. Then write the full issue with subject line, preview text, sections and a footer with [unsubscribe link] and [mailing address]. Use only facts given." },
+        { "id": "subjects", "label": "Write subject line options", "kind": "ai", "instruction": "Write five honest subject lines for the latest issue. No false urgency, no all caps, no misleading claims." },
+        { "id": "check", "label": "Pre-send checklist", "kind": "ai", "saveAs": "Pre-send checklist", "instruction": "Write a short checklist to run before sending: client approval received, unsubscribe link works, physical address present, links tested, subject line honest, send to a test address first, unsubscribed people removed." }
+      ]
+    }
+  ]
+}

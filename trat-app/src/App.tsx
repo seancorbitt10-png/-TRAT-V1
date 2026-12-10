@@ -3,6 +3,9 @@ import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 // The hosted preview can't use #/path URLs, so it builds with VITE_MEMORY=1 to keep routes in memory.
 const Router = import.meta.env.VITE_MEMORY ? MemoryRouter : HashRouter;
 import { AppProvider } from './lib/store';
+import { AuthProvider, useAuth } from './lib/authctx';
+import { AuthScreen } from './components/AuthScreen';
+import { Sync } from './components/Sync';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Businesses from './pages/Businesses';
@@ -14,9 +17,18 @@ import Automation from './pages/Automation';
 import Results from './pages/Results';
 import Finance from './pages/Finance';
 
+/** When sign-in is turned on, nothing in the app shows until someone is signed in. */
+function Gate({ children }: { children: React.ReactNode }) {
+  const { enabled, session } = useAuth();
+  return enabled && !session ? <AuthScreen /> : <>{children}</>;
+}
+
 export default function App() {
   return (
+    <AuthProvider>
     <AppProvider>
+      <Sync />
+      <Gate>
       <Router>
         <Routes>
           <Route element={<Layout />}>
@@ -34,6 +46,8 @@ export default function App() {
           </Route>
         </Routes>
       </Router>
+      </Gate>
     </AppProvider>
+    </AuthProvider>
   );
 }

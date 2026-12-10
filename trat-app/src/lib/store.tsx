@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PlanId, Skill } from '../types';
 import { getBusiness } from './businesses';
-import { agentStepDue, completeStep as engineComplete, ensureWorkStart, mergeNotes, startRun, undoLast, type Note, type Run } from './run';
+import type { Note } from './run';
+import { emptyWork, type Work } from './work';
 
 export type Theme = 'dark' | 'light';
-export type Started = Run;
+/** A business the person has started. Their progress lives in `work`. */
+export interface Started { at: string; niche?: string }
 export type Tier = 'ask' | 'auto';
 export interface AuditEntry { at: string; text: string }
 export interface ChatMsg { id: string; at: string; role: 'user' | 'agent'; text: string }
@@ -17,7 +19,9 @@ export interface AppState {
   skill: Skill;
   budget: number;
   autonomy: 'hands-on' | 'balanced' | 'hands-off';
-  started: Record<string, Run>;
+  started: Record<string, Started>;
+  /** Per business: finished tasks, the saved chat, drafts, and answers. This is the agent's memory. */
+  work: Record<string, Work>;
   paused: boolean;
   /** Most $TRAT may spend on your behalf in a month. $0 means it can never spend. */
   spendCap: number;
@@ -41,6 +45,7 @@ const DEFAULT: AppState = {
   budget: 100,
   autonomy: 'balanced',
   started: {},
+  work: {},
   paused: false,
   spendCap: 0,
   tiers: {},
@@ -62,6 +67,7 @@ function load(): AppState {
         notes: Array.isArray(p.notes) ? p.notes : [],
         chat: Array.isArray(p.chat) ? p.chat : [],
         started: p.started && typeof p.started === 'object' ? p.started : {},
+        work: p.work && typeof p.work === 'object' ? p.work : {},
       };
     }
   } catch {
@@ -75,10 +81,10 @@ interface Ctx {
   set: (patch: Partial<AppState>) => void;
   start: (id: string, niche?: string) => void;
   stop: (id: string) => void;
-  /** Finish the step the run is on. Does nothing if that step is not the current one. */
-  completeStep: (id: string, stepId: string) => void;
-  /** Take back the last finished step. */
-  undoStep: (id: string) => void;
+  /** Change one business's work (tasks, chat, drafts). */
+  patchWork: (id: string, fn: (w: Work) => Work) => void;
+  /** Replace everything, used when saved data is loaded after sign-in. */
+  replaceState: (s: Partial<AppState>) => void;
   /** Mark inbox notes as read. No argument marks all. */
   markRead: (ids?: string[]) => void;
   say: (role: ChatMsg['role'], text: string) => void;
@@ -124,8 +130,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((s) => {
         const b = getBusiness(id);
         if (!b || s.started[id]) return s;
-        const r = startRun(id, b.name, b.steps, new Date().toISOString(), niche?.trim() || undefined);
-        return withLog({ ...s, started: { ...s.started, [id]: r.run }, notes: mergeNotes(s.notes, r.notes) }, `Started ${b.name}.`);
+        const now = new Date().toISOString();
+        let w = s.work[id] ?? emptyWork();
+        if (niche?.trim()) w = { ...w, answers: { ...w.answers, 'Who they want to serve': niche.trim().slice(0, 120) } };
+        return withLog({ ...s, started: { ...s.started, [id]: { at: now, niche: niche?.trim() || undefined } }, work: { ...s.work, [id]: w } }, `Started ${b.name}.`);
       }),
     [],
   );
@@ -135,35 +143,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((s) => {
         const next = { ...s.started };
         delete next[id];
-        return withLog({ ...s, started: next, notes: s.notes.filter((n) => n.bizId !== id) }, `Removed ${getBusiness(id)?.name ?? id}.`);
+        const work = { ...s.work };
+        delete work[id];
+        return withLog({ ...s, started: next, work, notes: s.notes.filter((n) => n.bizId !== id) }, `Removed ${getBusiness(id)?.name ?? id}.`);
       }),
     [],
   );
 
-  const completeStep = useCallback(
-    (id: string, stepId: string) =>
-      setState((s) => {
-        const b = getBusiness(id);
-        const run = s.started[id];
-        if (!b || !run) return s;
-        const r = engineComplete(id, b.name, b.steps, run, stepId, new Date().toISOString());
-        if (!r.changed) return s;
-        const title = b.steps.find((x) => x.id === stepId)?.title ?? stepId;
-        return withLog({ ...s, started: { ...s.started, [id]: r.run }, notes: mergeNotes(s.notes, r.notes) }, `You finished "${title}" for ${b.name}.`);
-      }),
+  const patchWork = useCallback(
+    (id: string, fn: (w: Work) => Work) => setState((s) => ({ ...s, work: { ...s.work, [id]: fn(s.work[id] ?? emptyWork()) } })),
     [],
   );
 
-  const undoStep = useCallback(
-    (id: string) =>
-      setState((s) => {
-        const b = getBusiness(id);
-        const run = s.started[id];
-        if (!b || !run || run.done.length === 0) return s;
-        return withLog({ ...s, started: { ...s.started, [id]: undoLast(b.steps, run, new Date().toISOString()) } }, `Took back the last step of ${b.name}.`);
-      }),
-    [],
-  );
+  const replaceState = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p })), []);
 
   const markRead = useCallback(
     (ids?: string[]) =>
@@ -182,33 +174,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearChat = useCallback(() => setState((s) => ({ ...s, chat: [] })), []);
   const reset = useCallback(() => setState(DEFAULT), []);
 
-  // The agent runner. In this preview build the agent's steps are simulated: each one finishes after a few seconds.
-  // It lives here, not in a page, so work carries on while the user browses. A real agent replaces this block.
-  useEffect(() => {
-    const tick = () =>
-      setState((s) => {
-        const nowMs = Date.now();
-        const nowIso = new Date(nowMs).toISOString();
-        let next = s;
-        for (const id of Object.keys(s.started)) {
-          const b = getBusiness(id);
-          if (!b) continue;
-          let run = ensureWorkStart(b.steps, next.started[id], nowIso);
-          const due = agentStepDue(b.steps, run, next.paused, nowMs);
-          if (due) {
-            const r = engineComplete(id, b.name, b.steps, run, due.id, nowIso);
-            next = withLog({ ...next, started: { ...next.started, [id]: r.run }, notes: mergeNotes(next.notes, r.notes) }, `Agent finished "${due.title}" for ${b.name} (simulated in this preview).`);
-          } else if (run !== next.started[id]) {
-            next = { ...next, started: { ...next.started, [id]: run } };
-          }
-        }
-        return next;
-      });
-    tick();
-    const t = window.setInterval(tick, 1000);
-    return () => window.clearInterval(t);
-  }, []);
-
   // Browser alert for a new handoff, only if the user turned alerts on and the tab is in the background.
   const alerted = useRef<Set<string>>(new Set(state.notes.map((n) => `${n.id}@${n.at}`)));
   useEffect(() => {
@@ -225,8 +190,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state.notes]);
 
   const value = useMemo(
-    () => ({ state, set, start, stop, completeStep, undoStep, markRead, say, clearChat, draft, setDraft, reset }),
-    [state, set, start, stop, completeStep, undoStep, markRead, say, clearChat, draft, reset],
+    () => ({ state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, draft, setDraft, reset }),
+    [state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, draft, reset],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

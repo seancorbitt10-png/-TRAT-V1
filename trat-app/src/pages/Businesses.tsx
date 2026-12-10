@@ -8,14 +8,13 @@ import { PLAN_LABEL, PLAN_ORDER, planRank, type Business, type PlanId } from '..
 import { PlanBadge, StatusBadges } from '../components/Badges';
 import { iconFor } from '../components/icons';
 
-type Sort = 'recommended' | 'cost-asc' | 'cost-desc' | 'plan-desc' | 'plan-asc' | 'time-asc';
+type Sort = 'recommended' | 'cost-asc' | 'cost-desc' | 'plan-desc' | 'plan-asc';
 const SORTS: { id: Sort; label: string }[] = [
   { id: 'recommended', label: 'Recommended for you' },
   { id: 'cost-asc', label: 'Cost: low to high' },
   { id: 'cost-desc', label: 'Cost: high to low' },
   { id: 'plan-desc', label: 'Plan: highest to lowest' },
   { id: 'plan-asc', label: 'Plan: lowest to highest' },
-  { id: 'time-asc', label: 'Setup time: shortest first' },
 ];
 const startCost = (b: Business) => (b.setupCost.min + b.setupCost.max) / 2;
 
@@ -49,7 +48,6 @@ function Card({ b, recommended, locked }: { b: Business; recommended: boolean; l
       <dl className="m-0 mt-auto grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4">
         <div><dt className="text-xs text-faint">Cost to start</dt><dd className="m-0 font-bold tabular-nums">{range(b.setupCost)}</dd></div>
         <div><dt className="text-xs text-faint">Running cost per month</dt><dd className="m-0 font-bold tabular-nums">{range(b.monthlyRunCost)}</dd></div>
-        <div><dt className="text-xs text-faint">Setup time</dt><dd className="m-0 font-bold">About {b.setupHours} hrs</dd></div>
       </dl>
       {b.placeholder && <p className="m-0 text-xs text-faint">Placeholder. The blueprint is added once this business is tested.</p>}
     </Link>
@@ -78,7 +76,6 @@ export default function Businesses() {
       'cost-desc': (a, b) => startCost(b) - startCost(a),
       'plan-desc': (a, b) => planRank(b.plan) - planRank(a.plan),
       'plan-asc': (a, b) => planRank(a.plan) - planRank(b.plan),
-      'time-asc': (a, b) => a.setupHours - b.setupHours,
     };
     out = [...out].sort(by[sort]);
     return out;
