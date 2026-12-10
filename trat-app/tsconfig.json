@@ -22,14 +22,5 @@
     "src",
     "server",
     "api"
-  ],
-  "exclude": [
-    "src/components/ChatBar.tsx",
-    "src/components/RunPanel.tsx",
-    "src/components/Handoff.tsx",
-    "src/components/WhatItTakes.tsx",
-    "src/components/BlueprintExtras.tsx",
-    "src/lib/breakeven.ts",
-    "server/ai.ts"
   ]
 }
