@@ -1,4 +1,4 @@
-import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 // The hosted preview can't use #/path URLs, so it builds with VITE_MEMORY=1 to keep routes in memory.
 const Router = import.meta.env.VITE_MEMORY ? MemoryRouter : HashRouter;
@@ -16,11 +16,13 @@ import ComingSoon from './pages/ComingSoon';
 import Automation from './pages/Automation';
 import Results from './pages/Results';
 import Finance from './pages/Finance';
+import Legal from './pages/Legal';
 
-/** When sign-in is turned on, nothing in the app shows until someone is signed in. */
+/** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages are the exception, so people can read them before signing up. */
 function Gate({ children }: { children: React.ReactNode }) {
   const { enabled, session } = useAuth();
-  return enabled && !session ? <AuthScreen /> : <>{children}</>;
+  const { pathname } = useLocation();
+  return enabled && !session && !pathname.startsWith('/legal/') ? <AuthScreen /> : <>{children}</>;
 }
 
 export default function App() {
@@ -28,9 +30,10 @@ export default function App() {
     <AuthProvider>
     <AppProvider>
       <Sync />
-      <Gate>
       <Router>
+      <Gate>
         <Routes>
+          <Route path="legal/:page" element={<Legal />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="businesses" element={<Businesses />} />
@@ -45,8 +48,8 @@ export default function App() {
             <Route path="*" element={<ComingSoon title="Page not found" blurb="That page doesn't exist. Use the menu to find your way back." />} />
           </Route>
         </Routes>
-      </Router>
       </Gate>
+      </Router>
     </AppProvider>
     </AuthProvider>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { resetPassword, signIn, signUp } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
+import { LegalLinks } from '../pages/Legal';
 
 /** Shown instead of the app when sign-in is turned on and nobody is signed in. */
 export function AuthScreen() {
@@ -50,6 +51,7 @@ export function AuthScreen() {
           <button type="button" className="underline" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(''); setMsg(''); }}>{mode === 'in' ? 'Create an account' : 'I already have an account'}</button>
           {mode === 'in' && <button type="button" className="underline" onClick={() => { const e = email.trim(); if (!e) return setErr('Type your email first.'); void resetPassword(e).then(() => setMsg('If that email has an account, a reset link is on its way.')); }}>Forgot password?</button>}
         </div>
+        <LegalLinks className="mt-5 border-t border-line pt-4 text-muted" />
       </form>
     </div>
   );
