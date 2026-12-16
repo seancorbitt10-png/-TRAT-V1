@@ -87,15 +87,15 @@ export function mergeWork(local: Record<string, Work>, remote: Record<string, Wo
 /** The agent puts finished deliverables in <<<DRAFT: Title>>> ... <<<END>>> blocks. Pull them out; what is left is the chat text. */
 export function splitDrafts(reply: string): { text: string; drafts: { title: string; body: string }[] } {
   const drafts: { title: string; body: string }[] = [];
-  const re = /<<<DRAFT:\s*([^>\n]{1,80}?)\s*>>>\s*([\s\S]*?)(?:<<<END>>>|$)/g;
-  const text = reply
-    .replace(re, (_m, title: string, body: string) => {
-      const b = body.trim();
-      if (b) drafts.push({ title: title.trim(), body: b });
-      return '';
-    })
-    .replace(/<<<END>>>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  // A title cannot hold < or >, so a broken or nested marker never becomes part of a title. An empty title becomes "Draft".
+  const re = /<<<DRAFT:([^<>\n]{0,80}?)>>>\s*([\s\S]*?)(?:<<<END>>>|$)/g;
+  let text = reply.replace(re, (_m, title: string, body: string) => {
+    const b = body.trim();
+    if (b) drafts.push({ title: title.trim() || 'Draft', body: b });
+    return '';
+  });
+  // Removing one marker can join the pieces of another ("<<<<<<END>>>>>>"), so repeat until none is left.
+  for (let i = 0; i < 20 && text.includes('<<<END>>>'); i++) text = text.replace(/<<<END>>>/g, '');
+  text = text.replace(/<<<END>>>/g, '').replace(/\n{3,}/g, '\n\n').trim();
   return { text, drafts: drafts.slice(0, 6) };
 }
