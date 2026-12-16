@@ -17,6 +17,7 @@ import Automation from './pages/Automation';
 import Results from './pages/Results';
 import Finance from './pages/Finance';
 import Legal from './pages/Legal';
+import Run from './pages/Run';
 
 /** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages are the exception, so people can read them before signing up. */
 function Gate({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,7 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="businesses" element={<Businesses />} />
             <Route path="businesses/:id" element={<BusinessDetail />} />
+            <Route path="run/:instanceId" element={<Run />} />
             <Route path="content" element={<Content />} />
             <Route path="settings" element={<Settings />} />
             <Route path="agents" element={<ComingSoon title="Agents" blurb="Agents will run the day-to-day work of your businesses and report back to you." />} />

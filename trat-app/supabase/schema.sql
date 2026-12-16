@@ -104,3 +104,23 @@ begin
 end $$;
 revoke all on function public.increment_usage(uuid, bigint, bigint, integer) from public, anon, authenticated;
 grant execute on function public.increment_usage(uuid, bigint, bigint, integer) to service_role;
+
+-- ===========================================================================================
+-- Added Dec 16, 2026 (WS3): at most 3 running businesses per person. The app enforces this too;
+-- this is the server-side backstop for a tampered save. Keep the number in step with
+-- MAX_BUSINESSES in src/lib/instances.ts.
+-- ===========================================================================================
+create or replace function public.app_state_max_businesses() returns trigger
+language plpgsql as $$
+begin
+  if jsonb_typeof(new.state -> 'started') = 'object'
+     and (select count(*) from jsonb_object_keys(new.state -> 'started')) > 3 then
+    raise exception 'too_many_businesses' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists app_state_max_businesses on public.app_state;
+create trigger app_state_max_businesses before insert or update on public.app_state
+  for each row execute function public.app_state_max_businesses();

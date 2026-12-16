@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 import { ChevronUp, SendHorizontal, Sparkles } from 'lucide-react';
 import { useApp } from '../lib/store';
-import { getBusiness } from '../lib/businesses';
+import { pickInstance } from '../lib/instances';
 import { useBusy } from '../lib/busy';
 import { useAgent } from '../lib/useAgent';
 import { emptyWork } from '../lib/work';
 
-/** The agent chat bar. Always on screen. It talks to the business you are looking at, or else the one you started most recently. */
+/** The agent chat bar. Always on screen. It talks to the running copy you are looking at, or else the one you started most recently. */
 export function BottomChat() {
   const { state } = useApp();
   const { pathname } = useLocation();
@@ -15,12 +15,8 @@ export function BottomChat() {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
 
-  const bizId = useMemo(() => {
-    const here = matchPath('/businesses/:id', pathname)?.params.id;
-    if (here && state.started[here]) return here;
-    return Object.entries(state.started).sort((a, c) => c[1].at.localeCompare(a[1].at))[0]?.[0];
-  }, [pathname, state.started]);
-  const b = bizId ? getBusiness(bizId) : undefined;
+  const bizId = useMemo(() => pickInstance(state.started, matchPath('/run/:id', pathname)?.params.id), [pathname, state.started]);
+  const b = bizId ? state.started[bizId] : undefined;
   const busy = useBusy(bizId);
   const recent = bizId ? (state.work[bizId] ?? emptyWork()).thread.slice(-4) : [];
 

@@ -8,7 +8,7 @@
     "build": "npm run test && tsc --noEmit && vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
-    "test": "node scripts/validate.mjs && node scripts/test-honesty.mjs && node scripts/test-run.mjs && node scripts/test-agent.mjs && node scripts/test-provider.mjs && node scripts/test-usage.mjs && node scripts/test-work.mjs && node scripts/test-fuzz.mjs && node scripts/test-legal.mjs && node scripts/test-secrets.mjs && node scripts/validate-playbooks.mjs"
+    "test": "node scripts/validate.mjs && node scripts/test-honesty.mjs && node scripts/test-run.mjs && node scripts/test-agent.mjs && node scripts/test-injection.mjs && node scripts/test-instances.mjs && node scripts/test-provider.mjs && node scripts/test-usage.mjs && node scripts/test-work.mjs && node scripts/test-fuzz.mjs && node scripts/test-legal.mjs && node scripts/test-secrets.mjs && node scripts/validate-playbooks.mjs"
   },
   "keywords": [],
   "author": "",

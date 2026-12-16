@@ -61,7 +61,7 @@ export function taskDirections(b: Business, t: PlayTask): string[] {
 
 export async function askAgent(
   token: string,
-  p: { message: string; instruction?: string; history: Msg[]; b: Business; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
+  p: { message: string; instruction?: string; history: Msg[]; b: Business; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
 ): Promise<string> {
   const res = await fetch('/api/agent', {
     method: 'POST',
@@ -70,7 +70,7 @@ export async function askAgent(
       message: p.message,
       instruction: p.instruction,
       history: p.history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, text: m.text })),
-      business: { name: p.b.name, sells: p.b.whatYouSell, how: p.b.howItMakesMoney },
+      business: { name: p.b.name, sells: p.b.whatYouSell, how: p.b.howItMakesMoney, instance: p.instance?.name, niche: p.instance?.niche },
       task: p.task ? { title: p.task.title, focus: p.task.focus, directions: taskDirections(p.b, p.task) } : undefined,
       answers: p.answers,
       plan: p.plan ?? [],

@@ -33,20 +33,21 @@ function SetupPhase() {
       <p className="mt-2 max-w-[60ch] text-muted">No results yet. Connected platforms will show real numbers here once a business is live. Until then, keep working through your plan.</p>
       <ul className="mt-6 flex list-none flex-col gap-3 p-0">
         {ids.map((id) => {
-          const b = getBusiness(id);
+          const inst = state.started[id];
+          const b = getBusiness(inst.bizId);
           if (!b) return null;
-          const tasks = getPlaybook(id)?.tasks ?? [];
+          const tasks = getPlaybook(inst.bizId)?.tasks ?? [];
           const { done, pct } = progress(tasks, state.work[id] ?? { done: [], thread: [], artifacts: [], answers: {} });
           return (
             <li key={id} className="tile flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="font-bold">{b.name}</span><PlanBadge plan={b.plan} /></div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name} setup progress`}>
+                <div className="flex items-center gap-2"><span className="font-bold">{inst.name}</span><PlanBadge plan={b.plan} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${inst.name} setup progress`}>
                   <div className="h-full rounded-full bg-[var(--accent-solid)]" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-1 text-xs text-muted">{tasks.length ? `${done} of ${tasks.length} steps done` : 'Not available yet'}</div>
               </div>
-              <Link to={`/businesses/${id}`} className="btn">Open</Link>
+              <Link to={`/run/${id}`} className="btn">Open</Link>
             </li>
           );
         })}

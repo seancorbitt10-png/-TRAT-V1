@@ -4,6 +4,7 @@ import { Lock, Search, Sparkles } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { BUSINESSES, range } from '../lib/businesses';
 import { fitScore } from '../lib/recommend';
+import { MAX_BUSINESSES } from '../lib/instances';
 import { PLAN_LABEL, PLAN_ORDER, planRank, type Business, type PlanId } from '../types';
 import { PlanBadge, StatusBadges } from '../components/Badges';
 import { iconFor } from '../components/icons';
@@ -89,6 +90,7 @@ export default function Businesses() {
       <header className="glass px-7 py-6 sm:px-9">
         <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">Businesses</h1>
         <p className="mt-3 max-w-[64ch] text-muted">Each business comes with a blueprint: what you'll do, what $TRAT does, and what it costs. Estimates are not promises, and most new businesses earn little at first.</p>
+        <p className="mt-2 text-sm font-semibold">{Object.keys(state.started).length} of {MAX_BUSINESSES} businesses in use</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <label className="relative">
             <span className="sr-only">Search businesses</span>
