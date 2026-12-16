@@ -21,6 +21,10 @@ export function plainAgentError(code: string): string {
     case 'rate_limited':
     case 'daily_limit':
       return "You've reached today's limit for the agent. Try again tomorrow, or come back later.";
+    case 'limit_check_failed':
+      return "I couldn't check today's usage, so I didn't send this to the AI. Try again in a minute.";
+    case 'user_paused':
+      return 'Your account is paused by your own kill switch. Turn it off in Settings to continue.';
     case 'paused':
       return 'The agent is paused right now. Nothing was changed.';
     case 'not_configured':

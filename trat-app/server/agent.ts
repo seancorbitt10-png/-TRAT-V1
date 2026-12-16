@@ -3,8 +3,9 @@
 import { callProvider, ProviderError, type Attempt, type Env, type Fetch, type Result } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
 import { looksLikeSecret, SECRET_REPLY } from '../src/lib/secrets.ts';
+import { dailyCap, resetMemoryUsage, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
 
-export type AgentEnv = Env & AuthEnv & { AGENT_PAUSED?: string; AGENT_MAX_OUTPUT_TOKENS?: string; AGENT_USER_DAILY_CAP?: string };
+export type AgentEnv = Env & AuthEnv & UsageEnv & { AGENT_PAUSED?: string; AGENT_MAX_OUTPUT_TOKENS?: string };
 
 export interface AgentBody {
   message: string;
@@ -82,14 +83,13 @@ export function scrubAgent(text: string): string {
 }
 
 const ipHits = new Map<string, number[]>();
-const userDay = new Map<string, { day: string; n: number }>();
 export function resetAgentLimits() {
   ipHits.clear();
-  userDay.clear();
+  resetMemoryUsage();
 }
 
 /** HTTP status for each error code the endpoint returns. Codes are safe to show; provider text never is. */
-export const ERROR_STATUS: Record<string, number> = { not_configured: 503, upstream_refused: 502, upstream_busy: 503, timeout: 504, empty_reply: 502, upstream_error: 502 };
+export const ERROR_STATUS: Record<string, number> = { daily_limit: 429, limit_check_failed: 503, user_paused: 403, not_configured: 503, upstream_refused: 502, upstream_busy: 503, timeout: 504, empty_reply: 502, upstream_error: 502 };
 
 /** One log line per AI call, for measuring cost in the Vercel logs. Never contains message text, drafts or keys. */
 export interface UsageLog {
@@ -110,6 +110,8 @@ export interface UsageLog {
 }
 export interface AgentDeps {
   log?: (line: UsageLog) => void;
+  /** Where the daily allowance is counted. Defaults to Supabase when the service-role key is set, else memory. */
+  usage?: UsageStore;
   now?: () => number;
 }
 const defaultLog = (line: UsageLog) => console.log(JSON.stringify(line));
@@ -159,14 +161,19 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
   if (recent.length >= AL.perIp) return { status: 429, body: { error: 'rate_limited' } };
   recent.push(now);
   ipHits.set(req.ip || 'unknown', recent);
-  if (userId) {
-    const today = new Date(now).toISOString().slice(0, 10);
-    const cap = parseInt(env.AGENT_USER_DAILY_CAP || '60', 10) || 60;
-    const cur = userDay.get(userId);
-    const rec = cur && cur.day === today ? cur : { day: today, n: 0 };
-    if (rec.n >= cap) return { status: 429, body: { error: 'daily_limit' } };
-    rec.n++;
-    userDay.set(userId, rec);
+  // The allowance is checked and counted BEFORE the provider is called, atomically, and tokens are added after.
+  const store = userId ? deps.usage ?? usageStore(env, doFetch) : null;
+  if (store) {
+    let plan = null;
+    if (store.kind === 'supabase') {
+      const prof = await store.profile(userId);
+      if (!prof) return { status: 503, body: { error: 'limit_check_failed' } };
+      if (prof.paused) return { status: 403, body: { error: 'user_paused' } };
+      plan = prof.plan;
+    }
+    const res = await store.reserve(userId, dailyCap(env, plan), now);
+    if (res === 'denied') return { status: 429, body: { error: 'daily_limit' } };
+    if (res === 'error') return { status: 503, body: { error: 'limit_check_failed' } };
   }
 
   // Static rules first, then this business's details, so the unchanging prefix can be cached by the provider.
@@ -189,12 +196,14 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
     const reply = scrubAgent(out.text).trim();
     if (!reply) code = 'empty_reply';
     else {
+      if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
       safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
       return { status: 200, body: { reply } };
     }
   } catch (e) {
     code = e instanceof ProviderError ? e.code : 'upstream_error';
   }
+  if (store && attempts.length) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
   if (code !== 'not_configured') safeLog(log, usageLine(env, attempts, false, code, clock() - t0, user));
   return { status: ERROR_STATUS[code] ?? 502, body: { error: code } };
 }

@@ -21,3 +21,86 @@ create policy "own row delete" on public.app_state for delete using (auth.uid() 
 -- Stop one row from growing without limit (about 1 MB).
 alter table public.app_state drop constraint if exists app_state_size;
 alter table public.app_state add constraint app_state_size check (pg_column_size(state) < 1000000);
+
+-- ===========================================================================================
+-- Added Dec 16, 2026 (WS2): profiles and a daily usage counter that survives serverless.
+-- Safe to run again. Nothing here is readable or writable with the public anon key except
+-- your own profile row (read) and its "paused" switch (update).
+-- ===========================================================================================
+
+-- The plan comes from here, keyed by the verified user id. The browser never decides it.
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  plan text not null default 'free' check (plan in ('free', 'go', 'plus', 'pro')),
+  -- The person's own kill switch. When true the server refuses their AI calls and actions.
+  paused boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "own profile read" on public.profiles;
+drop policy if exists "own profile pause" on public.profiles;
+create policy "own profile read" on public.profiles for select using (auth.uid() = user_id);
+create policy "own profile pause" on public.profiles for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- People may change only their own pause switch. Plan changes come from billing (service role) later.
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update (paused, updated_at) on public.profiles to authenticated;
+
+-- Create a free profile for every new sign-up.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (user_id) values (new.id) on conflict (user_id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+-- Profiles for people who signed up before this table existed.
+insert into public.profiles (user_id) select id from auth.users on conflict (user_id) do nothing;
+
+-- One row per person per UTC day. No policies: only the server (service role) can touch it.
+create table if not exists public.usage_daily (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  calls integer not null default 0,
+  input_tokens bigint not null default 0,
+  output_tokens bigint not null default 0,
+  primary key (user_id, day)
+);
+alter table public.usage_daily enable row level security;
+revoke all on public.usage_daily from anon, authenticated;
+
+-- Atomic counter. With p_cap set: counts one call if today's count is below p_cap and returns true,
+-- otherwise changes nothing and returns false. With p_cap null: only adds tokens (used after the call).
+-- The server calls it twice per AI call: before (p_in = p_out = 0, p_cap = allowance) and after (tokens, p_cap null).
+create or replace function public.increment_usage(p_user uuid, p_in bigint, p_out bigint, p_cap integer)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_day date := (now() at time zone 'utc')::date;
+  v_calls integer;
+begin
+  if p_cap is null then
+    insert into public.usage_daily (user_id, day, calls, input_tokens, output_tokens)
+    values (p_user, v_day, 0, greatest(p_in, 0), greatest(p_out, 0))
+    on conflict (user_id, day) do update
+      set input_tokens = usage_daily.input_tokens + excluded.input_tokens,
+          output_tokens = usage_daily.output_tokens + excluded.output_tokens;
+    return true;
+  end if;
+  if p_cap < 1 then
+    return false;
+  end if;
+  insert into public.usage_daily (user_id, day, calls, input_tokens, output_tokens)
+  values (p_user, v_day, 1, greatest(p_in, 0), greatest(p_out, 0))
+  on conflict (user_id, day) do update
+    set calls = usage_daily.calls + 1,
+        input_tokens = usage_daily.input_tokens + excluded.input_tokens,
+        output_tokens = usage_daily.output_tokens + excluded.output_tokens
+    where usage_daily.calls < p_cap
+  returning calls into v_calls;
+  return v_calls is not null;
+end $$;
+revoke all on function public.increment_usage(uuid, bigint, bigint, integer) from public, anon, authenticated;
+grant execute on function public.increment_usage(uuid, bigint, bigint, integer) to service_role;

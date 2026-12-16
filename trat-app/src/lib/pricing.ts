@@ -21,3 +21,15 @@ export const REFUND = {
   rule: 'Refund = plan fee paid, minus the running costs already spent for you.',
   limits: ['Available until your business is live and has made its first sale, or 14 days after you start paying, whichever comes first.', 'One refund per person and payment method.', 'Cancelling stops the businesses $TRAT runs for you.'],
 };
+
+/**
+ * AI calls per day each plan allows, enforced on the server (server/usage.ts). ASSUMPTIONS, not measurements.
+ * Starting values from the 60% margin rule at a worst-case call of about $0.022 (6 history turns, 1,000 output
+ * tokens, gpt-6.2-sol at $2 / $10 per 1M tokens). See docs/cost-model.md for the math.
+ * Recompute these from the real usage logs (docs/usage-logs.md) once there are a few weeks of them.
+ */
+export const PLAN_DAILY_CALLS: Record<PlanId, number> = { free: 10, go: 12, plus: 30, pro: 60 };
+/** Assumed worst-case cost of one AI call in US dollars, without the empty-reply retry. Update from real logs. */
+export const WORST_CALL_USD = 0.022;
+/** Margin floor from the plan: price = worst-case monthly cost / (1 - MARGIN_FLOOR). */
+export const MARGIN_FLOOR = 0.6;
