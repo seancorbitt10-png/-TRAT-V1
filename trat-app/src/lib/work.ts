@@ -22,12 +22,27 @@ export interface Artifact {
   /** approved only means the person reviewed it. Strat sends nothing by itself. */
   status: 'draft' | 'approved';
 }
+/** An action the agent proposed on a connected platform. It runs only if the person presses Approve. */
+export interface ActionCard {
+  id: string;
+  at: string;
+  provider: string;
+  action: string;
+  label: string;
+  summary: string;
+  input: Record<string, unknown>;
+  customerFacing: boolean;
+  status: 'pending' | 'working' | 'executed' | 'rejected' | 'failed' | 'cancelled';
+  /** Plain words on what happened, after approval or rejection. */
+  outcome?: string;
+}
 export interface Work {
   done: string[];
   focus?: string;
   thread: Msg[];
   artifacts: Artifact[];
   answers: Record<string, string>;
+  actions?: ActionCard[];
 }
 interface TaskLike {
   id: string;
@@ -78,6 +93,20 @@ export function addArtifact(w: Work, a: { taskId: string; title: string; body: s
 export const setArtifactStatus = (w: Work, id: string, status: Artifact['status']): Work => ({ ...w, artifacts: w.artifacts.map((a) => (a.id === id ? { ...a, status } : a)) });
 export const removeArtifact = (w: Work, id: string): Work => ({ ...w, artifacts: w.artifacts.filter((a) => a.id !== id) });
 export const editArtifact = (w: Work, id: string, body: string): Work => ({ ...w, artifacts: w.artifacts.map((a) => (a.id === id ? { ...a, body: body.slice(0, 12000), status: 'draft' as const } : a)) });
+
+/** Adds proposed actions. Keeps the newest 30. */
+export function addActions(w: Work, cards: Omit<ActionCard, 'at' | 'status'>[], now: string): Work {
+  if (!cards.length) return w;
+  const known = new Set((w.actions ?? []).map((a) => a.id));
+  const add = cards.filter((c) => !known.has(c.id) && (known.add(c.id), true)).map((c) => ({ ...c, at: now, status: 'pending' as const }));
+  return { ...w, actions: [...(w.actions ?? []), ...add].slice(-30) };
+}
+export const setActionStatus = (w: Work, id: string, status: ActionCard['status'], outcome?: string): Work => ({
+  ...w,
+  actions: (w.actions ?? []).map((a) => (a.id === id ? { ...a, status, ...(outcome !== undefined ? { outcome } : {}) } : a)),
+});
+/** Pausing cancels every action still waiting, on this device too. */
+export const cancelPendingActions = (w: Work): Work => (w.actions?.some((a) => a.status === 'pending') ? { ...w, actions: w.actions.map((a) => (a.status === 'pending' ? { ...a, status: 'cancelled' as const, outcome: 'Cancelled by your kill switch.' } : a)) } : w);
 
 /** Merge a loaded copy from the server into what is local. Remote wins per business; local-only businesses are kept. */
 export function mergeWork(local: Record<string, Work>, remote: Record<string, Work>): Record<string, Work> {

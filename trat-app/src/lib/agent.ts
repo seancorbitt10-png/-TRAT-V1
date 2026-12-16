@@ -1,6 +1,6 @@
 import type { Business } from '../types';
 import type { PlayTask } from './playbook';
-import type { Msg } from './work';
+import type { ActionCard, Msg } from './work';
 
 /** How many recent chat turns go with each message. The server keeps the same number (AL.history). */
 export const HISTORY_TURNS = 6;
@@ -61,13 +61,14 @@ export function taskDirections(b: Business, t: PlayTask): string[] {
 
 export async function askAgent(
   token: string,
-  p: { message: string; instruction?: string; history: Msg[]; b: Business; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
-): Promise<string> {
+  p: { message: string; instruction?: string; history: Msg[]; b: Business; instanceId?: string; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
+): Promise<{ reply: string; actions: Omit<ActionCard, 'at' | 'status'>[] }> {
   const res = await fetch('/api/agent', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify({
       message: p.message,
+      instanceId: p.instanceId,
       instruction: p.instruction,
       history: p.history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, text: m.text })),
       business: { name: p.b.name, sells: p.b.whatYouSell, how: p.b.howItMakesMoney, instance: p.instance?.name, niche: p.instance?.niche },
@@ -78,7 +79,63 @@ export async function askAgent(
     }),
   }).catch(() => null);
   if (!res) throw new AgentError('network');
-  const j = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
+  const j = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; actions?: unknown };
   if (!res.ok || !j.reply) throw new AgentError(j.error || 'failed');
-  return j.reply;
+  return { reply: j.reply, actions: Array.isArray(j.actions) ? j.actions.filter(isCard).slice(0, 3) : [] };
 }
+
+const isCard = (x: any): x is Omit<ActionCard, 'at' | 'status'> =>
+  !!x && typeof x.id === 'string' && typeof x.label === 'string' && typeof x.summary === 'string' && typeof x.provider === 'string' && typeof x.action === 'string' && !!x.input && typeof x.input === 'object' && typeof x.customerFacing === 'boolean';
+
+async function call(path: string, method: string, token: string, body?: unknown): Promise<{ ok: boolean; status: number; j: Record<string, any> }> {
+  const res = await fetch(path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
+  if (!res) return { ok: false, status: 0, j: { error: 'network' } };
+  return { ok: res.ok, status: res.status, j: ((await res.json().catch(() => ({}))) as Record<string, any>) ?? {} };
+}
+
+/** Approve or cancel an action the agent proposed. The server re-checks everything. */
+export async function decideAction(token: string, id: string, op: 'approve' | 'reject') {
+  return call(`/api/actions/${encodeURIComponent(id)}/${op}`, 'POST', token);
+}
+
+export function plainActionResult(r: { ok: boolean; j: Record<string, any> }, op: 'approve' | 'reject'): { status: ActionCard['status']; outcome: string } {
+  if (op === 'reject' && r.ok) return { status: 'rejected', outcome: 'Cancelled. Nothing was done.' };
+  if (r.ok && r.j.status === 'executed') return { status: 'executed', outcome: 'Done.' };
+  switch (r.j.error) {
+    case 'not_pending':
+      return { status: r.j.status === 'executed' ? 'executed' : 'cancelled', outcome: 'This was already handled, so nothing more was done.' };
+    case 'not_connected':
+      return { status: 'failed', outcome: 'The platform is not connected any more. Reconnect it in Settings, then ask the agent again.' };
+    case 'user_paused':
+      return { status: 'cancelled', outcome: 'Your kill switch is on, so this was cancelled.' };
+    case 'paused':
+      return { status: 'pending', outcome: 'Actions are paused for everyone right now. Nothing was done; try again later.' };
+    case 'connection_rejected':
+      return { status: 'failed', outcome: 'The platform refused your saved key. Reconnect it in Settings.' };
+    case 'platform_refused':
+      return { status: 'failed', outcome: 'The platform refused this request. Nothing was changed. Ask the agent to fix it and try again.' };
+    case 'rate_limited':
+      return { status: 'failed', outcome: 'The platform asked us to slow down. Try again in a minute.' };
+    case 'network':
+      return { status: 'pending', outcome: "I couldn't reach the server. Nothing was done. Check your connection and try again." };
+    case 'not_available':
+      return { status: 'failed', outcome: 'Connections are not available yet.' };
+    default:
+      return { status: 'failed', outcome: 'It did not go through. Nothing was changed on your side of the app. Try again later.' };
+  }
+}
+
+export interface ConnectionsInfo {
+  enabled: boolean;
+  providers: { id: string; name: string }[];
+  connections: { provider: string; connected: boolean; created_at?: string }[];
+}
+export async function getConnections(token: string): Promise<ConnectionsInfo | null> {
+  const r = await call('/api/connections', 'GET', token);
+  return r.ok ? (r.j as ConnectionsInfo) : null;
+}
+/** The key goes straight to the server, which checks it, encrypts it and never sends it back. */
+export const saveConnection = (token: string, provider: string, key: string) => call('/api/connections', 'POST', token, { provider, key });
+export const removeConnection = (token: string, provider: string) => call('/api/connections', 'DELETE', token, { provider });
+/** The person's own kill switch on the server: blocks agent calls and approvals, cancels waiting actions. */
+export const setServerPause = (token: string, paused: boolean) => call('/api/pause', 'POST', token, { paused });

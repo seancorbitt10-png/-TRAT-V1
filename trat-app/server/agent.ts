@@ -4,11 +4,16 @@ import { callProvider, ProviderError, type Attempt, type Env, type Fetch, type R
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
 import { looksLikeSecret, SECRET_REPLY } from '../src/lib/secrets.ts';
 import { dailyCap, resetMemoryUsage, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
+import { connectionsEnabled, supabaseConnStore, type ConnStore } from './connections.ts';
+import { actionPrompt, parseActions, saveProposals } from './actions.ts';
+import type { SecretEnv } from './secretbox.ts';
 
-export type AgentEnv = Env & AuthEnv & UsageEnv & { AGENT_PAUSED?: string; AGENT_MAX_OUTPUT_TOKENS?: string };
+export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & { AGENT_PAUSED?: string; AGENT_MAX_OUTPUT_TOKENS?: string };
 
 export interface AgentBody {
   message: string;
+  /** Which running copy this is for. Pending actions are filed under it. */
+  instanceId?: string;
   instruction?: string;
   history: { role: 'user' | 'agent'; text: string }[];
   /** instance and niche name the running copy, since a person can run more than one copy of a business. */
@@ -66,6 +71,7 @@ export function parseAgentBody(raw: unknown): AgentBody | string {
   if (b.answers && typeof b.answers === 'object') for (const [k, v] of Object.entries(b.answers).slice(0, AL.answers)) answers[clip(k, 60)] = clip(v, AL.answerText);
   return {
     message: b.message.trim(),
+    instanceId: typeof b.instanceId === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(b.instanceId) ? b.instanceId : undefined,
     instruction: clip(b.instruction, AL.instruction) || undefined,
     history: hist,
     business: { name: clip(biz.name, 80), sells: clip(biz.sells, AL.field), how: (Array.isArray(biz.how) ? biz.how : []).slice(0, 6).map((x: unknown) => clip(x, AL.line)), instance: clip(biz.instance, 80) || undefined, niche: clip(biz.niche, 120) || undefined },
@@ -131,6 +137,8 @@ export interface AgentDeps {
   log?: (line: UsageLog) => void;
   /** Where the daily allowance is counted. Defaults to Supabase when the service-role key is set, else memory. */
   usage?: UsageStore;
+  /** Connections and pending actions. Defaults to Supabase when the connections feature is configured. */
+  conn?: ConnStore;
   now?: () => number;
 }
 const defaultLog = (line: UsageLog) => console.log(JSON.stringify(line));
@@ -195,8 +203,12 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
     if (res === 'error') return { status: 503, body: { error: 'limit_check_failed' } };
   }
 
+  // Platforms this person connected. Only then may the agent propose actions, and only for those platforms.
+  const conn = userId && connectionsEnabled(env) ? deps.conn ?? supabaseConnStore(env, doFetch) : null;
+  const connected = conn ? ((await conn.list(userId)) ?? []).filter((c) => c.connected).map((c) => c.provider) : [];
+  const actions = actionPrompt(connected);
   // Static rules first, then this business's details, so the unchanging prefix can be cached by the provider.
-  const system = AGENT_PROMPT + '\n\n--- Business details ---\n' + agentContext(parsed);
+  const system = AGENT_PROMPT + (actions ? '\n\n' + actions : '') + '\n\n--- Business details ---\n' + agentContext(parsed);
   const turns = [
     ...parsed.history.map((h) => ({ role: h.role === 'user' ? ('user' as const) : ('assistant' as const), content: asData(h.text) })),
     { role: 'user' as const, content: asData(parsed.message) },
@@ -212,12 +224,16 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
   let code: string | undefined;
   try {
     const out = await callProvider(env, system, turns, doFetch, maxOut, { onAttempt: (a) => attempts.push(a), now: clock });
-    const reply = scrubAgent(out.text).trim();
-    if (!reply) code = 'empty_reply';
+    // Action blocks are always taken out of the text. Valid ones for connected platforms become pending actions
+    // that wait for the person's approval; everything else is dropped.
+    const { text, proposals } = parseActions(scrubAgent(out.text), connected);
+    const reply = text.trim();
+    const cards = conn && proposals.length ? await saveProposals(conn, userId, parsed.instanceId ?? 'unknown', proposals) : [];
+    if (!reply && !cards.length) code = 'empty_reply';
     else {
       if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
       safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
-      return { status: 200, body: { reply } };
+      return { status: 200, body: cards.length ? { reply: reply || 'I prepared an action for you to review.', actions: cards } : { reply } };
     }
   } catch (e) {
     code = e instanceof ProviderError ? e.code : 'upstream_error';

@@ -5,6 +5,8 @@ import { PLAN_LABEL, PLAN_ORDER, type Skill } from '../types';
 import { useAuth } from '../lib/authctx';
 import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
+import { Connections } from '../components/Connections';
+import { usePause } from '../lib/usePause';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -27,6 +29,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 export default function Settings() {
   const { state, set, reset } = useApp();
   const { session } = useAuth();
+  const { pause, message: pauseMsg } = usePause();
   const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null));
   return (
     <div className="flex flex-col gap-4">
@@ -77,9 +80,14 @@ export default function Settings() {
 
       <Section title="Safety" hint="More controls, the spend cap and the activity log are under Automation.">
         <div className="flex items-center justify-between gap-6">
-          <div><div className="font-bold">Pause all businesses</div><p className="m-0 max-w-[56ch] text-muted">Stops $TRAT from taking any action in your accounts until you turn it back on. Your accounts and money stay yours.</p></div>
-          <Switch on={state.paused} onChange={(v) => set({ paused: v })} label="Pause all businesses" />
+          <div><div className="font-bold">Pause everything</div><p className="m-0 max-w-[56ch] text-muted">Stops the agent and cancels every action waiting for your approval, until you turn it back on. Your accounts and money stay yours.</p></div>
+          <Switch on={state.paused} onChange={(v) => void pause(v)} label="Pause everything" />
         </div>
+        {pauseMsg && <p className="m-0 text-sm" role="status" aria-live="polite">{pauseMsg}</p>}
+      </Section>
+
+      <Section title="Connections" hint="Connect a platform so the agent can propose real actions there. Every action waits for your approval, every time.">
+        <Connections />
       </Section>
 
       <Section title="Your data" hint="Download a copy of everything $TRAT saves for you. The legal pages are drafts that a lawyer has not reviewed yet.">

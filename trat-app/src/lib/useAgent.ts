@@ -3,7 +3,7 @@ import { useApp } from './store';
 import { useAuth } from './authctx';
 import { getBusiness } from './businesses';
 import { getPlaybook } from './playbook';
-import { addArtifact, addMsg, emptyWork, splitDrafts } from './work';
+import { addActions, addArtifact, addMsg, emptyWork, splitDrafts } from './work';
 import { AgentError, askAgent, plainAgentError } from './agent';
 import { looksLikeSecret, SECRET_REPLY } from './secrets';
 import { setBusy } from './busy';
@@ -34,8 +34,9 @@ export function useAgent() {
       setBusy(instanceId, true);
       try {
         const pb = getPlaybook(bizId);
-        const reply = await askAgent(await auth.token(), {
+        const { reply, actions } = await askAgent(await auth.token(), {
           message,
+          instanceId,
           instruction: o.instruction,
           history: w.thread,
           b,
@@ -48,7 +49,7 @@ export function useAgent() {
         patchWork(instanceId, (x) => {
           let y = addMsg(x, { role: 'agent', text: text || 'Done. I saved it under Saved work.', note: drafts.length ? `Saved under Saved work: ${drafts.map((d) => d.title).join(', ')}. Review before you use it.` : undefined }, now());
           for (const d of drafts) y = addArtifact(y, { taskId: 'agent', title: d.title, body: d.body }, now());
-          return y;
+          return addActions(y, actions, now());
         });
       } catch (e) {
         say(plainAgentError(e instanceof AgentError ? e.code : 'failed'));

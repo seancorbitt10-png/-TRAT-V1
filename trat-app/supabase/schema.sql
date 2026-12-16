@@ -124,3 +124,78 @@ $$;
 drop trigger if exists app_state_max_businesses on public.app_state;
 create trigger app_state_max_businesses before insert or update on public.app_state
   for each row execute function public.app_state_max_businesses();
+
+-- Added Dec 16, 2026 (WS5): connections, actions waiting for approval, and an append-only audit log.
+-- Only the server (service role) writes these. People can read their own pending actions and audit rows,
+-- and nobody can read a stored secret through the API: the connections table has no grants for anon/authenticated.
+create extension if not exists pgcrypto;
+
+create table if not exists public.connections (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null check (provider in ('mailerlite')),
+  secret_ct text,            -- AES-256-GCM ciphertext (base64); null once revoked
+  secret_iv text,            -- per-record random IV (base64)
+  key_version integer not null default 1,
+  scopes text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  primary key (user_id, provider)
+);
+alter table public.connections enable row level security;
+revoke all on public.connections from anon, authenticated;
+
+create table if not exists public.pending_actions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  instance_id text not null,
+  provider text not null,
+  action text not null,
+  input jsonb not null default '{}'::jsonb,
+  summary text not null default '',
+  customer_facing boolean not null default true,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'executed', 'failed', 'cancelled')),
+  result jsonb,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  constraint pending_input_size check (octet_length(input::text) <= 200000)
+);
+create index if not exists pending_actions_user_status on public.pending_actions (user_id, status);
+alter table public.pending_actions enable row level security;
+drop policy if exists "own pending read" on public.pending_actions;
+create policy "own pending read" on public.pending_actions for select using (auth.uid() = user_id);
+revoke all on public.pending_actions from anon, authenticated;
+grant select on public.pending_actions to authenticated;
+
+create table if not exists public.audit_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  instance_id text not null,
+  provider text not null,
+  action text not null,
+  approver uuid not null,
+  payload_hash text not null,
+  result text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.audit_log enable row level security;
+drop policy if exists "own audit read" on public.audit_log;
+create policy "own audit read" on public.audit_log for select using (auth.uid() = user_id);
+revoke all on public.audit_log from anon, authenticated;
+grant select on public.audit_log to authenticated;
+
+-- Append-only: no edits ever, and deletes only when the person's account itself is gone (account deletion cascades).
+create or replace function public.audit_log_append_only() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' then
+    raise exception 'audit_log is append-only';
+  end if;
+  if exists (select 1 from auth.users where id = old.user_id) then
+    raise exception 'audit_log is append-only';
+  end if;
+  return old;
+end;
+$$;
+drop trigger if exists audit_log_append_only on public.audit_log;
+create trigger audit_log_append_only before update or delete on public.audit_log
+  for each row execute function public.audit_log_append_only();
