@@ -139,3 +139,18 @@ export const saveConnection = (token: string, provider: string, key: string) => 
 export const removeConnection = (token: string, provider: string) => call('/api/connections', 'DELETE', token, { provider });
 /** The person's own kill switch on the server: blocks agent calls and approvals, cancels waiting actions. */
 export const setServerPause = (token: string, paused: boolean) => call('/api/pause', 'POST', token, { paused });
+
+export interface ProspectResult {
+  source: string;
+  terms: string;
+  reminders: string[];
+  prospects: { name: string; website?: string; phone?: string; address?: string }[];
+}
+export async function prospectsEnabled(): Promise<boolean> {
+  const r = await call('/api/prospects', 'GET', '');
+  return r.ok && r.j.enabled === true;
+}
+export async function searchProspects(token: string, category: string, place: string): Promise<ProspectResult | { error: string }> {
+  const r = await call('/api/prospects', 'POST', token, { category, place });
+  return r.ok && Array.isArray(r.j.prospects) ? (r.j as ProspectResult) : { error: String(r.j.error || 'failed') };
+}

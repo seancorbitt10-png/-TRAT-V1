@@ -7,6 +7,7 @@ import { getPlaybook } from '../lib/playbook';
 import { PlanBadge } from '../components/Badges';
 import { iconFor } from '../components/icons';
 import { BusinessChat } from '../components/BusinessChat';
+import { ProspectFinder } from '../components/ProspectFinder';
 
 /** One running copy of a business: its own chat, drafts and progress. */
 export default function Run() {
@@ -28,7 +29,8 @@ export default function Run() {
   }
 
   const Icon = iconFor(b.icon);
-  const ready = !!getPlaybook(b.id) && !b.placeholder;
+  const pb = getPlaybook(b.id);
+  const ready = !!pb && !b.placeholder;
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,6 +64,7 @@ export default function Run() {
       </header>
 
       {ready ? <BusinessChat id={instanceId} name={inst.name} /> : <p className="glass p-6 text-muted">This business has no plan yet, so the agent can't work on it.</p>}
+      {ready && pb?.tasks.some((t) => t.actions.some((a) => a.id === 'auto')) && <ProspectFinder playbook={pb} niche={inst.niche} />}
     </div>
   );
 }
