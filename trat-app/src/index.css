@@ -218,6 +218,10 @@ body {
   background: var(--accent);
   opacity: 0.88;
 }
+.btn-danger {
+  color: var(--neg);
+  border-color: var(--neg);
+}
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;

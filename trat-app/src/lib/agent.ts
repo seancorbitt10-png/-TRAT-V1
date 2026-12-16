@@ -154,3 +154,6 @@ export async function searchProspects(token: string, category: string, place: st
   const r = await call('/api/prospects', 'POST', token, { category, place });
   return r.ok && Array.isArray(r.j.prospects) ? (r.j as ProspectResult) : { error: String(r.j.error || 'failed') };
 }
+
+/** Deletes the signed-in account and everything saved for it, on the server. */
+export const deleteAccount = (token: string) => call('/api/account', 'DELETE', token, { confirm: 'DELETE' });

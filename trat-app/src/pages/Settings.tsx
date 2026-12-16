@@ -7,6 +7,7 @@ import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
 import { Connections } from '../components/Connections';
 import { usePause } from '../lib/usePause';
+import { DeleteAccount } from '../components/DeleteAccount';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -90,10 +91,11 @@ export default function Settings() {
         <Connections />
       </Section>
 
-      <Section title="Your data" hint="Download a copy of everything $TRAT saves for you. The legal pages are drafts that a lawyer has not reviewed yet.">
+      <Section title="Your data" hint="Download a copy of everything $TRAT saves for you, or delete it. The legal pages are drafts that a lawyer has not reviewed yet.">
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn" onClick={exportData}>Export my data (JSON)</button>
         </div>
+        <DeleteAccount />
         <LegalLinks />
       </Section>
 
