@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartLine, ChartNoAxesColumn, TrendingDown, TrendingUp } from 'lucide-react';
+import { CalendarDays, ChartCandlestick, ChartLine, ChartNoAxesColumn, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { RunsSummary } from '../components/RunsSummary';
 import { useApp } from '../lib/store';
 import { BUSINESSES, getBusiness, money } from '../lib/businesses';
 import { DEMO_IDS, RANGES, getRange, type RangeKey } from '../lib/series';
-import { PerfChart } from '../components/PerfChart';
+import { PerfChart, type ChartMode } from '../components/PerfChart';
 import { BusinessStrip } from '../components/BusinessStrip';
 import { PlanBadge } from '../components/Badges';
 import { getPlaybook } from '../lib/playbook';
@@ -42,7 +42,7 @@ function SetupPhase() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2"><span className="font-bold">{b.name}</span><PlanBadge plan={b.plan} /></div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name} setup progress`}>
-                  <div className="h-full rounded-full bg-[var(--fg)]" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-[var(--accent-solid)]" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-1 text-xs text-muted">{tasks.length ? `${done} of ${tasks.length} steps done` : 'Not available yet'}</div>
               </div>
@@ -58,7 +58,7 @@ function SetupPhase() {
 export default function Dashboard() {
   const { state } = useApp();
   const [range, setRange] = useState<RangeKey>('30D');
-  const [mode, setMode] = useState<'line' | 'bar'>('line');
+  const [mode, setMode] = useState<ChartMode>('line');
   const [sel, setSel] = useState<string | null>(null);
 
   const now = new Date();
@@ -77,10 +77,10 @@ export default function Dashboard() {
     <div className="flex flex-col gap-4">
       <header className="glass flex flex-wrap items-center justify-between gap-4 px-7 py-6 sm:px-9">
         <h1 className="text-[clamp(30px,4.2vw,54px)] leading-none">
-          {greeting}, <span className="text-muted">{state.name}.</span>
+          {greeting}, <span className="gold-text">{state.name}.</span>
         </h1>
         <div className="flex items-center gap-3">
-          <div className="btn !h-11 pointer-events-none">{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
+          <div className="btn !h-12 pointer-events-none !px-5 !font-normal text-[15px]"><CalendarDays size={20} aria-hidden />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
         </div>
       </header>
 
@@ -92,11 +92,16 @@ export default function Dashboard() {
         <section className="glass p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-3xl">{selected ? selected.name : 'Overall performance'}</h2>
+              <h2 className="flex flex-wrap items-center gap-3 text-3xl">
+                {selected ? selected.name : 'Overall performance'}
+                {selected && (
+                  <button className="btn !h-8 !gap-1.5 !px-3 !text-[13px] !font-medium" onClick={() => setSel(null)} aria-label="Back to all businesses">All businesses <X size={14} aria-hidden /></button>
+                )}
+              </h2>
               <p className="mt-1 text-muted">
                 {selected ? (
                   <>
-                    <button className="underline" onClick={() => setSel(null)}>All businesses</button> · <Link to={`/businesses/${selected.id}`} className="underline">View blueprint</Link>
+                    Just this business · <Link to={`/businesses/${selected.id}`} className="underline">View blueprint</Link>
                   </>
                 ) : (
                   'All businesses (combined)'
@@ -106,6 +111,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="tile flex p-1" role="group" aria-label="Chart type">
                 <button className="chip" aria-pressed={mode === 'line'} onClick={() => setMode('line')}><ChartLine size={15} /> Line</button>
+                <button className="chip" aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}><ChartCandlestick size={15} /> Candles</button>
                 <button className="chip" aria-pressed={mode === 'bar'} onClick={() => setMode('bar')}><ChartNoAxesColumn size={15} /> Bar</button>
               </div>
               <div className="tile flex p-1" role="group" aria-label="Time range">
@@ -129,7 +135,7 @@ export default function Dashboard() {
           <div className="mt-4"><PerfChart points={data.points} mode={mode} /></div>
           <p className="mt-1 text-xs text-faint">Net = revenue minus running costs. Your plan fee isn't included. These numbers are made up for the demo and aren't typical results.</p>
 
-          <div className="mt-5"><BusinessStrip items={owned} selected={sel} onSelect={setSel} /></div>
+          <div className="mt-4"><BusinessStrip items={owned} selected={sel} onSelect={setSel} /></div>
         </section>
       )}
     </div>

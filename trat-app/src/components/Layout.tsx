@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Box, ChartNoAxesColumn, ChevronDown, Clapperboard, CreditCard, House, Layers, Menu, ScrollText, Settings, X, Zap } from 'lucide-react';
-import bg from '../assets/bg.webp';
 import { useApp } from '../lib/store';
+import { TopoBackground } from './TopoBackground';
+import { Logo } from './Logo';
 import { PLAN_LABEL } from '../types';
 import { useAuth } from '../lib/authctx';
 import { InboxBell } from './Inbox';
@@ -26,7 +27,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="glass flex h-full w-[248px] flex-col !rounded-[28px] p-3" aria-label="Main">
       <div className="flex items-center justify-between gap-2 pb-4 pl-4 pr-2 pt-5">
-        <span className="text-[30px] font-black tracking-[-0.04em]">$TRAT</span>
+        <Logo size={30} />
         <InboxBell />
       </div>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -37,19 +38,19 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               end={end}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `flex h-11 items-center gap-3 rounded-2xl px-4 font-semibold no-underline transition-colors ${
-                  isActive ? 'pill-on text-fg' : 'text-muted hover:bg-[var(--fill)] hover:text-fg'
+                `group flex h-11 items-center gap-3 rounded-2xl px-4 font-normal no-underline transition-colors ${
+                  isActive ? 'pill-on is-active font-medium text-fg' : 'text-fg/85 hover:bg-[var(--fill)] hover:text-fg'
                 }`
               }
             >
-              <Icon size={20} aria-hidden /> {label}
+              <Icon size={20} aria-hidden className="group-[.is-active]:text-gold" /> {label}
             </NavLink>
           </li>
         ))}
       </ul>
       <div className="mt-auto border-t border-line pt-3">
         <NavLink to="/settings" onClick={onNavigate} className="flex items-center gap-3 rounded-2xl p-2 no-underline hover:bg-[var(--fill)]">
-          <span className="grid size-10 place-items-center rounded-full bg-[var(--fill-strong)] font-bold">{state.name.slice(0, 1).toUpperCase()}</span>
+          <span className="grid size-10 place-items-center rounded-full bg-[var(--pill-bg)] font-semibold text-gold shadow-[inset_0_1px_0_var(--tile-hi)]">{state.name.slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate font-bold text-fg">{state.name}</span>
             <span className="block text-xs text-muted">{PLAN_LABEL[state.plan]} plan</span>
@@ -71,8 +72,8 @@ export default function Layout() {
   useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <div className="flex h-full gap-4 p-4">
-      <div className="app-bg" style={{ backgroundImage: `url(${bg})` }} aria-hidden />
+    <div className="flex h-full gap-4 p-4 lg:gap-5 lg:p-6">
+      <TopoBackground />
       <div className="hidden lg:block"><Sidebar /></div>
 
       {open && (
@@ -84,7 +85,7 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex items-center gap-3 lg:hidden">
           <button className="btn !size-11 !px-0" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-          <span className="text-2xl font-black tracking-[-0.04em]">$TRAT</span>
+          <Logo size={24} />
           <span className="ml-auto"><InboxBell /></span>
         </div>
         {state.paused && (

@@ -25,7 +25,7 @@ The shape is defined in `src/types.ts` (`Business`). Copy `newsletter-management
 - `src/lib/series.ts`: demo-only chart data (made-up numbers, modest on purpose)
 - `src/lib/recommend.ts`: "Recommended for you" scoring from the Settings profile
 - `src/data/content.json`: the Content page library
-- `src/index.css`: theme variables for dark and light
+- `src/index.css`: theme variables for dark and light (black + gold). See `DESIGN.md` for the design system.
 - Settings has a Demo data switch: on shows sample numbers, off shows what a new user sees.
 
 ## How a run works (Dec 7, 2026)

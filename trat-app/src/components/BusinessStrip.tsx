@@ -1,92 +1,99 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef } from 'react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { Business } from '../types';
 import { getRange, cumulative } from '../lib/series';
 import { money } from '../lib/businesses';
 import { iconFor } from './icons';
 
-function Spark({ id, up }: { id: string; up: boolean }) {
+/** How fast the ticker moves, in pixels per second. */
+const SPEED = 45;
+const CARD_W = 280;
+const GAP = 16;
+
+function Spark({ id }: { id: string }) {
+  const uid = useId().replace(/:/g, '');
   const pts = useMemo(() => cumulative(getRange([id], '30D').points), [id]);
   const min = Math.min(...pts);
   const max = Math.max(...pts);
-  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1)) * 84} ${30 - ((v - min) / (max - min || 1)) * 28}`).join(' ');
+  const w = 72, h = 34;
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * w).toFixed(1)} ${(h - 2 - ((v - min) / (max - min || 1)) * (h - 6)).toFixed(1)}`).join(' ');
   return (
-    <svg width={84} height={32} aria-hidden>
-      <path d={d} fill="none" stroke={up ? 'var(--pos)' : 'var(--neg)'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={w} height={h} aria-hidden className="shrink-0 self-end">
+      <defs>
+        <linearGradient id={`sp${uid}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="var(--gold)" stopOpacity={0.45} />
+          <stop offset="1" stopColor="var(--gold)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={`${d} L${w} ${h} L0 ${h}Z`} fill={`url(#sp${uid})`} />
+      <path d={d} fill="none" stroke="var(--gold)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function BusinessStrip({ items, selected, onSelect }: { items: Business[]; selected: string | null; onSelect: (id: string | null) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const paused = useRef(false);
-  const loop = items.length > 3;
-
-  // Slow drift to the left, looping. Pauses on hover/focus and is off for reduced motion.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !loop || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = now - last;
-      last = now;
-      if (!paused.current) {
-        el.scrollLeft += dt * 0.022;
-        const half = el.scrollWidth / 2;
-        if (el.scrollLeft >= half) el.scrollLeft -= half;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [loop, items.length]);
-
-  const nudge = (dir: number) => ref.current?.scrollBy({ left: dir * 300, behavior: 'smooth' });
-  const list = loop ? [...items, ...items] : items;
-
+function Card({ b, on, hidden, onSelect }: { b: Business; on: boolean; hidden: boolean; onSelect: (id: string | null) => void }) {
+  const r = useMemo(() => getRange([b.id], '30D'), [b.id]);
+  const up = r.total >= 0;
+  const Icon = iconFor(b.icon);
   return (
-    <div className="flex items-center gap-2">
-      <button className="btn !px-0 !size-9 !h-9 shrink-0" aria-label="Scroll businesses left" onClick={() => nudge(-1)}><ChevronLeft size={18} /></button>
-      <div
-        ref={ref}
-        className="no-scrollbar flex flex-1 gap-3 overflow-x-auto"
-        onPointerEnter={() => (paused.current = true)}
-        onPointerLeave={() => (paused.current = false)}
-        onFocus={() => (paused.current = true)}
-        onBlur={() => (paused.current = false)}
-      >
-        {list.map((b, i) => {
-          const r = getRange([b.id], '30D');
-          const up = r.total >= 0;
-          const Icon = iconFor(b.icon);
-          const on = selected === b.id;
-          return (
-            <button
-              key={`${b.id}-${i}`}
-              aria-pressed={on}
-              aria-label={`Show ${b.name}`}
-              onClick={() => onSelect(on ? null : b.id)}
-              className="tile flex min-w-[230px] shrink-0 items-center gap-3 p-3 text-left transition-colors hover:bg-[var(--panel-hover)]"
-              style={on ? { borderColor: 'var(--line-strong)', background: 'var(--fill-strong)' } : undefined}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <Icon size={18} aria-hidden />
-                  <span className="truncate font-bold">{b.name}</span>
-                </div>
-                <div className="mt-1 font-semibold tabular-nums">{money(r.total, true)}</div>
-                <div className="flex items-center gap-1 text-xs font-semibold tabular-nums" style={{ color: up ? 'var(--pos)' : 'var(--neg)' }}>
-                  {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                  {r.pct === null ? 'New' : `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%`}
-                </div>
-              </div>
-              <Spark id={b.id} up={up} />
-            </button>
-          );
-        })}
+    <button
+      aria-pressed={on}
+      aria-label={`Show ${b.name} on the chart`}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      onClick={() => onSelect(on ? null : b.id)}
+      className="tile biz-card flex shrink-0 items-start gap-3 p-4 text-left"
+      style={{ width: CARD_W }}
+    >
+      <Icon size={30} aria-hidden className={`mt-0.5 shrink-0 ${on ? 'text-gold' : ''}`} strokeWidth={1.6} />
+      <div className="min-w-0 flex-1">
+        <div className="line-clamp-2 text-[15px] font-semibold leading-tight">{b.name}</div>
+        <div className="mt-0.5 tabular-nums">{money(r.total, true)}</div>
+        <div className="flex items-center gap-1 text-xs font-medium tabular-nums" style={{ color: up ? 'var(--pos)' : 'var(--neg)' }}>
+          {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+          {r.pct === null ? 'New' : `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%`}
+        </div>
       </div>
-      <button className="btn !px-0 !size-9 !h-9 shrink-0" aria-label="Scroll businesses right" onClick={() => nudge(1)}><ChevronRight size={18} /></button>
+      <Spark id={b.id} />
+    </button>
+  );
+}
+
+/**
+ * Your businesses, flowing right to left without stopping (like a stock ticker).
+ * Two identical halves slide by -50% and loop seamlessly. Each half repeats the list until it is wider
+ * than any screen, so even one business keeps flowing. Clicking a card charts that business alone.
+ */
+export function BusinessStrip({ items, selected, onSelect }: { items: Business[]; selected: string | null; onSelect: (id: string | null) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const copies = Math.max(1, Math.ceil(2200 / Math.max(1, items.length * (CARD_W + GAP))));
+  const half = useMemo(() => Array.from({ length: copies }, () => items).flat(), [items, copies]);
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const set = () => {
+      const w = (el.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? 0;
+      if (w) el.style.setProperty('--marquee-dur', `${w / SPEED}s`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [half.length]);
+
+  if (!items.length) return null;
+  return (
+    <div className="marquee -mx-6 sm:-mx-8" aria-label="Your businesses. Select one to chart it on its own.">
+      <div ref={track} className="marquee-track">
+        {[0, 1].map((h) => (
+          <div key={h} className="marquee-set" aria-hidden={h === 1 || undefined}>
+            {half.map((b, i) => (
+              <Card key={`${b.id}-${i}`} b={b} on={selected === b.id} hidden={h === 1 || i >= items.length} onSelect={onSelect} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

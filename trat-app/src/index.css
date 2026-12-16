@@ -1,78 +1,91 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/lexend";
 
+/* $TRAT black + gold. Gold comes from the logo: --gold is its top tone, --gold-2 its bottom tone.
+   Glass panels pick up a warm gold rim and sheen. See DESIGN.md. */
 :root,
 [data-theme='dark'] {
-  --bg: #050506;
-  --fg: #f4f5f7;
-  --muted: #a1a6b0;
-  --faint: #6d727c;
-  --panel: rgba(17, 17, 19, 0.6);
-  --panel-hover: rgba(34, 34, 38, 0.7);
-  --fill: rgba(255, 255, 255, 0.06);
-  --fill-strong: rgba(255, 255, 255, 0.12);
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.22);
-  --pos: #2be36b;
-  --neg: #ff5c5c;
-  --accent: #f4f5f7;
-  --accent-fg: #09090b;
+  --bg: #050404;
+  --fg: #f4ebda;
+  --muted: #a89f8e;
+  --faint: #6f675a;
+  --panel: rgba(14, 12, 10, 0.6);
+  --panel-hover: rgba(30, 26, 20, 0.75);
+  --fill: rgba(255, 240, 210, 0.06);
+  --fill-strong: rgba(255, 240, 210, 0.12);
+  --line: rgba(255, 240, 210, 0.1);
+  --line-strong: rgba(240, 207, 140, 0.32);
+  --pos: #7fd3a0;
+  --neg: #f08a72;
+  --gold: #f0cf8c;
+  --gold-2: #e2b563;
+  --gold-dim: #8a7346;
+  --chart: #f4dba2;
+  --accent: linear-gradient(180deg, #f0cf8c, #e2b563);
+  --accent-solid: #e9c378;
+  --accent-fg: #1b1407;
   --plan-free: #b4bcc9;
   --plan-go: #5cabff;
   --plan-plus: #b99aff;
   --plan-pro: #ffc04d;
-  --bg-filter: brightness(1.8) contrast(1.15);
+  --bg-filter: none;
   --bg-opacity: 1;
-  --shade: rgba(0, 0, 0, 0.1);
-  --glass-base: rgba(38, 38, 44, 0.3);
-  --rim: linear-gradient(140deg, rgba(255,255,255,.62), rgba(255,255,255,.07) 30%, rgba(255,255,255,.02) 58%, rgba(255,255,255,.26));
-  --sheen: radial-gradient(130% 75% at 10% -12%, rgba(255,255,255,.22), transparent 58%), linear-gradient(180deg, rgba(255,255,255,.07), transparent 36%);
-  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.26), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 30px rgba(255,255,255,.035), 0 26px 60px rgba(0,0,0,.5);
-  --tile-bg: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
-  --tile-hi: rgba(255,255,255,.2);
-  --pill-bg: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.07));
+  --shade: radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55));
+  --glass-base: rgba(14, 12, 10, 0.58);
+  --rim: linear-gradient(160deg, rgba(255,240,210,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.03) 65%, rgba(240,207,140,.26));
+  --sheen: radial-gradient(140% 90% at 0% 0%, rgba(255,240,210,.085), transparent 45%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01) 35%, rgba(0,0,0,.18));
+  --glass-shadow: inset 0 1px 0 rgba(255,245,225,.16), inset 0 -1px 0 rgba(255,255,255,.03), inset 0 0 40px rgba(255,235,200,.025), 0 30px 60px -28px rgba(0,0,0,.95), 0 2px 6px rgba(0,0,0,.4);
+  --tile-bg: radial-gradient(120% 100% at 0% 0%, rgba(255,240,210,.07), transparent 50%), linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.2)), rgba(20,17,14,.55);
+  --tile-hi: rgba(255,245,225,.14);
+  --pill-bg: linear-gradient(180deg, rgba(255,240,210,.16), rgba(240,207,140,.07));
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --bg: #eceef2;
-  --fg: #0d1015;
-  --muted: #4e5561;
-  --faint: #7b818c;
-  --panel: rgba(255, 255, 255, 0.7);
-  --panel-hover: rgba(255, 255, 255, 0.92);
-  --fill: rgba(0, 0, 0, 0.05);
-  --fill-strong: rgba(0, 0, 0, 0.1);
-  --line: rgba(0, 0, 0, 0.1);
-  --line-strong: rgba(0, 0, 0, 0.24);
-  --pos: #0b9a40;
-  --neg: #d42d2d;
-  --accent: #0d1015;
-  --accent-fg: #ffffff;
+  --bg: #f1ece2;
+  --fg: #17120a;
+  --muted: #5d5444;
+  --faint: #8a8070;
+  --panel: rgba(255, 252, 245, 0.72);
+  --panel-hover: rgba(255, 252, 245, 0.94);
+  --fill: rgba(60, 40, 0, 0.05);
+  --fill-strong: rgba(60, 40, 0, 0.1);
+  --line: rgba(60, 40, 0, 0.12);
+  --line-strong: rgba(154, 116, 40, 0.45);
+  --pos: #0b8a3d;
+  --neg: #c63a22;
+  --gold: #a87a26;
+  --gold-2: #8a6118;
+  --gold-dim: #a08a60;
+  --chart: #9a6f1f;
+  --accent: linear-gradient(180deg, #c99a45, #a87a26);
+  --accent-solid: #a87a26;
+  --accent-fg: #fffaf0;
   --plan-free: #566074;
   --plan-go: #1c68c9;
   --plan-plus: #7343d1;
   --plan-pro: #a86c00;
-  --bg-filter: invert(1);
-  --bg-opacity: 0.5;
-  --shade: rgba(255, 255, 255, 0.1);
-  --glass-base: rgba(255, 255, 255, 0.4);
-  --rim: linear-gradient(140deg, rgba(255,255,255,1), rgba(255,255,255,.35) 30%, rgba(0,0,0,.05) 60%, rgba(255,255,255,.85));
+  --bg-filter: invert(1) sepia(.25);
+  --bg-opacity: 0.45;
+  --shade: linear-gradient(rgba(255,250,240,.1), rgba(255,250,240,.1));
+  --glass-base: rgba(255, 252, 245, 0.45);
+  --rim: linear-gradient(160deg, rgba(255,255,255,1), rgba(255,245,225,.4) 30%, rgba(120,80,0,.06) 60%, rgba(201,154,69,.5));
   --sheen: radial-gradient(130% 75% at 10% -12%, rgba(255,255,255,.75), transparent 56%);
-  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.05), 0 20px 46px rgba(30,40,70,.15);
-  --tile-bg: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.4));
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(0,0,0,.05), 0 20px 46px rgba(70,50,10,.15);
+  --tile-bg: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,252,245,.4));
   --tile-hi: rgba(255,255,255,.95);
-  --pill-bg: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.6));
+  --pill-bg: linear-gradient(180deg, rgba(255,250,238,.98), rgba(250,238,210,.7));
   color-scheme: light;
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Lexend Variable', ui-sans-serif, system-ui, sans-serif;
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-pos: var(--pos);
   --color-neg: var(--neg);
+  --color-gold: var(--gold);
 }
 
 html,
@@ -86,32 +99,45 @@ body {
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: 14px;
+  font-weight: 350;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 @layer base {
   h1,
   h2,
   h3 {
-    letter-spacing: -0.03em;
-    font-weight: 800;
+    letter-spacing: -0.015em;
+    font-weight: 700;
     margin: 0;
   }
 }
 
+/* gold gradient text, used for the name in greetings and the TRAT wordmark */
+.gold-text {
+  background: linear-gradient(180deg, var(--gold) 15%, var(--gold-2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* the topographic map canvas (TopoBackground.tsx) */
 .app-bg {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background-size: cover;
-  background-position: center;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  display: block;
   filter: var(--bg-filter);
   opacity: var(--bg-opacity);
 }
-.app-bg::after {
-  content: '';
-  position: absolute;
+.app-shade {
+  position: fixed;
   inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: var(--shade);
 }
 
@@ -246,7 +272,7 @@ select.field option {
 }
 
 :focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -301,7 +327,7 @@ select.field option {
   inset: 0 auto 0 0;
   width: 35%;
   border-radius: 999px;
-  background: var(--fg);
+  background: var(--accent);
   animation: indeterminate-slide 1.4s ease-in-out infinite;
 }
 @keyframes indeterminate-slide {
@@ -314,4 +340,85 @@ select.field option {
     width: 100%;
     opacity: 0.35;
   }
+}
+
+/* Business ticker on the dashboard: two identical halves slide left forever, no pauses.
+   Speed is set in BusinessStrip.tsx (px per second). */
+.marquee {
+  overflow: hidden;
+  padding: 8px 0 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-dur, 60s) linear infinite;
+  will-change: transform;
+}
+.marquee-set {
+  display: flex;
+  gap: 16px;
+  padding-right: 16px;
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; }
+  .marquee-track { animation: none; }
+}
+.biz-card {
+  transition: transform 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.25s;
+}
+.biz-card:hover { transform: translateY(-3px); }
+.biz-card[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow: inset 0 1px 0 var(--tile-hi), 0 0 0 1px var(--gold), 0 0 28px -6px rgba(240, 207, 140, 0.6);
+}
+
+/* The gold $TRAT business card (Finance). Tilts toward the cursor, flips on click. */
+.cc-stage { perspective: 1100px; display: grid; place-items: center; }
+.cc {
+  position: relative;
+  width: min(420px, 100%);
+  aspect-ratio: 1.586;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(.2,.8,.2,1);
+  cursor: pointer;
+}
+.cc.tilting { transition: transform 0.12s ease-out; }
+.cc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  color: #1b1407;
+  background: linear-gradient(135deg, #f8e2ad 0%, #e2b563 36%, #b38337 60%, #f0cf8c 100%);
+  box-shadow: 0 40px 70px -34px rgba(226, 181, 99, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.cc-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 6px, rgba(255, 255, 255, 0.08) 6px 7px);
+  mix-blend-mode: overlay;
+}
+.cc-sheen {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(circle at var(--sx, 30%) var(--sy, 20%), rgba(255, 255, 255, 0.6), transparent 34%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.cc-back { transform: rotateY(180deg); }
+.cc-chip {
+  width: 46px;
+  height: 34px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #7a5c25, #e0bd73 45%, #8d6a2c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }

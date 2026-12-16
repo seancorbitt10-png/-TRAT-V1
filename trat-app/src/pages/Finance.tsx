@@ -3,6 +3,7 @@ import { useApp } from '../lib/store';
 import { PLAN_LABEL, PLAN_ORDER } from '../types';
 import { PLAN_FEE, PRICES_ARE_PLACEHOLDERS, REFUND } from '../lib/pricing';
 import { money } from '../lib/businesses';
+import { GoldCard } from '../components/GoldCard';
 
 export default function Finance() {
   const { state } = useApp();
@@ -12,6 +13,15 @@ export default function Finance() {
         <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">Finance</h1>
         <p className="mt-3 max-w-[66ch] text-muted">Your plan, what it costs and how refunds work. Billing is not connected in this prototype.</p>
       </header>
+
+      <section className="glass grid items-center gap-8 p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div>
+          <h2 className="text-xl">$TRAT business card</h2>
+          <p className="mt-2 max-w-[48ch] text-muted">A planned card for spending across every business you run. Tap the card to flip it.</p>
+          <p className="mt-3 text-sm text-faint">Coming with billing. Nothing here is a real card yet.</p>
+        </div>
+        <GoldCard holder={state.name} plan={PLAN_LABEL[state.plan]} />
+      </section>
 
       <section className="glass p-7">
         <h2 className="flex items-center gap-2 text-xl"><CircleDollarSign size={19} aria-hidden /> Plans</h2>

@@ -48,7 +48,7 @@ export default function Settings() {
         </label>
         <label className="flex max-w-[360px] flex-col gap-1.5">
           <span className="font-semibold">Most you can spend to start: ${state.budget}</span>
-          <input type="range" min={0} max={500} step={10} value={state.budget} onChange={(e) => set({ budget: +e.target.value })} className="accent-[var(--fg)]" />
+          <input type="range" min={0} max={500} step={10} value={state.budget} onChange={(e) => set({ budget: +e.target.value })} className="accent-[var(--accent-solid)]" />
         </label>
         <label className="flex max-w-[360px] flex-col gap-1.5">
           <span className="font-semibold">How hands-on do you want to be?</span>

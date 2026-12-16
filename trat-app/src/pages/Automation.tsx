@@ -43,7 +43,7 @@ export default function Automation() {
       <section className="glass p-7">
         <h2 className="flex items-center gap-2 text-xl"><Wallet size={19} aria-hidden /> Monthly spend cap: ${state.spendCap}</h2>
         <p className="mt-1 max-w-[62ch] text-muted">The most $TRAT may spend for you in a month, on things like ads or tools. At $0 it can never spend. A request above the cap is refused, not queued.</p>
-        <label className="mt-4 block max-w-[360px]"><span className="sr-only">Monthly spend cap</span><input type="range" min={0} max={200} step={5} value={state.spendCap} onChange={(e) => set({ spendCap: +e.target.value })} className="w-full accent-[var(--fg)]" /></label>
+        <label className="mt-4 block max-w-[360px]"><span className="sr-only">Monthly spend cap</span><input type="range" min={0} max={200} step={5} value={state.spendCap} onChange={(e) => set({ spendCap: +e.target.value })} className="w-full accent-[var(--accent-solid)]" /></label>
       </section>
 
       <section className="glass p-7">
