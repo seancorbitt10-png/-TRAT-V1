@@ -73,7 +73,7 @@ export function PerfChart({ points, mode }: { points: Pt[]; mode: ChartMode }) {
 
   return (
     <div ref={wrap} className="relative w-full" style={{ height: H }}>
-      <svg width={w} height={H} role="img" aria-label="Net profit over the selected period">
+      <svg width={w} height={H} role="img" aria-label="Demo data: net over the selected period">
         <defs>
           <clipPath id={`pos${uid}`}><rect x={0} y={0} width={w} height={Math.max(0, y0)} /></clipPath>
           <clipPath id={`neg${uid}`}><rect x={0} y={y0} width={w} height={Math.max(0, H - y0)} /></clipPath>

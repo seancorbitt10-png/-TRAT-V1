@@ -2,6 +2,9 @@ import { Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useApp } from '../lib/store';
 import { PLAN_LABEL, PLAN_ORDER, type Skill } from '../types';
+import { useAuth } from '../lib/authctx';
+import { buildExport, downloadJson } from '../lib/exportData';
+import { LegalLinks } from './Legal';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -23,6 +26,8 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 
 export default function Settings() {
   const { state, set, reset } = useApp();
+  const { session } = useAuth();
+  const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null));
   return (
     <div className="flex flex-col gap-4">
       <header className="glass px-7 py-6 sm:px-9">
@@ -75,6 +80,13 @@ export default function Settings() {
           <div><div className="font-bold">Pause all businesses</div><p className="m-0 max-w-[56ch] text-muted">Stops $TRAT from taking any action in your accounts until you turn it back on. Your accounts and money stay yours.</p></div>
           <Switch on={state.paused} onChange={(v) => set({ paused: v })} label="Pause all businesses" />
         </div>
+      </Section>
+
+      <Section title="Your data" hint="Download a copy of everything $TRAT saves for you. The legal pages are drafts that a lawyer has not reviewed yet.">
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn" onClick={exportData}>Export my data (JSON)</button>
+        </div>
+        <LegalLinks />
       </Section>
 
       <Section title="Prototype tools">

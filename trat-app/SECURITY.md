@@ -7,7 +7,7 @@ Status: prototype. No real accounts, tokens, billing or AI calls exist yet. This
 |---|---|
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `tsc --noEmit` | passes |
-| `npm test` (validate + break-even math) | passes; validator negative-tested (bad link, bad milestone, zero profit all caught) |
+| `npm test` (validate + honesty guard + run/agent/work tests) | passes; validator negative-tested for projection fields and income wording in `scripts/test-honesty.mjs` |
 | Content Security Policy (standalone build): default-src none, no remote script/connect/frame, form-action none, base-uri none | present, zero console errors across 8 routes, light and dark, desktop and mobile |
 | Referrer policy no-referrer | present |
 | External links `target=_blank` have `rel="noreferrer noopener"`; all data links https-only (validator) | pass |
@@ -47,3 +47,10 @@ Not done: server-side anything, rate limits on chat, redaction on the server, au
 - Provider errors are never passed to the browser (they can contain request details). Replies are scrubbed for key-like strings and capped in length. Requests, history and context are size-limited.
 - Per-address and daily request limits are in memory, so they are only a speed bump on serverless. The real cap is the spend limit set on the provider's dashboard.
 - Not built yet: sign-in. Until then, keep the deployment URL private.
+
+## Hardening pass (Dec 16, 2026)
+- **Response headers** (`vercel.json`, every path): `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, and a `Permissions-Policy` that turns off camera, microphone, location, payment, USB and topics. The header CSP holds only `frame-ancestors`, because the full CSP is the `<meta>` tag that `vite.config.ts` builds (it adds the Supabase origin at build time); a second full CSP header would block Supabase. HSTS has no `includeSubDomains` or `preload`, so it cannot affect other subdomains of a custom domain. Check after deploy: `curl -sI https://<your-domain>/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
+- **Secret scan** (`scripts/test-secrets.mjs`, runs in every build): credential shapes (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, Google, MailerLite, private keys, JWTs) across the source tree; server-only variable names must not appear under `src/`; `.env.example` may not hold a value for any `*_KEY`, `*_TOKEN`, secret or password. `node scripts/test-secrets.mjs --history` scans every commit; it was clean on Dec 16, 2026.
+- **Fuzz tests** (`scripts/test-fuzz.mjs`, seeded, runs in every build): 2,500 random and half-valid bodies through `parseAgentBody`, 2,500 random replies through `splitDrafts`, plus worst-case inputs timed for slow regular expressions. It found two real bugs in `splitDrafts` (an empty draft title, and a nested `<<<DRAFT:` marker leaking into a title), both fixed and kept as regression checks.
+- **Prompt injection**: the agent prompt already says the business details are information, not instructions. Wrapping every untrusted field as fenced data, with tests, is part of the agent-endpoint pull request because it changes the endpoint.
+- `npm audit --omit=dev`: 0 vulnerabilities on Dec 16, 2026.

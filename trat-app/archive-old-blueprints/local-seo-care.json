@@ -15,15 +15,11 @@
  },
  "setupHours": 10,
  "skill": "advanced",
- "revenueEstimate": {
-  "low": 0,
-  "high": 1500
- },
  "status": "planned",
  "demandSignal": false,
  "testedIn": [],
  "placeholder": false,
- "whatYouSell": "A monthly service that keeps a business's online listings correct, posts updates to its Google profile and sends a plain report. Priced about $300-600 a month.",
+ "whatYouSell": "A monthly service that keeps a business's online listings correct, posts updates to its Google profile and sends a plain report.",
  "whatCustomerGets": "Correct name, address and phone everywhere, fresh Google posts, and a simple monthly summary.",
  "howItMakesMoney": [
   "A retainer of $300-600 per business.",
@@ -124,27 +120,6 @@
    "doneWhen": "The client receives the report."
   }
  ],
- "unit": {
-  "singular": "client",
-  "plural": "clients",
-  "mode": "recurring",
-  "profitPerUnit": {
-   "min": 150,
-   "max": 400
-  },
-  "basis": "Retainer $300-600 minus about $30-80 of tools per client. Local SEO retainers priced from agency lists."
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 2,
-   "max": 5
-  },
-  "breakEvenMonths": {
-   "min": 3,
-   "max": 9
-  },
-  "basis": "Our estimate. Clients churn if results take longer than 3-4 months to show."
- },
  "ongoing": [
   {
    "task": "Update listings",
@@ -237,15 +212,13 @@
    "label": "First client",
    "hint": "An owner added you.",
    "kind": "traction",
-   "typical": "2-5 months",
    "afterStep": "auth"
   },
   {
    "id": "pay",
    "label": "First payment",
    "hint": "Money in.",
-   "kind": "revenue",
-   "typical": "2-5 months"
+   "kind": "revenue"
   }
  ],
  "slotRule": "One user per trade per town."

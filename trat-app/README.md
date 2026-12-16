@@ -7,7 +7,7 @@ Clickable front end for $TRAT. No AI, no real accounts, no billing. All data is 
 npm install
 npm run dev      # development
 npm run build    # tests + type-check + single-file build in dist/index.html
-npm test         # blueprint validator, break-even math, run engine and chat helper
+npm test         # blueprint validator, honesty guard, run engine, agent and chat helper tests
 ```
 
 ## Add a business
@@ -52,9 +52,9 @@ Free: resume-linkedin-rewrites. Go: gbp-management, social-media-management, vir
 Plus has 2 because no third candidate passed the screening. `scripts/validate.mjs` expects 1/3/2/3 until one is added.
 Batch 1 (in testing): newsletter-management, website-care-plan, klaviyo-shopify, google-ads-management, database-reactivation. Batch 2: the other four.
 The previous ten blueprints are kept in `archive-old-blueprints/` and are not loaded.
-Each business is one JSON file in `src/data/businesses/`. `npm test` validates every file and re-checks the break-even math.
+Each business is one JSON file in `src/data/businesses/`. `npm test` validates every file and rejects income projections.
 Plan fees (proposed, not final): Free $0, Go $19 + 8%, Plus $49 + 5%, Pro $99 + 3%, with the share charged on verified revenue above $200 a month. They live in `src/lib/pricing.ts`. See `SECURITY.md`.
-Each detail page has a "What it takes" section (clients needed for $2,000, $5,000 and $10,000 a month) in place of a revenue estimate. Never add a revenue forecast.
+Blueprints describe costs, steps and what the work takes. They never forecast income: price-per-client, timeline and break-even fields were removed, and `scripts/validate.mjs` plus `scripts/test-honesty.mjs` fail the build if they come back.
 
 ## One business at a time (Dec 7)
 Only `src/data/businesses/newsletter-management.json` is live. The other eight are complete and still checked by `npm test`, but parked in `parked-blueprints/` (outside `src`, so the app never loads them). To bring one back, move its JSON into `src/data/businesses/` and add handoff gates, `why` lines, directions and FAQs. New users now start with demo data off.
