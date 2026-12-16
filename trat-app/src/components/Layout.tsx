@@ -8,6 +8,7 @@ import { PLAN_LABEL } from '../types';
 import { useAuth } from '../lib/authctx';
 import { InboxBell } from './Inbox';
 import { BottomChat } from './BottomChat';
+import { useOnline } from '../lib/online';
 
 const NAV = [
   { to: '/', label: 'Dashboard', Icon: House, end: true },
@@ -69,7 +70,14 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const { state } = useApp();
+  const online = useOnline();
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   return (
     <div className="flex h-full gap-4 p-4 lg:gap-5 lg:p-6">
@@ -77,7 +85,7 @@ export default function Layout() {
       <div className="hidden lg:block"><Sidebar /></div>
 
       {open && (
-        <div className="fixed inset-0 z-40 flex bg-black/50 p-4 lg:hidden" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-40 flex bg-black/50 p-4 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="h-full"><Sidebar onNavigate={() => setOpen(false)} /></div>
         </div>
       )}
@@ -90,7 +98,12 @@ export default function Layout() {
         </div>
         {state.paused && (
           <div role="status" className="glass !rounded-2xl px-5 py-3 font-semibold" style={{ borderColor: 'var(--plan-pro)' }}>
-            All businesses are paused. Resume them in Settings.
+            Everything is paused, so the AI is off and nothing runs. Resume in Settings.
+          </div>
+        )}
+        {!online && (
+          <div role="status" className="glass !rounded-2xl px-5 py-3 font-semibold">
+            You're offline. Your work is saved on this device, and the agent will be back when your connection is.
           </div>
         )}
         <main className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">

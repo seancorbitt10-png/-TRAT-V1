@@ -6,6 +6,7 @@ import { pickInstance } from '../lib/instances';
 import { useBusy } from '../lib/busy';
 import { useAgent } from '../lib/useAgent';
 import { emptyWork } from '../lib/work';
+import { useOnline } from '../lib/online';
 
 /** The agent chat bar. Always on screen. It talks to the running copy you are looking at, or else the one you started most recently. */
 export function BottomChat() {
@@ -18,11 +19,13 @@ export function BottomChat() {
   const bizId = useMemo(() => pickInstance(state.started, matchPath('/run/:id', pathname)?.params.id), [pathname, state.started]);
   const b = bizId ? state.started[bizId] : undefined;
   const busy = useBusy(bizId);
+  const online = useOnline();
+  const off = state.paused || !online;
   const recent = bizId ? (state.work[bizId] ?? emptyWork()).thread.slice(-4) : [];
 
   const submit = () => {
     const v = text.trim();
-    if (!v || !bizId || busy) return;
+    if (!v || !bizId || busy || off) return;
     setText('');
     setOpen(true);
     void send(bizId, v);
@@ -51,13 +54,13 @@ export function BottomChat() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={1000}
-          disabled={!bizId}
-          placeholder={b ? `Message your agent about ${b.name}...` : 'Start a business and your agent will work on it with you'}
+          disabled={!bizId || off}
+          placeholder={state.paused ? 'Everything is paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : b ? `Message your agent about ${b.name}...` : 'Start a business and your agent will work on it with you'}
           aria-label="Message your agent"
           autoComplete="off"
           className="h-12 min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-faint disabled:cursor-not-allowed"
         />
-        <button type="submit" className="btn btn-primary !size-10 !px-0" aria-label="Send message" disabled={!bizId || busy}><SendHorizontal size={18} /></button>
+        <button type="submit" className="btn btn-primary !size-10 !px-0" aria-label="Send message" disabled={!bizId || busy || off}><SendHorizontal size={18} /></button>
       </div>
     </form>
   );

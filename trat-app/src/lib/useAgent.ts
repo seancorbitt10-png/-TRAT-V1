@@ -8,6 +8,7 @@ import { AgentError, askAgent, plainAgentError } from './agent';
 import { looksLikeSecret, SECRET_REPLY } from './secrets';
 import { setBusy } from './busy';
 import type { Instance } from './instances';
+import { isOnline } from './online';
 
 const KICKOFF =
   'The person just started this business. Introduce yourself in one sentence. Then do the first piece of real work from the plan yourself, now, and save it as a draft. Then tell them the one thing you need from them next, if anything.';
@@ -29,6 +30,8 @@ export function useAgent() {
       // A pasted secret is never saved to the chat, the device or the database. Only the warning is.
       if (!o.hidden && looksLikeSecret(message)) return say(SECRET_REPLY);
       if (state.paused) return say('Everything is paused by your kill switch. Turn it off in Settings to continue.');
+      // Offline: say so instead of sending. The message is not lost; the person can send it again.
+      if (!isOnline()) return say("You're offline, so I couldn't send that. Your work is saved on this device. Send it again once you're back online.");
       const w = state.work[instanceId] ?? emptyWork();
       if (!o.hidden) patchWork(instanceId, (x) => addMsg(x, { role: 'user', text: message }, now()));
       setBusy(instanceId, true);
