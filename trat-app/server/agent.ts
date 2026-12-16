@@ -1,6 +1,6 @@
 // The agent endpoint. Takes a business, the task the person is on, and an instruction; returns the AI's draft or guidance.
 // It cannot send, publish, pay or change anything. It only returns text. Erasable TypeScript only.
-import { callProvider, type Env, type Fetch, type Result } from './provider.ts';
+import { callProvider, ProviderError, type Attempt, type Env, type Fetch, type Result } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
 import { looksLikeSecret, SECRET_REPLY } from '../src/lib/secrets.ts';
 
@@ -17,7 +17,7 @@ export interface AgentBody {
   saved: string[];
 }
 
-export const AL = { message: 1500, instruction: 1200, history: 10, historyText: 1500, field: 600, lines: 12, line: 240, answers: 8, answerText: 300, plan: 12, planLine: 300, saved: 20, savedLine: 80, reply: 7000, perIp: 30, perIpWindowMs: 10 * 60 * 1000 };
+export const AL = { message: 1500, instruction: 1200, history: 6, historyText: 1500, field: 600, lines: 12, line: 240, answers: 8, answerText: 300, plan: 12, planLine: 300, saved: 20, savedLine: 80, reply: 7000, perIp: 30, perIpWindowMs: 10 * 60 * 1000 };
 
 export const AGENT_PROMPT = [
   'You are the agent inside Strat. You do the work of running a small online business for the person, so they do not have to figure it out alone.',
@@ -88,7 +88,59 @@ export function resetAgentLimits() {
   userDay.clear();
 }
 
-export async function handleAgent(req: { method: string; ip: string; token?: string; body: unknown; now?: number }, env: AgentEnv, doFetch: Fetch): Promise<Result> {
+/** HTTP status for each error code the endpoint returns. Codes are safe to show; provider text never is. */
+export const ERROR_STATUS: Record<string, number> = { not_configured: 503, upstream_refused: 502, upstream_busy: 503, timeout: 504, empty_reply: 502, upstream_error: 502 };
+
+/** One log line per AI call, for measuring cost in the Vercel logs. Never contains message text, drafts or keys. */
+export interface UsageLog {
+  evt: 'agent_call';
+  ok: boolean;
+  code?: string;
+  provider: string;
+  model: string;
+  attempts: number;
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cachedTokens: number;
+  finishReason: string;
+  latencyMs: number;
+  /** First 16 hex characters of SHA-256 of the user id, only when signed in. */
+  user?: string;
+}
+export interface AgentDeps {
+  log?: (line: UsageLog) => void;
+  now?: () => number;
+}
+const defaultLog = (line: UsageLog) => console.log(JSON.stringify(line));
+
+export async function hashUser(id: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('trat-user:' + id));
+  return Array.from(new Uint8Array(d).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function usageLine(env: Env, attempts: Attempt[], ok: boolean, code: string | undefined, ms: number, user?: string): UsageLog {
+  const sum = (k: 'inputTokens' | 'outputTokens' | 'reasoningTokens' | 'cachedTokens') => attempts.reduce((n, a) => n + a[k], 0);
+  const last = attempts.at(-1);
+  const provider = (env.AI_PROVIDER || 'openai').toLowerCase();
+  return {
+    evt: 'agent_call',
+    ok,
+    ...(code ? { code } : {}),
+    provider,
+    model: last?.model || (provider === 'anthropic' ? env.ANTHROPIC_MODEL : env.OPENAI_MODEL) || '',
+    attempts: attempts.length,
+    inputTokens: sum('inputTokens'),
+    outputTokens: sum('outputTokens'),
+    reasoningTokens: sum('reasoningTokens'),
+    cachedTokens: sum('cachedTokens'),
+    finishReason: last?.finishReason ?? '',
+    latencyMs: ms,
+    ...(user ? { user } : {}),
+  };
+}
+
+export async function handleAgent(req: { method: string; ip: string; token?: string; body: unknown; now?: number }, env: AgentEnv, doFetch: Fetch, deps: AgentDeps = {}): Promise<Result> {
   if (req.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } };
   // Global kill switch: set AGENT_PAUSED=1 in Vercel to stop every AI call at once.
   if (env.AGENT_PAUSED === '1') return { status: 503, body: { error: 'paused' } };
@@ -117,6 +169,7 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
     userDay.set(userId, rec);
   }
 
+  // Static rules first, then this business's details, so the unchanging prefix can be cached by the provider.
   const system = AGENT_PROMPT + '\n\n--- Business details ---\n' + agentContext(parsed);
   const turns = [
     ...parsed.history.map((h) => ({ role: h.role === 'user' ? ('user' as const) : ('assistant' as const), content: h.text })),
@@ -124,13 +177,32 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
   ];
   // Some providers require the first turn to be from the person. The agent's own opening message can come first, so drop it from the replayed history.
   while (turns.length > 1 && turns[0].role === 'assistant') turns.shift();
-  const maxOut = Math.min(Math.max(parseInt(env.AGENT_MAX_OUTPUT_TOKENS || '1500', 10) || 1500, 200), 3000);
+  const maxOut = Math.min(Math.max(parseInt(env.AGENT_MAX_OUTPUT_TOKENS || '1000', 10) || 1000, 200), 3000);
+  const log = deps.log ?? defaultLog;
+  const clock = deps.now ?? Date.now;
+  const t0 = clock();
+  const attempts: Attempt[] = [];
+  const user = userId ? await hashUser(userId) : undefined;
+  let code: string | undefined;
   try {
-    const out = await callProvider(env, system, turns, doFetch, maxOut);
-    if (out === null) return { status: 503, body: { error: 'not_configured' } };
-    const reply = scrubAgent(out).trim();
-    return reply ? { status: 200, body: { reply } } : { status: 502, body: { error: 'empty_reply' } };
+    const out = await callProvider(env, system, turns, doFetch, maxOut, { onAttempt: (a) => attempts.push(a), now: clock });
+    const reply = scrubAgent(out.text).trim();
+    if (!reply) code = 'empty_reply';
+    else {
+      safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
+      return { status: 200, body: { reply } };
+    }
+  } catch (e) {
+    code = e instanceof ProviderError ? e.code : 'upstream_error';
+  }
+  if (code !== 'not_configured') safeLog(log, usageLine(env, attempts, false, code, clock() - t0, user));
+  return { status: ERROR_STATUS[code] ?? 502, body: { error: code } };
+}
+
+function safeLog(log: (l: UsageLog) => void, line: UsageLog) {
+  try {
+    log(line);
   } catch {
-    return { status: 502, body: { error: 'upstream_error' } };
+    /* logging must never break a reply */
   }
 }

@@ -12,13 +12,14 @@ const fake = (reply = 'Here is the draft.', status = 200, userOk = true) => asyn
 };
 const open = { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-test-12345678', OPENAI_MODEL: 'm1' };
 const authed = { ...open, SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon' };
-const run = (o, env = open, f = fake()) => handleAgent({ method: 'POST', ip: '1.1.1.1', body: body(), ...o }, env, f);
+const logs = [];
+const run = (o, env = open, f = fake()) => handleAgent({ method: 'POST', ip: '1.1.1.1', body: body(), ...o }, env, f, { log: (l) => logs.push(l) });
 
 let r = await run({ method: 'GET' }); ok(r.status === 405, 'GET refused');
 r = await run({}); ok(r.status === 200 && r.body.reply === 'Here is the draft.', 'happy path');
 const c = calls.find((x) => x.url.includes('openai.com'));
 const sent = JSON.parse(c.init.body);
-ok(sent.max_completion_tokens === 1500, 'agent token budget');
+ok(sent.max_completion_tokens === 1000, 'agent token budget (default 1,000)');
 ok(sent.messages[0].role === 'system' && sent.messages[0].content.includes('Newsletter management') && sent.messages[0].content.includes('yoga studios') && sent.messages[0].content.includes('Do this now: Write the offer.'), 'context in system prompt');
 ok(sent.messages[0].content.includes('1. Set up: do x') && sent.messages[0].content.includes('Drafts already saved: My offer'), 'plan and saved drafts in context');
 ok(sent.messages[0].content.includes('<<<DRAFT: Short title>>>') && sent.messages[0].content.includes('You lead.'), 'agent leads and uses draft blocks');
@@ -77,7 +78,7 @@ const anth = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-test-12345678', 
 const af = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'From Claude.' }] }) }; };
 r = await run({}, anth, af); ok(r.status === 200 && r.body.reply === 'From Claude.', 'anthropic path');
 const ac = calls.filter((x) => x.url.includes('anthropic.com')).at(-1);
-ok(ac.init.headers['x-api-key'] === 'ak-test-12345678' && JSON.parse(ac.init.body).max_tokens === 1500, 'anthropic key and budget');
+ok(ac.init.headers['x-api-key'] === 'ak-test-12345678' && JSON.parse(ac.init.body).max_tokens === 1000, 'anthropic key and budget');
 resetAgentLimits();
 r = await run({}, { ...open, AI_PROVIDER: 'other' }); ok(r.status === 503, 'unknown provider is not configured');
 resetAgentLimits();

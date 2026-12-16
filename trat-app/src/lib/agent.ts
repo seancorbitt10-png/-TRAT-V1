@@ -2,10 +2,15 @@ import type { Business } from '../types';
 import type { PlayTask } from './playbook';
 import type { Msg } from './work';
 
+/** How many recent chat turns go with each message. The server keeps the same number (AL.history). */
+export const HISTORY_TURNS = 6;
+
 /** Server answers the UI knows how to explain. */
 export class AgentError extends Error {
-  constructor(public code: string) {
+  code: string;
+  constructor(code: string) {
     super(code);
+    this.code = code;
   }
 }
 
@@ -20,8 +25,20 @@ export function plainAgentError(code: string): string {
       return 'The agent is paused right now. Nothing was changed.';
     case 'not_configured':
       return "The AI isn't connected yet, so I can't write this right now. The owner needs to finish setup.";
+    case 'upstream_refused':
+      return 'The AI service turned this request down because of a setup problem on our side. Nothing was changed. Try again later.';
+    case 'upstream_busy':
+      return 'The AI service is busy right now. Wait a minute and send your message again.';
+    case 'timeout':
+      return 'The AI took too long to answer, so I stopped waiting. Send your message again, or ask for something shorter.';
+    case 'empty_reply':
+      return 'The AI came back with an empty answer. Send your message again; if it keeps happening, ask for something shorter.';
+    case 'network':
+      return "I couldn't reach the server. Check your internet connection and try again.";
     case 'too_long':
       return 'That message is too long. Shorten it and try again.';
+    case 'upstream_error':
+      return 'The AI service had a problem and sent no answer. Nothing was changed. Try again in a moment.';
     default:
       return 'Something went wrong on my side. Try again in a moment.';
   }
@@ -48,7 +65,7 @@ export async function askAgent(
     body: JSON.stringify({
       message: p.message,
       instruction: p.instruction,
-      history: p.history.slice(-10).map((m) => ({ role: m.role, text: m.text })),
+      history: p.history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, text: m.text })),
       business: { name: p.b.name, sells: p.b.whatYouSell, how: p.b.howItMakesMoney },
       task: p.task ? { title: p.task.title, focus: p.task.focus, directions: taskDirections(p.b, p.task) } : undefined,
       answers: p.answers,
