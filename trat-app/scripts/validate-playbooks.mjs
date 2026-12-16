@@ -7,14 +7,19 @@ const err = (id, m) => errs.push(`${id}: ${m}`);
 const urlOK = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 
 // Playbooks: every live business needs one, and every reference in it must resolve.
+// Parked businesses may have draft playbooks in parked-blueprints/playbooks/; they get the same checks but are never loaded by the app.
+const parkedDir = new URL('../parked-blueprints/', import.meta.url);
+const parkedPbDir = new URL('../parked-blueprints/playbooks/', import.meta.url);
+const parkedPb = readdirSync(parkedPbDir).filter((f) => f.endsWith('.json'));
+for (const f of parkedPb) files.push({ dir: parkedDir, f, live: false, pbDir: parkedPbDir });
 {
   const pbDir = new URL('../src/data/playbooks/', import.meta.url);
   const pbFiles = new Set(readdirSync(pbDir).filter((f) => f.endsWith('.json')));
-for (const { dir, f, live } of files) {
-    if (!live) continue;
+for (const { dir, f, live, pbDir: draftDir } of files) {
+    if (!live && !draftDir) continue;
     const biz = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
-    if (!pbFiles.has(f)) { err(biz.id ?? f, 'live business has no playbook in src/data/playbooks'); continue; }
-    const pb = JSON.parse(readFileSync(new URL(f, pbDir), 'utf8'));
+    if (live && !pbFiles.has(f)) { err(biz.id ?? f, 'live business has no playbook in src/data/playbooks'); continue; }
+    const pb = JSON.parse(readFileSync(new URL(f, draftDir ?? pbDir), 'utf8'));
     const stepIds = new Set((biz.steps ?? []).map((s) => s.id));
     const tids = new Set();
     if (!pb.intro || !Array.isArray(pb.tasks) || pb.tasks.length < 3) err(biz.id, 'playbook needs an intro and at least 3 tasks');
@@ -44,4 +49,4 @@ for (const { dir, f, live } of files) {
 }
 
 if (errs.length) { console.error('PLAYBOOK PROBLEMS:\n' + errs.map((e) => ' - ' + e).join('\n')); process.exit(1); }
-console.log(`playbooks ok: ${files.length} checked`);
+console.log(`playbooks ok: ${files.filter((x) => x.live).length} live, ${parkedPb.length} parked drafts checked (drafts are not loaded by the app)`);

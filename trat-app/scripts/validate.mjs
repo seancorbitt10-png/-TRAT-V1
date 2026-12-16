@@ -1,8 +1,11 @@
 // Checks every blueprint before build: required fields, plan counts, step integrity, https-only links, honest wording.
 import { readdirSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 // Live blueprints are what the app loads. Parked ones are kept complete and valid so bringing one back is safe.
-const liveDir = new URL('../src/data/businesses/', import.meta.url);
-const parkedDir = new URL('../parked-blueprints/', import.meta.url);
+// TRAT_LIVE_DIR / TRAT_PARKED_DIR point the validator at copies, so tests can prove it rejects bad blueprints.
+const dirUrl = (env, rel) => (process.env[env] ? pathToFileURL(process.env[env].replace(/\/?$/, '/')) : new URL(rel, import.meta.url));
+const liveDir = dirUrl('TRAT_LIVE_DIR', '../src/data/businesses/');
+const parkedDir = dirUrl('TRAT_PARKED_DIR', '../parked-blueprints/');
 const jsons = (d) => readdirSync(d).filter((f) => f.endsWith('.json'));
 const entries = [...jsons(liveDir).map((f) => ({ dir: liveDir, f, live: true })), ...jsons(parkedDir).map((f) => ({ dir: parkedDir, f, live: false }))];
 const files = entries;
@@ -19,6 +22,13 @@ const BANNED = [/guarantee[sd]?\b(?! of)/i, /passive income/i, /get rich/i, /ris
 const ALLOWED_NEG = /(no guarantee|not guarantee|never promise|do not promise|doesn't guarantee|cannot guarantee|not a guarantee|guaranteed (jobs|rankings)|guarantees more jobs|promise rankings|promise recovered|promise more booked|promise more)/i;
 const urlOK = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 const textOf = (o) => JSON.stringify(o);
+// Fields that only exist to project income or timing. Kept out of every blueprint, live or parked.
+const FORBIDDEN_KEYS = ['unit', 'timeline', 'firstRevenueMonths', 'breakEvenMonths', 'profitPerUnit', 'pricePerUnit', 'clientsInCase', 'hoursPerWeekInCase', 'revenueEstimate', 'incomeEstimate', 'earnings'];
+const hasKey = (o, k) => o && typeof o === 'object' && (Object.hasOwn(o, k) || Object.values(o).some((v) => hasKey(v, k)));
+const strings = (o, p = '') => typeof o === 'string' ? [[p, o]] : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => strings(v, p ? `${p}.${k}` : k)) : [];
+// Any sentence that names what the user gets paid. Money figures are allowed only when they are a cost, fee or fine the user pays.
+const INCOME = /\bpriced (about|at)\b|\bretainer of\b|\$\s?[\d,]+(\s?-\s?\$?[\d,]+)?\s*(a|per|\/)\s*(client|business|store|listing|job|customer)\b|\b(you('ll| will| could| can) (earn|make))\b|\b(income|profit|earnings) (of|per|from)\b|\bbreak[- ]even\b|\bpassive income\b|\bfirst revenue\b/i;
+const COST_OK = /\b(costs?|fees? (to|for)|fines?|penalt|registration|vetting|plan starts|starts at|ad spend)\b/i;
 
 for (const { dir, f, live } of files) {
   if (live) liveCount++;
@@ -27,11 +37,12 @@ for (const { dir, f, live } of files) {
   if (id + '.json' !== f) err(id, 'id must match file name');
   if (ids.has(id)) err(id, 'duplicate id'); ids.add(id);
   if (!PLANS.includes(b.plan)) err(id, 'bad plan'); else count[b.plan]++;
-  for (const k of ['name','tagline','icon','category','whatYouSell','whatCustomerGets','howItMakesMoney','risks','steps','unit','timeline','ongoing','selling','apis','approvals','compliance','evidence','evidenceStrength','milestones','slotRule','userHoursPerWeek','setupCost','monthlyRunCost','whatItTakes'])
+  for (const k of ['name','tagline','icon','category','whatYouSell','whatCustomerGets','howItMakesMoney','risks','steps','ongoing','selling','apis','approvals','compliance','evidence','evidenceStrength','milestones','slotRule','userHoursPerWeek','setupCost','monthlyRunCost','whatItTakes'])
     if (b[k] === undefined || b[k] === null) err(id, `missing ${k}`);
   if (b.placeholder) err(id, 'placeholder blueprints are not allowed in the catalog');
   if (b.risks?.length < 3) err(id, 'needs at least 3 honest risks');
-  if (!b.evidence?.length) err(id, 'needs evidence');
+  // Live blueprints need sourced evidence. Parked ones lost their price-only evidence in the honesty pass and get new research before they come back.
+  if (live && !b.evidence?.length) err(id, 'needs evidence');
   for (const e of b.evidence ?? []) if (!urlOK(e.url)) err(id, `evidence link not https: ${e.url}`);
   const sids = new Set();
   for (const s of b.steps ?? []) {
@@ -70,11 +81,12 @@ for (const { dir, f, live } of files) {
   // numbers
   const r = (x, n) => { if (!x || x.min > x.max || x.min < 0) err(id, `bad range ${n}`); };
   r(b.setupCost, 'setupCost'); r(b.monthlyRunCost, 'monthlyRunCost'); r(b.userHoursPerWeek, 'userHoursPerWeek');
-  if (b.timeline) { r(b.timeline.firstRevenueMonths, 'firstRevenueMonths'); r(b.timeline.breakEvenMonths, 'breakEvenMonths'); }
-  if (b.unit) { r(b.unit.profitPerUnit, 'profitPerUnit'); if (b.unit.profitPerUnit.min <= 0) err(id, 'profitPerUnit.min must be above 0'); }
-  if (b.unit) { r(b.unit.pricePerUnit, 'pricePerUnit'); if (b.unit.profitPerUnit.max > b.unit.pricePerUnit.max || b.unit.profitPerUnit.min > b.unit.pricePerUnit.min) err(id, 'profit per unit cannot exceed price per unit'); }
-  if (b.revenueEstimate) err(id, 'revenueEstimate was removed; use whatItTakes');
-  if (!b.whatItTakes?.needs?.length || !b.whatItTakes?.hoursPerWeekInCase || !b.whatItTakes?.clientsInCase) err(id, 'whatItTakes needs clientsInCase, hoursPerWeekInCase and needs');
+  if (b.revenueEstimate) err(id, 'revenueEstimate was removed; use whatItTakes.needs');
+  if (!b.whatItTakes?.needs?.length) err(id, 'whatItTakes needs a "needs" list');
+  // Projections cannot come back: no income, price-per-client, timeline or break-even fields anywhere in a blueprint.
+  for (const k of FORBIDDEN_KEYS) if (hasKey(b, k)) err(id, `has forbidden projection field "${k}"`);
+  for (const m of b.milestones ?? []) if ((m.kind === 'traction' || m.kind === 'revenue') && m.typical) err(id, `milestone ${m.id} predicts timing ("${m.typical}"); traction and revenue have no typical time`);
+  for (const [path, v] of strings(b)) if (INCOME.test(v) && !COST_OK.test(v)) err(id, `${path} reads as an income or price claim: "${v.slice(0, 70)}"`);
   const stepMin = (b.steps ?? []).reduce((n, s) => n + s.minutes, 0);
   if (b.setupHours && Math.abs(stepMin / 60 - b.setupHours) > b.setupHours * 0.8 + 2) err(id, `setupHours ${b.setupHours} far from step total ${(stepMin / 60).toFixed(1)}h`);
   if (b.evidenceStrength === 'data' && !(b.evidence ?? []).some((e) => e.kind === 'data')) err(id, 'evidenceStrength=data needs data evidence');

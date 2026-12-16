@@ -15,10 +15,6 @@
  },
  "setupHours": 10,
  "skill": "advanced",
- "revenueEstimate": {
-  "low": 0,
-  "high": 1500
- },
  "status": "planned",
  "demandSignal": false,
  "testedIn": [],
@@ -28,7 +24,7 @@
   "missed-call-textback",
   "payment-reminder-service"
  ],
- "whatYouSell": "One package for a local business: review replies, missed-call texting and invoice reminders. Priced about $249-449 a month.",
+ "whatYouSell": "One package for a local business: review replies, missed-call texting and invoice reminders.",
  "whatCustomerGets": "Three problems handled by one person, with one monthly report.",
  "howItMakesMoney": [
   "One bundle at $349 with $30 of tools earns about $320 and clears the Pro fee of $149.",
@@ -109,27 +105,6 @@
    "doneWhen": "The client receives it."
   }
  ],
- "unit": {
-  "singular": "client",
-  "plural": "clients",
-  "mode": "recurring",
-  "profitPerUnit": {
-   "min": 200,
-   "max": 400
-  },
-  "basis": "Package $249-449 minus about $30-50 of tools."
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 3,
-   "max": 6
-  },
-  "breakEvenMonths": {
-   "min": 4,
-   "max": 8
-  },
-  "basis": "Our estimate. Cannot start until the three pieces work for a real client."
- },
  "ongoing": [
   {
    "task": "Run the three pieces",
@@ -224,15 +199,13 @@
    "label": "First bundle client",
    "hint": "An upsell.",
    "kind": "traction",
-   "typical": "3-6 months",
    "afterStep": "pitch"
   },
   {
    "id": "pay",
    "label": "First payment",
    "hint": "Money in.",
-   "kind": "revenue",
-   "typical": "3-6 months"
+   "kind": "revenue"
   }
  ],
  "slotRule": "One user per trade per town."

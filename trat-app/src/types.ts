@@ -45,37 +45,13 @@ export interface NicheOption {
 
 export interface Range { min: number; max: number }
 
-/** What one paying unit (a client, a sale, a referral) is worth. Used to work out how many it takes to cover the plan fee. */
-export interface Unit {
-  singular: string;
-  plural: string;
-  /** What the client pays per unit. Conservative end first. Used for the "what it takes" table. */
-  pricePerUnit: Range;
-  /** Profit per unit after that unit's own costs. Conservative end first. */
-  profitPerUnit: Range;
-  /** recurring = units pay every month and you need that many at the same time. perSale = you need that many sales each month. */
-  mode: 'recurring' | 'perSale';
-  /** Optional one-off fee on top, e.g. a setup fee per client. Not counted in break-even. */
-  oneOffPerUnit?: Range;
-  /** Where the numbers come from, and the assumption behind the conservative end. */
-  basis: string;
-}
-
-/** What a strong month takes, in clients and hours. Never a forecast or a promise. */
+/**
+ * What running the business takes: plain-language demands like selling, access and approvals.
+ * Never a forecast. Income, price-per-client, timeline and break-even fields were removed on purpose
+ * and scripts/validate.mjs rejects them if they come back.
+ */
 export interface WhatItTakes {
-  /** Client count the business is sized around, used for the hours figure. */
-  clientsInCase: number;
-  /** Your hours per week at that many clients. */
-  hoursPerWeekInCase: number;
-  /** Plain-language demands: selling, access, approvals, anything slow. */
   needs: string[];
-}
-
-export interface Timeline {
-  firstRevenueMonths: Range;
-  /** Months until monthly profit covers the plan fee plus running costs. Our estimate, not a measurement. */
-  breakEvenMonths: Range;
-  basis: string;
 }
 
 export interface OngoingTask {
@@ -117,8 +93,8 @@ export interface Milestone {
   kind: 'setup' | 'launch' | 'traction' | 'revenue';
   /** Completes by itself when this setup step is checked off. */
   afterStep?: string;
-  /** Typical timing, for expectation setting only. */
-  typical: string;
+  /** Setup timing only, like "Day 1". Traction and revenue milestones have none, because nobody can predict them. */
+  typical?: string;
 }
 
 export interface Business {
@@ -148,10 +124,8 @@ export interface Business {
   risks: string[];
   steps: Step[];
   niches?: NicheOption[];
-  unit?: Unit;
-  /** Plain description of the work behind a big month. Replaces any revenue forecast. */
+  /** Plain description of what the work takes. Never a forecast. */
   whatItTakes: WhatItTakes;
-  timeline: Timeline;
   /** Work that continues after setup. */
   ongoing: OngoingTask[];
   /** Your time per week once set up. */

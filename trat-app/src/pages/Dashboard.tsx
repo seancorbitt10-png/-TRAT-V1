@@ -21,7 +21,7 @@ function SetupPhase() {
       <section className="glass p-8 text-center">
         <h2 className="text-3xl">Start your first business</h2>
         <p className="mx-auto mt-3 max-w-[52ch] text-muted">
-          Nothing is running yet. Pick a business and your agent works through setup with you. Your numbers will appear here once it's live.
+          Nothing is running yet. Pick a business and your agent works through setup with you. No results yet: connected platforms will show real numbers here.
         </p>
         <Link to="/businesses" className="btn btn-primary mt-6">Browse businesses</Link>
       </section>
@@ -30,7 +30,7 @@ function SetupPhase() {
   return (
     <section className="glass p-6 sm:p-8">
       <h2 className="text-3xl">Setup in progress</h2>
-      <p className="mt-2 max-w-[60ch] text-muted">Performance charts appear after a business goes live. Until then, keep working through your plan.</p>
+      <p className="mt-2 max-w-[60ch] text-muted">No results yet. Connected platforms will show real numbers here once a business is live. Until then, keep working through your plan.</p>
       <ul className="mt-6 flex list-none flex-col gap-3 p-0">
         {ids.map((id) => {
           const b = getBusiness(id);

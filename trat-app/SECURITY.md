@@ -1,13 +1,28 @@
-# $TRAT security and threat model (draft, Nov 29 2026)
+# $TRAT security and threat model
 
-Status: prototype. No real accounts, tokens, billing or AI calls exist yet. This file is the plan the real build must meet, plus what was checked tonight.
+First written Nov 29, 2026. Status updated Dec 16, 2026. Older sections below are kept as a record; where they say something does not exist yet, this section is current.
 
-## Checked tonight
+## Where things stand (Dec 16, 2026)
+**Live on main (hellostrat.com):**
+- Real AI calls exist: `POST /api/agent` calls the provider from the server. Keys are server environment variables only. `GET /api/agent` returns 405; the old open `/api/chat` returns 410.
+- Before the provider is called the server checks the method, the global kill switch (`AGENT_PAUSED`), sign-in (when Supabase is configured), body shape and size, and text that looks like a secret (refused, never saved). Provider errors never reach the browser; replies are scrubbed for key-like strings.
+- Sign-in exists in the code (Supabase REST, token checked on the server) but is **off on the live site** because the Supabase variables are not set in Vercel. Until they are, anonymous AI calls are allowed.
+- Per-IP (30 per 10 minutes) and per-user daily (`AGENT_USER_DAILY_CAP`, default 60) limits are **in memory**, so on serverless they are a speed bump, not a cap. The real cap today is the spend limit on the provider's dashboard.
+- The per-user "Pause all businesses" switch in Settings is checked in the browser only.
+- Security headers, secret scan, fuzz tests: see "Hardening pass" below.
+
+**Built and tested in open pull requests (not live):**
+- PR #1: a hard daily allowance per user in Supabase (`usage_daily` table, `increment_usage` function, row-level security that hides it from users), checked before the provider call and fail-closed if the check errors. The plan comes from a server-side `profiles` row, never from the browser. Usage log lines carry token counts and a one-way user hash, never message text.
+- PR #2: untrusted text (business details, answers, saved drafts, prospect data) is wrapped as data in a fenced block and the prompt says it is never instructions; the model can only **propose** actions in a strict, allow-listed format; every customer-facing action needs a click on an approval card every time; the server re-validates, checks the kill switch and the connection, then executes and writes an append-only audit row. Connection keys are encrypted with AES-256-GCM (`CONNECTIONS_KEY`, random IV per record), are never returned to the browser, and Disconnect deletes them. Pausing is stored on the server and cancels pending actions. Account deletion uses the service-role key on the server, needs a typed confirmation, and every user table cascades on delete. Tests scan responses and logs for the test keys.
+
+**Not done:** a real penetration test, a screen-reader pass, end-to-end tests in a real browser (specs exist in PR #2, not yet run), checking the SQL triggers and cascades in a live Supabase database, and a lawyer's review. The repository is public: no secrets are in it (history scanned clean on Dec 16, 2026), but the source and the agent prompt can be read by anyone.
+
+## Checked on Nov 29 (prototype)
 | Check | Result |
 |---|---|
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `tsc --noEmit` | passes |
-| `npm test` (validate + break-even math) | passes; validator negative-tested (bad link, bad milestone, zero profit all caught) |
+| `npm test` (validate + honesty guard + run/agent/work tests) | passes; validator negative-tested for projection fields and income wording in `scripts/test-honesty.mjs` |
 | Content Security Policy (standalone build): default-src none, no remote script/connect/frame, form-action none, base-uri none | present, zero console errors across 8 routes, light and dark, desktop and mobile |
 | Referrer policy no-referrer | present |
 | External links `target=_blank` have `rel="noreferrer noopener"`; all data links https-only (validator) | pass |
@@ -47,3 +62,10 @@ Not done: server-side anything, rate limits on chat, redaction on the server, au
 - Provider errors are never passed to the browser (they can contain request details). Replies are scrubbed for key-like strings and capped in length. Requests, history and context are size-limited.
 - Per-address and daily request limits are in memory, so they are only a speed bump on serverless. The real cap is the spend limit set on the provider's dashboard.
 - Not built yet: sign-in. Until then, keep the deployment URL private.
+
+## Hardening pass (Dec 16, 2026)
+- **Response headers** (`vercel.json`, every path): `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, and a `Permissions-Policy` that turns off camera, microphone, location, payment, USB and topics. The header CSP holds only `frame-ancestors`, because the full CSP is the `<meta>` tag that `vite.config.ts` builds (it adds the Supabase origin at build time); a second full CSP header would block Supabase. HSTS has no `includeSubDomains` or `preload`, so it cannot affect other subdomains of a custom domain. Check after deploy: `curl -sI https://<your-domain>/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
+- **Secret scan** (`scripts/test-secrets.mjs`, runs in every build): credential shapes (OpenAI, Anthropic, Stripe, AWS, GitHub, Slack, Google, MailerLite, private keys, JWTs) across the source tree; server-only variable names must not appear under `src/`; `.env.example` may not hold a value for any `*_KEY`, `*_TOKEN`, secret or password. `node scripts/test-secrets.mjs --history` scans every commit; it was clean on Dec 16, 2026.
+- **Fuzz tests** (`scripts/test-fuzz.mjs`, seeded, runs in every build): 2,500 random and half-valid bodies through `parseAgentBody`, 2,500 random replies through `splitDrafts`, plus worst-case inputs timed for slow regular expressions. It found two real bugs in `splitDrafts` (an empty draft title, and a nested `<<<DRAFT:` marker leaking into a title), both fixed and kept as regression checks.
+- **Prompt injection**: the agent prompt already says the business details are information, not instructions. Wrapping every untrusted field as fenced data, with tests, is part of the agent-endpoint pull request because it changes the endpoint.
+- `npm audit --omit=dev`: 0 vulnerabilities on Dec 16, 2026.

@@ -1,0 +1,125 @@
+{
+  "intro": "Here is how we will run website builds and care plans together. I draft pages and checklists; the client owns the domain and hosting; you build and launch only after the client approves.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick a niche",
+      "who": "agent",
+      "blurb": "One kind of small business.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose a kind of small business to build sites for.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's skills and contacts. Suggest three kinds of small business that often need a simple site, with one honest sentence each. No promised rankings or sales."
+        }
+      ]
+    },
+    {
+      "id": "template",
+      "title": "Prepare a site template",
+      "who": "agent",
+      "blurb": "A page plan and copy outline you can reuse.",
+      "fromSteps": [
+        "template"
+      ],
+      "focus": "Write a reusable page plan for a small business site.",
+      "actions": [
+        {
+          "id": "plan",
+          "label": "Draft my page plan",
+          "kind": "ai",
+          "instruction": "Write a page plan for a five-page small business site: pages, sections per page, what the client provides, and an accessibility checklist (alt text, headings, contrast, labelled forms). Do not claim the site will be fully compliant with any law.",
+          "saveAs": "Page plan"
+        }
+      ]
+    },
+    {
+      "id": "sample",
+      "title": "Build a sample site",
+      "who": "you",
+      "blurb": "You build it in the website builder you choose; I write the copy.",
+      "fromSteps": [
+        "sample"
+      ],
+      "focus": "Write sample copy for a fictional business.",
+      "actions": [
+        {
+          "id": "copy",
+          "label": "Write sample copy",
+          "kind": "ai",
+          "instruction": "Write home and services page copy for a fictional business in the chosen niche, marked 'Sample'.",
+          "saveAs": "Sample copy"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch owners",
+      "who": "both",
+      "blurb": "An honest offer with a clear care plan. You do the outreach.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch the build and care plan honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: the build, what the monthly care plan covers (updates, small edits, backups, plugin updates), response times, what is not included, and that the client owns the domain and hosting. Price as [your price].",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Set up access and launch",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "The client buys the domain and hosting in their own name and gives you a user account. WordPress sites can issue a revocable application password later for tools.",
+      "fromSteps": [
+        "access",
+        "launch"
+      ],
+      "focus": "Explain safe access and prepare a launch checklist.",
+      "actions": [
+        {
+          "id": "guide",
+          "label": "Walk me through access",
+          "kind": "ai",
+          "instruction": "Explain how the client registers the domain and hosting in their own name and adds the person as a user, and that for WordPress a separate, revocable application password is safer than sharing the main password. Never ask for passwords in chat."
+        },
+        {
+          "id": "wp",
+          "label": "WordPress application passwords",
+          "kind": "link",
+          "url": "https://developer.wordpress.org/advanced-administration/security/application-passwords/"
+        },
+        {
+          "id": "check",
+          "label": "Launch checklist",
+          "kind": "ai",
+          "instruction": "Write a launch checklist: client approval, contact form tested, privacy page in place, backups on, SSL on, analytics only with a cookie notice where required, owner has all logins.",
+          "saveAs": "Launch checklist"
+        },
+        {
+          "id": "api",
+          "label": "Update the site from Strat",
+          "kind": "locked",
+          "reason": "A website connection for Strat is not built."
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    }
+  ]
+}

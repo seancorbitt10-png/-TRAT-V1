@@ -1,0 +1,118 @@
+{
+  "intro": "Here is how we will run Google Ads management together. I research keywords and draft ads and reports; the client owns the ad account and the budget, and approves every campaign before it spends money.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick a trade and town",
+      "who": "agent",
+      "blurb": "One kind of local service business in one area.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose a local service trade where search ads are common.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's town and experience. Suggest three local service trades, with one honest sentence each on why search ads fit. No promised returns."
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "title": "Get API access (later)",
+      "who": "you",
+      "blurb": "Google decides who can use its Ads API. Until it approves this app, I work from what you paste and you make changes in Google Ads yourself.",
+      "fromSteps": [
+        "token"
+      ],
+      "focus": "Explain what API access involves and what the person does by hand meanwhile.",
+      "actions": [
+        {
+          "id": "docs",
+          "label": "Google Ads API access levels",
+          "kind": "link",
+          "url": "https://developers.google.com/google-ads/api/docs/api-policy/access-levels"
+        },
+        {
+          "id": "apply",
+          "label": "Manage ads through the API",
+          "kind": "locked",
+          "reason": "Google Ads API access is set per Google Cloud project and needs Google's approval. This app has not applied."
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "title": "Audit local ads",
+      "who": "both",
+      "blurb": "You search as a customer would; I organize what you saw.",
+      "fromSteps": [
+        "audit"
+      ],
+      "focus": "Turn the person's notes on local search ads into a short audit.",
+      "actions": [
+        {
+          "id": "organize",
+          "label": "Organize my notes",
+          "kind": "ai",
+          "instruction": "Ask the person to paste the ads and businesses they saw for three searches. Make a table of who advertises, their message and any obvious gaps. Use only what they pasted.",
+          "saveAs": "Ads audit"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch owners",
+      "who": "both",
+      "blurb": "An honest offer that makes clear the client pays Google directly and sets the budget.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch ad management honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: setup, monthly management, monthly report, what the client approves, that the client pays Google directly and sets the budget, and that no results are promised. Price as [your price].",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Get access and approve the first campaign",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "The client links your manager account or adds you as a user. The client approves the campaign and budget before it runs.",
+      "fromSteps": [
+        "access",
+        "launch"
+      ],
+      "focus": "Prepare a first campaign draft for the client's approval.",
+      "actions": [
+        {
+          "id": "campaign",
+          "label": "Draft a first campaign",
+          "kind": "ai",
+          "instruction": "Ask for the service, area and the client's monthly budget. Draft one search campaign: ad groups, keywords with match types, negative keywords, three ads within Google's character limits, and a budget note. Mark it as a draft for the client to approve.",
+          "saveAs": "Campaign draft"
+        },
+        {
+          "id": "guide",
+          "label": "Walk me through account access",
+          "kind": "ai",
+          "instruction": "Explain how a client grants access to their Google Ads account to a manager account or a user, and why the client should keep admin rights and billing. Do not ask for passwords."
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    }
+  ]
+}
