@@ -1,0 +1,132 @@
+{
+  "intro": "Here is how we will run Klaviyo flows for Shopify stores together. I draft flows and emails; the store owner grants access and approves each flow before it goes live. Texts wait until consent and a registered sender are in place.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick a store type",
+      "who": "agent",
+      "blurb": "One kind of Shopify store you understand.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose a kind of online store to serve.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's interests and shopping knowledge. Suggest three kinds of Shopify store, with one honest sentence each on why email flows fit. No promised sales."
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "title": "Get store and Klaviyo access",
+      "who": "both",
+      "blurb": "The owner approves a Shopify collaborator request and adds you as a Klaviyo user. They choose the permissions and keep ownership.",
+      "fromSteps": [
+        "access",
+        "connect"
+      ],
+      "focus": "Explain how the person requests access without ever handling the owner's passwords.",
+      "actions": [
+        {
+          "id": "shopify",
+          "label": "Shopify collaborator accounts",
+          "kind": "link",
+          "url": "https://help.shopify.com/en/manual/your-account/users/security/collaborator-accounts"
+        },
+        {
+          "id": "guide",
+          "label": "Walk me through access",
+          "kind": "ai",
+          "instruction": "Explain in plain steps: the owner gives a collaborator request code, the person sends the request from their Shopify Partner dashboard, the owner picks only the permissions needed, and the owner adds the person as a user in Klaviyo. Never ask for passwords or API keys in chat."
+        },
+        {
+          "id": "api",
+          "label": "Connect Klaviyo to Strat",
+          "kind": "locked",
+          "reason": "A Klaviyo connection for Strat is not built. Klaviyo recommends OAuth for partner apps, which needs an app registration."
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    },
+    {
+      "id": "flows",
+      "title": "Draft three starter flows",
+      "who": "agent",
+      "blurb": "Welcome, abandoned cart and win-back emails, from facts the owner gives.",
+      "fromSteps": [
+        "flows"
+      ],
+      "focus": "Draft the three starter flows using only the store's real products and policies.",
+      "actions": [
+        {
+          "id": "welcome",
+          "label": "Draft the welcome flow",
+          "kind": "ai",
+          "instruction": "Ask for the store's products, voice and return policy. Write a three-email welcome flow with timing, subject lines and bodies, an unsubscribe line and [mailing address]. No invented discounts or reviews.",
+          "saveAs": "Welcome flow"
+        },
+        {
+          "id": "cart",
+          "label": "Draft the abandoned cart flow",
+          "kind": "ai",
+          "instruction": "Write a two-email abandoned cart flow with timing and honest copy. No fake scarcity.",
+          "saveAs": "Abandoned cart flow"
+        },
+        {
+          "id": "winback",
+          "label": "Draft the win-back flow",
+          "kind": "ai",
+          "instruction": "Write a two-email win-back flow for customers who have not ordered in a while. Honest and low-pressure.",
+          "saveAs": "Win-back flow"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch store owners",
+      "who": "both",
+      "blurb": "An honest offer and outreach message. You send it.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch flows honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: three flows set up, monthly review, what the owner approves and provides, and that texting is added only with consent. Price as [your price]. No promised revenue.",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "title": "Approve flows before they go live",
+      "who": "you",
+      "gate": "approval",
+      "blurb": "The owner reviews every flow in Klaviyo and switches it on. Texts only after consent and sender registration.",
+      "fromSteps": [
+        "approve"
+      ],
+      "focus": "Run a pre-launch check with the owner.",
+      "actions": [
+        {
+          "id": "check",
+          "label": "Pre-launch checklist",
+          "kind": "ai",
+          "instruction": "Write a checklist: owner approval in writing, test emails received, links and discount codes work, unsubscribe works, address present, only subscribed profiles included, SMS left off until consent and sender registration are confirmed.",
+          "saveAs": "Pre-launch checklist"
+        }
+      ]
+    }
+  ]
+}

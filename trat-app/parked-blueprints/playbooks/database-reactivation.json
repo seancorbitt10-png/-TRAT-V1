@@ -1,0 +1,133 @@
+{
+  "intro": "Here is how we will run Database reactivation together. I write the messages and organize the lists; you confirm consent with the client, connect their tools and approve every send. Nothing goes to a customer without your approval and the client's.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Choose who you serve",
+      "who": "agent",
+      "blurb": "Pick a kind of business that keeps a list of past customers or leads.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person pick one kind of local business with a list of past customers or leads, and explain honestly why reactivation may fit it.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask up to three short questions about the person's location and contacts. Suggest three kinds of business that usually keep customer lists, with one honest sentence each. Do not claim results."
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "title": "Check consent before anything is sent",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "Only people who agreed to hear from the business can be contacted. Texts need written consent and a registered sender; email needs an unsubscribe link and a mailing address.",
+      "fromSteps": [
+        "consent"
+      ],
+      "focus": "Help the person check, with the client, which contacts may be emailed or texted and on what basis. Never treat a list as permitted without the client's confirmation.",
+      "actions": [
+        {
+          "id": "checklist",
+          "label": "Write my consent checklist",
+          "kind": "ai",
+          "instruction": "Write a checklist the person goes through with the client before any campaign: where each contact came from, whether they opted in, which ones opted out, email rules (unsubscribe link, physical address, honest subject lines), and that texting needs prior express written consent and a registered sender. Say clearly this is not legal advice.",
+          "saveAs": "Consent checklist"
+        },
+        {
+          "id": "ftc",
+          "label": "Read the FTC CAN-SPAM guide",
+          "kind": "link",
+          "url": "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business"
+        },
+        {
+          "id": "sms",
+          "label": "Send texts",
+          "kind": "locked",
+          "reason": "Texting needs the client's registered sender (A2P 10DLC in the US) and written consent records. That connection is not built."
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "title": "Draft the message sequence",
+      "who": "agent",
+      "blurb": "Three honest emails that invite past customers back, written from facts the client gives.",
+      "fromSteps": [
+        "draft"
+      ],
+      "focus": "Write a short reactivation email sequence for one client using only facts they provide.",
+      "actions": [
+        {
+          "id": "sequence",
+          "label": "Draft the email sequence",
+          "kind": "ai",
+          "instruction": "Ask for the client's business, what they offer now, and one honest reason to come back, unless already given. Write three short emails a week apart, each with subject line, plain body, an unsubscribe line and [mailing address]. No false urgency, no invented discounts.",
+          "saveAs": "Email sequence"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch owners",
+      "who": "both",
+      "blurb": "Scripts and a one-page offer. You make the calls and send the emails yourself.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person explain the offer to business owners honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: what the client gets, what the client provides (their list and proof of consent), what the client approves, and what is not included. Leave the price as [your price]. No promised results.",
+          "saveAs": "My offer"
+        },
+        {
+          "id": "call",
+          "label": "Write my call script",
+          "kind": "ai",
+          "instruction": "Write a call script under 150 words with a friendly opener, one sentence on the offer, one question about how they follow up with past customers, and a polite exit. Remind the person to check do-not-call lists.",
+          "saveAs": "Call script"
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Connect the client's tools and approve each send",
+      "who": "you",
+      "gate": "approval",
+      "blurb": "The client's own email platform sends the messages. You and the client approve each one.",
+      "fromSteps": [
+        "connect",
+        "send"
+      ],
+      "focus": "Help the person set up the client's email platform access and run a pre-send check.",
+      "actions": [
+        {
+          "id": "guide",
+          "label": "Walk me through access",
+          "kind": "ai",
+          "instruction": "Explain how a client can add the person as a user on their own email platform, so the client keeps ownership of the account and list. Do not ask for passwords."
+        },
+        {
+          "id": "check",
+          "label": "Pre-send checklist",
+          "kind": "ai",
+          "instruction": "Write a pre-send checklist: client approval in writing, consent confirmed, unsubscribed contacts removed, unsubscribe link works, address present, test send done.",
+          "saveAs": "Pre-send checklist"
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    }
+  ]
+}

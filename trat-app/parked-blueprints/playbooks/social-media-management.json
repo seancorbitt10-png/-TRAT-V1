@@ -1,0 +1,112 @@
+{
+  "intro": "Here is how we will run social media management together. I draft the calendar and posts; the owner approves every post; a scheduling tool the owner connects does the posting. Nothing is posted without approval.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick a niche",
+      "who": "agent",
+      "blurb": "One kind of local business.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose a kind of local business to serve.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's town and interests. Suggest three kinds of local business, with one honest sentence each on why regular posts fit. No promised followers or sales."
+        }
+      ]
+    },
+    {
+      "id": "tool",
+      "title": "Set up a scheduling tool",
+      "who": "you",
+      "blurb": "A scheduler connects to the client's accounts through each platform's official login. The client keeps ownership.",
+      "fromSteps": [
+        "tool"
+      ],
+      "focus": "Help the person choose and set up an official scheduling tool.",
+      "actions": [
+        {
+          "id": "guide",
+          "label": "Help me choose a tool",
+          "kind": "ai",
+          "instruction": "Explain what to look for in a social media scheduler: official platform connections, approval workflow, client access without sharing passwords, and cost. Do not recommend password sharing."
+        },
+        {
+          "id": "api",
+          "label": "Post from Strat",
+          "kind": "locked",
+          "reason": "Posting through Instagram or Facebook APIs needs a Meta app with publishing permissions and Meta's review. That is not built."
+        }
+      ]
+    },
+    {
+      "id": "sample",
+      "title": "Draft a sample month",
+      "who": "agent",
+      "blurb": "A posting calendar and drafted posts from facts the owner gives.",
+      "fromSteps": [
+        "sample"
+      ],
+      "focus": "Draft a month of posts for one business using only facts provided.",
+      "actions": [
+        {
+          "id": "calendar",
+          "label": "Draft a month of posts",
+          "kind": "ai",
+          "instruction": "Ask for the business, its services, upcoming events and voice. Write a 12-post calendar with dates, captions and photo ideas the owner can supply. No fake reviews, no invented offers, and label any paid partnership.",
+          "saveAs": "Sample month"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch owners",
+      "who": "both",
+      "blurb": "An honest offer. You do the outreach.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch the service honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: posts per month, what the owner approves and provides (photos, facts), how access works without sharing passwords. Price as [your price]. No promised followers or sales.",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "title": "Connect accounts and approve the first month",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "The owner connects their accounts to the scheduler and approves each post.",
+      "fromSteps": [
+        "access",
+        "approve"
+      ],
+      "focus": "Prepare the first month for the owner's approval.",
+      "actions": [
+        {
+          "id": "check",
+          "label": "Approval checklist",
+          "kind": "ai",
+          "instruction": "Write a checklist the owner goes through for each post: facts correct, photo rights, no fake endorsements, any paid partnership disclosed, link works.",
+          "saveAs": "Approval checklist"
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    }
+  ]
+}

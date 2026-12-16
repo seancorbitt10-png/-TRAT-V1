@@ -1,0 +1,114 @@
+{
+  "intro": "Here is how we will run resume and LinkedIn rewrites together. I draft from the client's own history; you check every draft with them. The client pastes changes into LinkedIn themselves. No tool logs in to anyone's LinkedIn.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick who you help",
+      "who": "agent",
+      "blurb": "One kind of job seeker you understand.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose a kind of job seeker to serve.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's own work background. Suggest three kinds of job seeker they could help, with one honest sentence each. Do not promise interviews or jobs."
+        }
+      ]
+    },
+    {
+      "id": "samples",
+      "title": "Draft sample resumes",
+      "who": "agent",
+      "blurb": "Three clearly fictional samples to show your style.",
+      "fromSteps": [
+        "samples"
+      ],
+      "focus": "Write sample resumes that are clearly marked as fictional examples.",
+      "actions": [
+        {
+          "id": "samples",
+          "label": "Draft three samples",
+          "kind": "ai",
+          "instruction": "Write three short sample resumes for fictional people in the chosen field. Mark each 'Sample, fictional person'. No real names or companies.",
+          "saveAs": "Sample resumes"
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "title": "Build your intake form",
+      "who": "agent",
+      "blurb": "Questions that collect the client's real history, so nothing is invented.",
+      "fromSteps": [
+        "intake",
+        "listing"
+      ],
+      "focus": "Write an intake questionnaire that captures facts only the client can supply.",
+      "actions": [
+        {
+          "id": "form",
+          "label": "Draft my intake form",
+          "kind": "ai",
+          "instruction": "Write an intake form of at most fifteen questions: roles, dates, achievements with numbers the client can stand behind, skills, target jobs. Add a note that every fact must be true and the client checks the final draft.",
+          "saveAs": "Intake form"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Reach out",
+      "who": "both",
+      "blurb": "An honest offer and message. You do the outreach.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person describe the service honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: what is delivered, rounds of edits, what the client provides, and that no job or interview is promised. Price as [your price].",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Write and review each rewrite",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "I draft from the intake; you and the client check every line is true. The client updates LinkedIn by hand.",
+      "fromSteps": [
+        "review"
+      ],
+      "focus": "Draft resume and LinkedIn text from the client's intake only.",
+      "actions": [
+        {
+          "id": "resume",
+          "label": "Draft the resume",
+          "kind": "ai",
+          "instruction": "Ask the person to paste the client's intake answers. Write a resume using only those facts. Mark anything unclear as [check with client].",
+          "saveAs": "Resume draft"
+        },
+        {
+          "id": "linkedin",
+          "label": "Draft LinkedIn text",
+          "kind": "ai",
+          "instruction": "From the same intake, write a headline and About section for the client to paste into LinkedIn themselves. Use only facts given.",
+          "saveAs": "LinkedIn text"
+        },
+        {
+          "id": "auto",
+          "label": "Update LinkedIn for the client",
+          "kind": "locked",
+          "reason": "LinkedIn does not allow third-party tools to automate activity on its site. The client pastes the text in themselves."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "intro": "Here is how we will run virtual staging together. You use an AI staging tool; I help with disclosure labels, outreach and delivery notes. Every staged photo must be labelled, and some states require the original photo beside it.",
+  "tasks": [
+    {
+      "id": "tool",
+      "title": "Pick a staging tool",
+      "who": "you",
+      "blurb": "Choose a tool and check its terms allow commercial use of the images.",
+      "fromSteps": [
+        "tool"
+      ],
+      "focus": "Help the person choose an AI staging tool and check its terms.",
+      "actions": [
+        {
+          "id": "guide",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Explain what to compare in AI staging tools: image quality, commercial-use terms, cost per image, and whether the tool changes walls, floors or windows (which must not happen). Do not name prices you have not been given."
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "title": "Check disclosure rules",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "Staged photos must be clearly labelled. In California, since January 1, 2026, the unaltered original must appear right next to the altered photo.",
+      "fromSteps": [
+        "rules"
+      ],
+      "focus": "Help the person understand disclosure rules for virtually staged listing photos.",
+      "actions": [
+        {
+          "id": "crmls",
+          "label": "California AB 723 FAQ (CRMLS)",
+          "kind": "link",
+          "url": "https://kb.crmls.org/knowledgebase/californias-altered-image-law-ca-ab-723-faqs/"
+        },
+        {
+          "id": "labels",
+          "label": "Draft disclosure labels",
+          "kind": "ai",
+          "instruction": "Write short photo labels such as 'Virtually staged' and a delivery note telling the agent to check their state and MLS rules, show the original beside each altered photo where required, and never change permanent features like walls, floors or views. Say this is not legal advice.",
+          "saveAs": "Disclosure labels"
+        }
+      ]
+    },
+    {
+      "id": "samples",
+      "title": "Build a before-and-after set",
+      "who": "both",
+      "blurb": "You stage photos you have rights to; I write the captions.",
+      "fromSteps": [
+        "samples"
+      ],
+      "focus": "Write captions and notes for a sample set.",
+      "actions": [
+        {
+          "id": "captions",
+          "label": "Write sample captions",
+          "kind": "ai",
+          "instruction": "Write captions for a before-and-after sample set, each marked 'Virtually staged' with the original shown next to it.",
+          "saveAs": "Sample captions"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Reach out to agents",
+      "who": "both",
+      "blurb": "An honest offer that includes disclosure. You do the outreach.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch staging honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer: turnaround, number of photos, revisions, disclosure labels included, originals returned with each set. Price as [your price].",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "deliver",
+      "title": "Deliver the first listing",
+      "who": "you",
+      "blurb": "You send the staged photos with labels and originals.",
+      "fromSteps": [
+        "deliver"
+      ],
+      "focus": "Prepare a delivery note for the first listing.",
+      "actions": [
+        {
+          "id": "note",
+          "label": "Draft the delivery note",
+          "kind": "ai",
+          "instruction": "Write a short delivery note to the agent listing each staged photo, its label, the matching original, and a reminder about disclosure rules in their state and MLS.",
+          "saveAs": "Delivery note"
+        }
+      ]
+    }
+  ]
+}

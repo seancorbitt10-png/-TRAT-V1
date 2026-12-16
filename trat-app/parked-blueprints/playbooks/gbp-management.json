@@ -1,0 +1,132 @@
+{
+  "intro": "Here is how we will run Google Business Profile management together. I draft posts, replies and answers; the owner gives you manager access and approves the first month. Nothing is posted without approval.",
+  "tasks": [
+    {
+      "id": "niche",
+      "title": "Pick a trade and town",
+      "who": "agent",
+      "blurb": "Choose one kind of local business in one area.",
+      "fromSteps": [
+        "niche"
+      ],
+      "focus": "Help the person choose one trade and one town to focus on.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "instruction": "Ask about the person's town and contacts. Suggest three trades whose Google profiles often look neglected, with one honest sentence each. Do not claim results."
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "title": "Audit local profiles",
+      "who": "both",
+      "blurb": "You look up profiles on Google Maps; I turn what you saw into a clear audit.",
+      "fromSteps": [
+        "audit"
+      ],
+      "focus": "Turn what the person observed on public Google profiles into an audit, using only what they paste.",
+      "actions": [
+        {
+          "id": "template",
+          "label": "Give me an audit template",
+          "kind": "ai",
+          "instruction": "Write an audit template for a Google Business Profile: hours, categories, photos (count and freshness), posts in the last month, review count, replies to reviews, questions answered, website link. Explain each in one line.",
+          "saveAs": "Audit template"
+        },
+        {
+          "id": "organize",
+          "label": "Organize my audit",
+          "kind": "ai",
+          "instruction": "Ask the person to paste what they saw for each business. Turn it into a table and note the three clearest gaps per business. Use only what they pasted.",
+          "saveAs": "Profile audit"
+        }
+      ]
+    },
+    {
+      "id": "sample",
+      "title": "Write a sample month",
+      "who": "agent",
+      "blurb": "Four posts and sample review replies for one business, from facts the owner gives.",
+      "fromSteps": [
+        "sample"
+      ],
+      "focus": "Write a sample month of profile content for one business using only facts provided.",
+      "actions": [
+        {
+          "id": "posts",
+          "label": "Draft four posts",
+          "kind": "ai",
+          "instruction": "Ask for the business name, services and one real update. Write four short Google Business Profile posts with a clear call to action. No invented offers or claims.",
+          "saveAs": "Sample posts"
+        },
+        {
+          "id": "replies",
+          "label": "Draft review replies",
+          "kind": "ai",
+          "instruction": "Ask the person to paste three real public reviews. Write a short, polite reply to each. Never ask for, reward or filter reviews.",
+          "saveAs": "Review replies"
+        }
+      ]
+    },
+    {
+      "id": "pitch",
+      "title": "Pitch owners",
+      "who": "both",
+      "blurb": "An honest offer and a call script. You do the outreach.",
+      "fromSteps": [
+        "pitch"
+      ],
+      "focus": "Help the person pitch profile management honestly.",
+      "actions": [
+        {
+          "id": "offer",
+          "label": "Draft my offer",
+          "kind": "ai",
+          "instruction": "Write a one-page offer for monthly profile care: posts, photo uploads the owner provides, review replies the owner approves, question answers. Leave the price as [your price]. No ranking promises.",
+          "saveAs": "My offer"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "title": "Get manager access and approve the first month",
+      "who": "both",
+      "gate": "approval",
+      "blurb": "The owner adds you as a manager from their profile. They keep ownership. Every post and reply waits for approval.",
+      "fromSteps": [
+        "access",
+        "calendar"
+      ],
+      "focus": "Explain how the owner adds the person as a manager, and prepare the first month for approval.",
+      "actions": [
+        {
+          "id": "help",
+          "label": "Google's help on managers",
+          "kind": "link",
+          "url": "https://support.google.com/business/"
+        },
+        {
+          "id": "guide",
+          "label": "Walk me through access",
+          "kind": "ai",
+          "instruction": "Explain in plain steps how a business owner adds someone as a manager on their Google Business Profile, and why the owner should keep the owner role. Do not ask for passwords."
+        },
+        {
+          "id": "post",
+          "label": "Post to the profile for me",
+          "kind": "locked",
+          "reason": "Posting through Google's Business Profile API needs Google to approve API access for this app. That is not done."
+        },
+        {
+          "id": "stuck",
+          "label": "I'm stuck",
+          "kind": "ai",
+          "instruction": "Ask what exactly they see on screen and what they tried. Then give the single next thing to do."
+        }
+      ]
+    }
+  ]
+}
