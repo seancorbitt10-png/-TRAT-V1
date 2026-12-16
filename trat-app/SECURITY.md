@@ -7,7 +7,7 @@ Status: prototype. No real accounts, tokens, billing or AI calls exist yet. This
 |---|---|
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `tsc --noEmit` | passes |
-| `npm test` (validate + break-even math) | passes; validator negative-tested (bad link, bad milestone, zero profit all caught) |
+| `npm test` (validate + honesty guard + run/agent/work tests) | passes; validator negative-tested for projection fields and income wording in `scripts/test-honesty.mjs` |
 | Content Security Policy (standalone build): default-src none, no remote script/connect/frame, form-action none, base-uri none | present, zero console errors across 8 routes, light and dark, desktop and mobile |
 | Referrer policy no-referrer | present |
 | External links `target=_blank` have `rel="noreferrer noopener"`; all data links https-only (validator) | pass |

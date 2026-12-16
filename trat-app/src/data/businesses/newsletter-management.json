@@ -24,7 +24,7 @@
   "whatCustomerGets": "A regular email to their customers without writing it themselves.",
   "howItMakesMoney": [
     "Clients pay you a monthly fee for one or two issues a month. You set the price.",
-    "An email platform costs about $15-50 a month, which comes out of what you earn.",
+    "An email platform costs about $15-50 a month. Decide whether you or the client pays for it.",
     "AI drafts, and you edit so it sounds like the owner."
   ],
   "risks": [
@@ -275,39 +275,12 @@
       "doneWhen": "The first issue is sent."
     }
   ],
-  "unit": {
-    "singular": "client",
-    "plural": "clients",
-    "mode": "recurring",
-    "pricePerUnit": {
-      "min": 500,
-      "max": 1200
-    },
-    "profitPerUnit": {
-      "min": 460,
-      "max": 1160
-    },
-    "basis": "Price is up to you."
-  },
   "whatItTakes": {
-    "clientsInCase": 13,
-    "hoursPerWeekInCase": 10,
     "needs": [
       "Win clients by outreach, which takes weeks of steady pitching.",
       "Each client sends topics and approves each issue.",
       "Every issue meets CAN-SPAM: opt-out and a physical address."
     ]
-  },
-  "timeline": {
-    "firstRevenueMonths": {
-      "min": 1,
-      "max": 3
-    },
-    "breakEvenMonths": {
-      "min": 2,
-      "max": 5
-    },
-    "basis": "Our estimate. One or two clients clear the Plus fee. Winning them is the slow part."
   },
   "ongoing": [
     {
@@ -409,15 +382,13 @@
       "label": "First issue sent",
       "hint": "A client's list got an email.",
       "kind": "traction",
-      "typical": "1-3 months",
       "afterStep": "send"
     },
     {
       "id": "pay",
       "label": "First payment",
       "hint": "Money in.",
-      "kind": "revenue",
-      "typical": "1-3 months"
+      "kind": "revenue"
     }
   ],
   "slotRule": "One user per niche.",

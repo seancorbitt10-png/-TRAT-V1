@@ -16,10 +16,10 @@
  },
  "setupHours": 8,
  "skill": "advanced",
- "whatYouSell": "A campaign that reaches a business's old customers and leads, starting with email, and hands replies to the owner. Priced about $600-1,500 per business, as a retainer or a share of recovered sales.",
+ "whatYouSell": "A campaign that reaches a business's old customers and leads, starting with email, and hands replies to the owner.",
  "whatCustomerGets": "Old leads re-contacted, with any replies sent straight to them.",
  "howItMakesMoney": [
-  "A retainer of about $600-1,500 per business, or a share of sales you recover.",
+  "Businesses pay you a monthly fee or a share of the sales you help recover. You set the price.",
   "AI drafts the messages, and you approve each campaign.",
   "Costs are small until texting is added."
  ],
@@ -102,39 +102,12 @@
    "doneWhen": "The first campaign is sent."
   }
  ],
- "unit": {
-  "singular": "client",
-  "plural": "clients",
-  "mode": "recurring",
-  "pricePerUnit": {
-   "min": 600,
-   "max": 1500
-  },
-  "profitPerUnit": {
-   "min": 540,
-   "max": 1440
-  },
-  "basis": "Retainer $600-1,500 minus about $60 of tools and fees per client. Share-of-sales pricing needs lawyer review."
- },
  "whatItTakes": {
-  "clientsInCase": 10,
-  "hoursPerWeekInCase": 8,
   "needs": [
    "Win clients with old lists by outreach, which takes weeks of pitching.",
    "Check consent on every list before sending.",
    "Texting waits until a lawyer reviews the flow."
   ]
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 1,
-   "max": 3
-  },
-  "breakEvenMonths": {
-   "min": 2,
-   "max": 5
-  },
-  "basis": "Our estimate. One or two clients clear the Pro fee. Consent checks can slow the first campaign."
  },
  "ongoing": [
   {
@@ -247,15 +220,13 @@
    "label": "First campaign sent",
    "hint": "Emails are out.",
    "kind": "traction",
-   "typical": "1-3 months",
    "afterStep": "send"
   },
   {
    "id": "pay",
    "label": "First payment",
    "hint": "Money in.",
-   "kind": "revenue",
-   "typical": "1-3 months"
+   "kind": "revenue"
   }
  ],
  "slotRule": "No limit. Each client's list is their own.",

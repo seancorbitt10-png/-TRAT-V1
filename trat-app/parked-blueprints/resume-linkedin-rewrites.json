@@ -16,12 +16,12 @@
  "setupHours": 4,
  "skill": "novice",
  "status": "planned",
- "whatYouSell": "A finished resume, cover letter or LinkedIn rewrite for a job seeker, written from their own history and checked by you. Priced about $100-300 per job.",
+ "whatYouSell": "A finished resume, cover letter or LinkedIn rewrite for a job seeker, written from their own history and checked by you.",
  "whatCustomerGets": "A clean, keyword-aware resume and profile they can use the same week.",
  "howItMakesMoney": [
-  "A flat fee per job, about $100-200 for a resume and more for a bundle with LinkedIn.",
+  "Customers pay a flat fee per job. You set the price.",
   "AI drafts the first version, so each job takes about 30-60 minutes of your review.",
-  "There is no recurring client, so income depends on finding new customers each month."
+  "There is no recurring client, so each month depends on finding new customers."
  ],
  "risks": [
   "The market is crowded: resume writers on freelance sites list at $10 an hour and up.",
@@ -107,39 +107,12 @@
    "doneWhen": "The customer approves the final."
   }
  ],
- "unit": {
-  "singular": "job",
-  "plural": "jobs",
-  "mode": "perSale",
-  "pricePerUnit": {
-   "min": 100,
-   "max": 200
-  },
-  "profitPerUnit": {
-   "min": 95,
-   "max": 195
-  },
-  "basis": "Price $100-200 per job minus about $5 of AI and tool costs. Not recurring."
- },
  "whatItTakes": {
-  "clientsInCase": 20,
-  "hoursPerWeekInCase": 5,
   "needs": [
-   "Win about 20 new customers every month, because jobs do not repeat.",
+   "Keep finding new customers, because jobs do not repeat.",
    "Compete on a niche, not on price, in a crowded market.",
    "Every draft is checked by you before it is sent."
   ]
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 0,
-   "max": 1
-  },
-  "breakEvenMonths": {
-   "min": 0,
-   "max": 1
-  },
-  "basis": "Our estimate. No plan fee, so almost no costs to cover. The first customer can come within days if your listing gets seen."
  },
  "ongoing": [
   {
@@ -190,20 +163,7 @@
    "verified": false
   }
  ],
- "evidence": [
-  {
-   "claim": "Resume writing runs about $75-500 per resume at 2-4 hours each.",
-   "source": "Earnify side-hustle guide",
-   "url": "https://www.earnifyhub.com/blog/side-hustles/resume-writing-side-hustle-income-2026",
-   "kind": "anecdote"
-  },
-  {
-   "claim": "Resume writers list at $10 an hour on Upwork, so the market is crowded.",
-   "source": "Upwork resume writers",
-   "url": "https://www.upwork.com/en-gb/hire/resume-writers/",
-   "kind": "anecdote"
-  }
- ],
+ "evidence": [],
  "milestones": [
   {
    "id": "niche",
@@ -225,8 +185,7 @@
    "id": "first",
    "label": "First paid job",
    "hint": "Money in.",
-   "kind": "revenue",
-   "typical": "Days to 1 month"
+   "kind": "revenue"
   }
  ],
  "slotRule": "No limit. Every job seeker is a separate customer.",

@@ -15,10 +15,6 @@
  },
  "setupHours": 8,
  "skill": "intermediate",
- "revenueEstimate": {
-  "low": 0,
-  "high": 800
- },
  "status": "planned",
  "demandSignal": false,
  "testedIn": [],
@@ -147,27 +143,6 @@
    "doneWhen": "The client receives the report."
   }
  ],
- "unit": {
-  "singular": "client",
-  "plural": "clients",
-  "mode": "recurring",
-  "profitPerUnit": {
-   "min": 80,
-   "max": 170
-  },
-  "basis": "Retainer $99-199 minus about $10-25 for phone number and texts. No audited data on prices."
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 1,
-   "max": 3
-  },
-  "breakEvenMonths": {
-   "min": 2,
-   "max": 5
-  },
-  "basis": "Our estimate. Texting approval can take up to a week, and winning the first client takes several conversations."
- },
  "ongoing": [
   {
    "task": "Monitor delivery and opt-outs",
@@ -286,15 +261,13 @@
    "label": "First trial live",
    "hint": "A client forwards calls.",
    "kind": "traction",
-   "typical": "1-2 months",
    "afterStep": "live"
   },
   {
    "id": "pay",
    "label": "First payment",
    "hint": "Money in.",
-   "kind": "revenue",
-   "typical": "1-3 months"
+   "kind": "revenue"
   }
  ],
  "slotRule": "One user per trade per town so two users never text the same plumber's callers."

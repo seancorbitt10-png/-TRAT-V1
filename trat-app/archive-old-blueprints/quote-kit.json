@@ -15,10 +15,6 @@
  },
  "setupHours": 2,
  "skill": "novice",
- "revenueEstimate": {
-  "low": 0,
-  "high": 150
- },
  "status": "in-testing",
  "demandSignal": false,
  "testedIn": [],
@@ -185,27 +181,6 @@
    "note": "Smaller willingness to pay."
   }
  ],
- "unit": {
-  "singular": "sale",
-  "plural": "sales",
-  "mode": "perSale",
-  "profitPerUnit": {
-   "min": 13,
-   "max": 17
-  },
-  "basis": "Price $19-$25. Polar 5% + 50 cents, plus a conservative allowance for international card fees. Gumroad median seller about $72 a month."
- },
- "timeline": {
-  "firstRevenueMonths": {
-   "min": 1,
-   "max": 6
-  },
-  "breakEvenMonths": {
-   "min": 0,
-   "max": 0
-  },
-  "basis": "No plan fee, so break-even is immediate. Time to the first sale depends entirely on whether you get visitors. Many never make one."
- },
  "ongoing": [
   {
    "task": "Answer customer questions",
@@ -312,15 +287,13 @@
    "id": "traffic",
    "label": "First 100 visits",
    "hint": "Visitors from your own posts.",
-   "kind": "traction",
-   "typical": "Weeks 1-4"
+   "kind": "traction"
   },
   {
    "id": "sale",
    "label": "First sale",
    "hint": "A stranger bought it.",
-   "kind": "revenue",
-   "typical": "1-6 months, if ever"
+   "kind": "revenue"
   }
  ],
  "slotRule": "Each trade niche is capped so two users do not sell the same kit to the same audience. Slots are estimates until real data exists."
