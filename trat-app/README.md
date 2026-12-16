@@ -1,63 +1,64 @@
-# $TRAT prototype
+# $TRAT
 
-Clickable front end for $TRAT. No AI, no real accounts, no billing. All data is local.
+$TRAT ("strat") starts and runs small online businesses for its users with an AI agent. A user picks a business, presses **Start business**, and the agent does the work it can (plans, drafts, scripts, emails), saving finished pieces as drafts. The user only acts when the agent needs something only a person can do: create an account, enter billing, verify identity, or approve anything public or customer-facing. No earnings are promised, and the app shows no income projections.
+
+Live at hellostrat.com. Vercel deploys every push to `main`.
 
 ## Run it
 ```
 npm install
-npm run dev      # development
-npm run build    # tests + type-check + single-file build in dist/index.html
-npm test         # blueprint validator, honesty guard, run engine, agent and chat helper tests
+npm run dev      # development server
+npm test         # every test script (see "Tests" below)
+npm run build    # tests + tsc --noEmit + vite build (this is the Vercel build command)
 ```
+A failing test blocks the Vercel build, and the previous deployment stays live.
 
-## Add a business
-Drop a JSON file in `src/data/businesses/`. It appears in the catalog automatically, with its own detail page.
-The shape is defined in `src/types.ts` (`Business`). Copy `newsletter-management.json` as a starting point.
+## What is on main today (Dec 16, 2026)
+- **One live business:** Newsletter management (`src/data/businesses/newsletter-management.json`) with its internal playbook (`src/data/playbooks/newsletter-management.json`). The other eight are parked in `parked-blueprints/` and are not loaded. Older blueprints are in `archive-old-blueprints/` and are not loaded.
+- **Business page:** description, "Who do you want to serve?", and Start. After Start the button turns gray ("Started"), a "<Business> Chat" box appears, the agent speaks first and saves work to **Saved work** (edit, copy, approve, delete). Approve only marks a draft as reviewed; nothing is sent.
+- **Bottom chat bar** on every page, talking to the business in view or the most recently started one.
+- **Agent endpoint:** `POST /api/agent` (`api/agent.ts` -> `server/agent.ts` -> `server/provider.ts`). `GET /api/agent` returns 405. `/api/chat` is retired and returns 410.
+- **Sign-in and saved state** through Supabase REST when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set at build time. Without them the app works on this device only and the agent accepts anonymous calls (see `SECURITY.md`).
+- **Honest numbers:** Dashboard, Finance, Results and charts show real data or an empty state. Sample numbers appear only with Settings > Demo data on (off by default), and are labeled.
+- **Legal drafts** (not reviewed by a lawyer): `/legal/privacy`, `/legal/terms`, `/legal/ai-use`, from the sign-in screen and Settings. Sources in `docs/legal/`, plus `docs/legal/lawyer-brief.md`.
+- **Export my data** in Settings (JSON download of this device's state).
+- **Security headers** in `vercel.json`, and a Content-Security-Policy meta tag built by `vite.config.ts`.
 
-- `plan`: `free`, `go`, `plus` or `pro`. Sets the box color and which plan unlocks it.
-- `status`: `planned`, `in-testing` or `setup-tested`. Set `demandSignal` to true only after a real early demand indicator.
-- `placeholder`: true while the blueprint is unwritten. The detail page then says so instead of showing steps.
-- `steps`: the blueprint. Each step says who does it (`you` or `trat`), how long it takes, how automated it can be, the instructions, and a "done when" check.
-- `niches`: optional. Adds the niche picker to the detail page.
+## Waiting in pull requests (not on main, not live)
+- **PR #1** (WS1, WS2): reliable live AI call (one bounded retry on an empty reasoning reply), usage log lines with no message content (`docs/usage-logs.md`), `GET /api/health`, distinct error codes, and a hard per-user daily allowance stored in Supabase (`docs/cost-model.md`).
+- **PR #2** (WS3, WS5, WS6, WS7 part 2, WS9; includes PR #1): up to 3 businesses per user with duplicates, platform connections (MailerLite first) with approval cards and an audit log, prospect search behind a Google Places key, "Delete my account and data", offline and paused states, accessibility and contrast checks, Playwright end-to-end specs.
+
+`docs/status.md` lists every feature and whether it is built, tested, live or blocked.
 
 ## Where things live
-- `src/pages`: Dashboard, Businesses, BusinessDetail, Content, Settings, ComingSoon
-- `src/lib/series.ts`: demo-only chart data (made-up numbers, modest on purpose)
-- `src/lib/recommend.ts`: "Recommended for you" scoring from the Settings profile
-- `src/data/content.json`: the Content page library
-- `src/index.css`: theme variables for dark and light (black + gold). See `DESIGN.md` for the design system.
-- Settings has a Demo data switch: on shows sample numbers, off shows what a new user sees.
+- `src/pages`: Dashboard, Businesses, BusinessDetail, Automation, Results, Content, Finance, Settings, Legal, ComingSoon (Agents and Analytics).
+- `src/lib/work.ts`: per-business work model (thread, drafts, answers) and `splitDrafts`, which turns `<<<DRAFT: Title>>> ... <<<END>>>` blocks into Saved work.
+- `src/lib/useAgent.ts`, `src/lib/agent.ts`: the browser side of the agent call. `src/lib/secrets.ts`: refuses text that looks like a password, key or card number before it is sent.
+- `src/lib/store.tsx`: app state, saved to localStorage and (when signed in) to Supabase `app_state`.
+- `src/lib/pricing.ts`: plan names and placeholder prices (not final).
+- `src/lib/series.ts`: demo-only chart data, used only when Demo data is on.
+- `src/lib/run.ts`, `src/lib/helper.ts`: the older step engine and rule-based helper. Still tested; the helper's secret refusal is reused.
+- `server/`: agent prompt and checks (`agent.ts`), token verification (`auth.ts`), AI provider call (`provider.ts`).
+- `supabase/schema.sql`: tables and row-level security. Run it in the Supabase SQL editor.
+- `src/index.css` and `DESIGN.md`: theme and design system (Sean's black and gold glass design).
 
-## How a run works (Dec 7, 2026)
-A person picks a business and starts it. The agent works through the blueprint's steps in order. When it reaches a step marked `who: "you"`, it stops, a notification goes to the inbox (the bell), and the business page shows a "Your turn" card with plain numbered directions. When the person presses "I did it, continue", the agent carries on. The chat bar answers questions about the step they are on.
+## Add or bring back a business
+A business is one JSON file. The shape is `Business` in `src/types.ts`; copy `newsletter-management.json`. Live businesses also need a playbook in `src/data/playbooks/`. Drafts for the parked businesses are in `parked-blueprints/playbooks/`, with readiness notes in `parked-blueprints/readiness/`. Only one business is live until Sean says otherwise.
 
-- `src/lib/run.ts`: the run engine. Pure functions, tested by `scripts/test-run.mjs` (also runs the real Newsletter blueprint start to finish).
-- `src/lib/helper.ts`: the chat helper. It matches the question to the step's `faq` and directions. It is NOT an AI model, and the chat says so. A live agent replaces `askAgent` later.
-- `src/lib/store.tsx`: holds runs, the inbox, the chat thread, and the simulated agent runner.
-- `src/components/Handoff.tsx`, `RunPanel.tsx`, `RunsSummary.tsx`, `Inbox.tsx`, `ChatBar.tsx`: the screens.
-- Steps the user must do carry `gate` (`account`, `billing`, `approval`, `info`), a `why` sentence, 2 to 7 short direction lines, and a link when the user has to go somewhere. `scripts/validate.mjs` enforces this.
-- Newsletter management is the first business written this way. The other eight still have plain steps, so their handoff cards show a generic "Information" label until each gets gates, `why` lines, directions and FAQs.
+Business files describe effort, tools, costs to run and what the user must do. They never forecast income: `scripts/validate.mjs` and `scripts/test-honesty.mjs` fail the build on projection fields or income wording.
 
-## Preview limits (read before trusting any screen)
-- The agent's work is simulated: each agent step finishes by itself after 3 seconds and produces nothing. `PREVIEW_AGENT_SECONDS` in `run.ts`.
-- Nothing is sent anywhere. Notifications are in-app, plus optional browser alerts while the tab is open. Email and phone alerts need accounts.
-- There is no secure connect box for API tokens yet. The Newsletter "connect" step says so. Never enter a real token in this build.
-- State is in the browser (localStorage). Clearing site data clears runs.
+## Tests (all run in `npm run build`)
+| Script | What it checks |
+|---|---|
+| `validate.mjs` | every business file, plan counts, required fields, forbidden projection fields |
+| `test-honesty.mjs` | no income claims in data, UI, prompts, docs and playbooks |
+| `test-run.mjs` | the step engine and helper, including secret refusal |
+| `test-agent.mjs` | agent endpoint: method, kill switch, body checks, secret refusal, limits, prompt |
+| `test-work.mjs` | work model and `splitDrafts` |
+| `test-fuzz.mjs` | random and hostile inputs to `parseAgentBody` and `splitDrafts` |
+| `test-legal.mjs` | legal pages, links and data export |
+| `test-secrets.mjs` | no key-like strings in the source tree, no server-only names in `src/` |
+| `validate-playbooks.mjs` | the live playbook and the parked drafts |
 
-## Not built yet
-Accounts, billing, real analytics, a live agent behind the chat, a backend, and every integration. The sidebar pages Agents and Analytics show Coming soon.
-
-## Catalog (9 businesses, Dec 1, 2026)
-Free: resume-linkedin-rewrites. Go: gbp-management, social-media-management, virtual-staging. Plus: newsletter-management, website-care-plan. Pro: klaviyo-shopify, google-ads-management, database-reactivation.
-Plus has 2 because no third candidate passed the screening. `scripts/validate.mjs` expects 1/3/2/3 until one is added.
-Batch 1 (in testing): newsletter-management, website-care-plan, klaviyo-shopify, google-ads-management, database-reactivation. Batch 2: the other four.
-The previous ten blueprints are kept in `archive-old-blueprints/` and are not loaded.
-Each business is one JSON file in `src/data/businesses/`. `npm test` validates every file and rejects income projections.
-Plan fees (proposed, not final): Free $0, Go $19 + 8%, Plus $49 + 5%, Pro $99 + 3%, with the share charged on verified revenue above $200 a month. They live in `src/lib/pricing.ts`. See `SECURITY.md`.
-Blueprints describe costs, steps and what the work takes. They never forecast income: price-per-client, timeline and break-even fields were removed, and `scripts/validate.mjs` plus `scripts/test-honesty.mjs` fail the build if they come back.
-
-## One business at a time (Dec 7)
-Only `src/data/businesses/newsletter-management.json` is live. The other eight are complete and still checked by `npm test`, but parked in `parked-blueprints/` (outside `src`, so the app never loads them). To bring one back, move its JSON into `src/data/businesses/` and add handoff gates, `why` lines, directions and FAQs. New users now start with demo data off.
-
-## Live AI assistant (Dec 8)
-`server/ai.ts` and `api/chat.ts` call OpenAI or Claude from the server only. Settings are environment variables (see `.env.example` and `DEPLOY.md`). `npm test` includes `scripts/test-ai.mjs` (33 checks against a fake provider). Not yet tested against a real provider key. The browser build only uses it when built with `VITE_LIVE_AI=1`, and otherwise the rule-based helper answers.
+## Deploying
+See `DEPLOY.md`. Security model and what is and is not enforced: `SECURITY.md`. History: `CHANGELOG.md`.
