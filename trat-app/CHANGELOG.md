@@ -2,6 +2,11 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 17, 2026 (design pass, Sean)
+- Dashboard chart is back in its old format (big number, change, Line / Candles / Bar) with a stock-app style range bar under it (1D, 1W, 1M, 3M, YTD, ALL). It counts real activity from the shop list (shops added, contacted, demos set, live) and shows an empty state when there is nothing yet. No money or made-up numbers.
+- Background is a still image, a little stronger; the layer that rose and glowed under the cursor is gone.
+- Sidebar: Dashboard, Shops, Leads, Businesses, and Settings from the name card. Automation, Results, Content and Finance pages removed (the pause switch is in Settings).
+
 ## Dec 17, 2026 (missed-call recovery rebuild)
 - **One business:** the product is now missed-call recovery for HVAC, plumbing, electrical and roofing shops. Newsletter management is parked in `parked-blueprints/`. The Businesses page shows other industries as "Coming soon".
 - **Brand:** gold sampled from Sean's logo (#f3d295 to #e5bc75), logo in the header, favicon and app icons.

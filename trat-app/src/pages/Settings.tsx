@@ -78,7 +78,7 @@ export default function Settings() {
         </div>
       </Section>
 
-      <Section title="Safety" hint="More controls, the spend cap and the activity log are under Automation.">
+      <Section title="Safety">
         <div className="flex items-center justify-between gap-6">
           <div><div className="font-bold">Pause everything</div><p className="m-0 max-w-[56ch] text-muted">Stops the agent and cancels every action waiting for your approval, until you turn it back on. Your accounts and money stay yours.</p></div>
           <Switch on={state.paused} onChange={(v) => void pause(v)} label="Pause everything" />

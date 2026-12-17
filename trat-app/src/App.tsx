@@ -10,12 +10,8 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Businesses from './pages/Businesses';
 import BusinessDetail from './pages/BusinessDetail';
-import Content from './pages/Content';
 import Settings from './pages/Settings';
 import ComingSoon from './pages/ComingSoon';
-import Automation from './pages/Automation';
-import Results from './pages/Results';
-import Finance from './pages/Finance';
 import Legal from './pages/Legal';
 import Run from './pages/Run';
 import Shops from './pages/Shops';
@@ -46,11 +42,7 @@ export default function App() {
             <Route path="run/:instanceId" element={<Run />} />
             <Route path="shops" element={<Shops />} />
             <Route path="leads" element={<Leads />} />
-            <Route path="content" element={<Content />} />
             <Route path="settings" element={<Settings />} />
-            <Route path="automation" element={<Automation />} />
-            <Route path="results" element={<Results />} />
-            <Route path="finance" element={<Finance />} />
             <Route path="*" element={<ComingSoon title="Page not found" blurb="That page doesn't exist. Use the menu to find your way back." />} />
           </Route>
         </Routes>
