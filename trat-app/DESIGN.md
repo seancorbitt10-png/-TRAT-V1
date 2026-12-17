@@ -14,7 +14,7 @@ Black and gold, taken from the logo (a gold slanted "$" on black). Tokens live i
 | `--chart` | `#f4dba2` | Chart line |
 | `--pos` / `--neg` | `#7fd3a0` / `#f08a72` | Gains and losses only. Never used as the accent |
 
-The light theme keeps the same roles with a deeper gold (`#a87a26`) so text stays readable.
+The light theme keeps the same roles with a deeper gold (`#86601c` for gold text, `#a87a26` for gold buttons with dark text) so text stays readable. `node scripts/test-contrast.mjs --table` checks every colour pair in both themes against WCAG 2.2.
 
 `.gold-text` paints text with the gold gradient (the TRAT wordmark, the name in the greeting).
 

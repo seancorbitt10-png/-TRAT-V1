@@ -1,9 +1,11 @@
 import { History, Lock, OctagonX, ShieldCheck, Wallet } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { APPROVAL_TYPES, tierOf } from '../lib/approvals';
+import { usePause } from '../lib/usePause';
 
 export default function Automation() {
   const { state, set } = useApp();
+  const { pause, message: pauseMsg } = usePause();
   return (
     <div className="flex flex-col gap-4">
       <header className="glass px-7 py-6 sm:px-9">
@@ -14,7 +16,7 @@ export default function Automation() {
       <section className="glass p-7" style={state.paused ? { borderColor: 'var(--neg)' } : undefined}>
         <h2 className="flex items-center gap-2 text-xl"><OctagonX size={19} aria-hidden /> Kill switch</h2>
         <p className="mt-1 max-w-[62ch] text-muted">Stops every action in your accounts right away. Your accounts, your money and your customers stay yours. In the real app this also revokes $TRAT's sign-in tokens.</p>
-        <div className="mt-4"><button className="btn" aria-pressed={state.paused} onClick={() => set({ paused: !state.paused })}>{state.paused ? 'Resume all actions' : 'Pause all actions'}</button></div>
+        <div className="mt-4"><button className="btn" aria-pressed={state.paused} onClick={() => void pause(!state.paused)}>{state.paused ? 'Resume everything' : 'Pause everything'}</button>{pauseMsg && <p className="m-0 mt-2 text-sm" role="status">{pauseMsg}</p>}</div>
       </section>
 
       <section className="glass p-7">

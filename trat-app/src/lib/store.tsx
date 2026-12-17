@@ -3,14 +3,20 @@ import type { PlanId, Skill } from '../types';
 import { getBusiness } from './businesses';
 import type { Note } from './run';
 import { emptyWork, type Work } from './work';
+import { addInstance, clampInstances, migrateStarted, STATE_VERSION, type Instance } from './instances';
 
 export type Theme = 'dark' | 'light';
-/** A business the person has started. Their progress lives in `work`. */
-export interface Started { at: string; niche?: string }
+/** One copy of a business the person has started, keyed by instance id. Its progress lives in `work` under the same id. */
+export type Started = Instance;
+const nameOf = (bizId: string) => getBusiness(bizId)?.name;
+/** Brings saved "started" data from any version up to date, within the cap. Work, notes and chat keep their keys. */
+export const normalizeStarted = (raw: unknown) => clampInstances(migrateStarted(raw, nameOf)).started;
 export type Tier = 'ask' | 'auto';
 export interface AuditEntry { at: string; text: string }
 export interface ChatMsg { id: string; at: string; role: 'user' | 'agent'; text: string }
 export interface AppState {
+  /** Saved-state format, see lib/instances.ts. */
+  v: number;
   theme: Theme;
   /** Demo mode fills the dashboard with sample numbers. Off shows what a brand-new user sees. */
   demo: boolean;
@@ -19,8 +25,9 @@ export interface AppState {
   skill: Skill;
   budget: number;
   autonomy: 'hands-on' | 'balanced' | 'hands-off';
+  /** Running copies, keyed by instance id. At most MAX_BUSINESSES. */
   started: Record<string, Started>;
-  /** Per business: finished tasks, the saved chat, drafts, and answers. This is the agent's memory. */
+  /** Per instance: finished tasks, the saved chat, drafts, and answers. This is the agent's memory. */
   work: Record<string, Work>;
   paused: boolean;
   /** Most $TRAT may spend on your behalf in a month. $0 means it can never spend. */
@@ -36,6 +43,7 @@ export interface AppState {
 
 const KEY = 'trat.proto.v1';
 const DEFAULT: AppState = {
+  v: STATE_VERSION,
   theme: 'dark',
   // Off by default: a new user sees only their own businesses, not made-up numbers. Settings has the switch.
   demo: false,
@@ -66,7 +74,8 @@ function load(): AppState {
         audit: Array.isArray(p.audit) ? p.audit : [],
         notes: Array.isArray(p.notes) ? p.notes : [],
         chat: Array.isArray(p.chat) ? p.chat : [],
-        started: p.started && typeof p.started === 'object' ? p.started : {},
+        v: STATE_VERSION,
+        started: normalizeStarted(p.started),
         work: p.work && typeof p.work === 'object' ? p.work : {},
       };
     }
@@ -79,8 +88,10 @@ function load(): AppState {
 interface Ctx {
   state: AppState;
   set: (patch: Partial<AppState>) => void;
-  start: (id: string, niche?: string) => void;
-  stop: (id: string) => void;
+  /** Starts a new copy of a business. Returns its instance id, or null at the cap. */
+  start: (bizId: string, niche?: string) => (Instance & { id: string }) | null;
+  /** Removes one copy and its chat, drafts and inbox notes. */
+  stop: (instanceId: string) => void;
   /** Change one business's work (tasks, chat, drafts). */
   patchWork: (id: string, fn: (w: Work) => Work) => void;
   /** Replace everything, used when saved data is loaded after sign-in. */
@@ -103,6 +114,8 @@ const AppCtx = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load);
   const [draft, setDraft] = useState('');
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
@@ -125,18 +138,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const start = useCallback(
-    (id: string, niche?: string) =>
-      setState((s) => {
-        const b = getBusiness(id);
-        if (!b || s.started[id]) return s;
-        const now = new Date().toISOString();
-        let w = s.work[id] ?? emptyWork();
-        if (niche?.trim()) w = { ...w, answers: { ...w.answers, 'Who they want to serve': niche.trim().slice(0, 120) } };
-        return withLog({ ...s, started: { ...s.started, [id]: { at: now, niche: niche?.trim() || undefined } }, work: { ...s.work, [id]: w } }, `Started ${b.name}.`);
-      }),
-    [],
-  );
+  const start = useCallback((bizId: string, niche?: string): (Instance & { id: string }) | null => {
+    const b = getBusiness(bizId);
+    if (!b) return null;
+    const now = new Date().toISOString();
+    const rid = Math.random().toString(36).slice(2, 8);
+    const first = addInstance(stateRef.current.started, bizId, b.name, now, niche, () => rid);
+    if ('error' in first) return null;
+    setState((s) => {
+      const r = addInstance(s.started, bizId, b.name, now, niche, () => rid);
+      if ('error' in r) return s;
+      let w = emptyWork();
+      if (niche?.trim()) w = { ...w, answers: { ...w.answers, 'Who they want to serve': niche.trim().slice(0, 120) } };
+      return withLog({ ...s, started: r.started, work: { ...s.work, [r.id]: w } }, `Started ${r.started[r.id].name}.`);
+    });
+    return { id: first.id, ...first.started[first.id] };
+  }, []);
 
   const stop = useCallback(
     (id: string) =>
@@ -145,7 +162,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         delete next[id];
         const work = { ...s.work };
         delete work[id];
-        return withLog({ ...s, started: next, work, notes: s.notes.filter((n) => n.bizId !== id) }, `Removed ${getBusiness(id)?.name ?? id}.`);
+        return withLog({ ...s, started: next, work, notes: s.notes.filter((n) => n.bizId !== id) }, `Removed ${s.started[id]?.name ?? id}.`);
       }),
     [],
   );
@@ -155,7 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const replaceState = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p })), []);
+  const replaceState = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p, v: STATE_VERSION, started: p.started ? normalizeStarted(p.started) : s.started })), []);
 
   const markRead = useCallback(
     (ids?: string[]) =>
