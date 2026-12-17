@@ -18,6 +18,8 @@ export function plainAgentError(code: string): string {
   switch (code) {
     case 'sign_in_required':
       return 'Please sign in again to keep working.';
+    case 'sign_in_not_set_up':
+      return "The agent turns on once sign-in is set up, so only signed-in people can use it. Nothing was sent.";
     case 'rate_limited':
     case 'daily_limit':
       return "You've reached today's limit for the agent. Try again tomorrow, or come back later.";

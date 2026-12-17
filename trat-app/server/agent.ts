@@ -8,7 +8,12 @@ import { connectionsEnabled, supabaseConnStore, type ConnStore } from './connect
 import { actionPrompt, parseActions, saveProposals } from './actions.ts';
 import type { SecretEnv } from './secretbox.ts';
 
-export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & { AGENT_PAUSED?: string; AGENT_MAX_OUTPUT_TOKENS?: string };
+export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & {
+  AGENT_PAUSED?: string;
+  AGENT_MAX_OUTPUT_TOKENS?: string;
+  /** Local development only. Lets the agent answer without sign-in when Supabase is not set up. Never set it in Vercel. */
+  AGENT_ALLOW_ANONYMOUS?: string;
+};
 
 export interface AgentBody {
   message: string;
@@ -114,7 +119,7 @@ export function resetAgentLimits() {
 }
 
 /** HTTP status for each error code the endpoint returns. Codes are safe to show; provider text never is. */
-export const ERROR_STATUS: Record<string, number> = { daily_limit: 429, limit_check_failed: 503, user_paused: 403, not_configured: 503, upstream_refused: 502, upstream_busy: 503, timeout: 504, empty_reply: 502, upstream_error: 502 };
+export const ERROR_STATUS: Record<string, number> = { sign_in_not_set_up: 503, daily_limit: 429, limit_check_failed: 503, user_paused: 403, not_configured: 503, upstream_refused: 502, upstream_busy: 503, timeout: 504, empty_reply: 502, upstream_error: 502 };
 
 /** One log line per AI call, for measuring cost in the Vercel logs. Never contains message text, drafts or keys. */
 export interface UsageLog {
@@ -179,6 +184,9 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
     const u = await verifyUser(env, req.token ?? '', doFetch);
     if (!u) return { status: 401, body: { error: 'sign_in_required' } };
     userId = u.id;
+  } else if (env.AGENT_ALLOW_ANONYMOUS !== '1') {
+    // Paid AI calls never run for strangers. Until sign-in (Supabase) is set up, the agent stays off.
+    return { status: 503, body: { error: 'sign_in_not_set_up' } };
   }
   const parsed = parseAgentBody(req.body);
   if (typeof parsed === 'string') return { status: 400, body: { error: parsed } };

@@ -10,7 +10,7 @@ const fake = (reply = 'Here is the draft.', status = 200, userOk = true) => asyn
   if (url.includes('/auth/v1/user')) return userOk ? { ok: true, status: 200, json: async () => ({ id: 'u1' }) } : { ok: false, status: 401, json: async () => ({}) };
   return { ok: status === 200, status, json: async () => ({ choices: [{ message: { content: reply } }] }) };
 };
-const open = { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-test-12345678', OPENAI_MODEL: 'm1' };
+const open = { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-test-12345678', OPENAI_MODEL: 'm1', AGENT_ALLOW_ANONYMOUS: '1' };
 const authed = { ...open, SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon' };
 const logs = [];
 const run = (o, env = open, f = fake()) => handleAgent({ method: 'POST', ip: '1.1.1.1', body: body(), ...o }, env, f, { log: (l) => logs.push(l) });
@@ -30,6 +30,11 @@ ok(!JSON.stringify(r.body).includes('sk-test'), 'key never in response');
 r = await run({}, { ...open, AGENT_PAUSED: '1' }); ok(r.status === 503 && r.body.error === 'paused', 'kill switch');
 r = await run({}, { ...open, AI_PROVIDER: 'openai', OPENAI_MODEL: '' }); ok(r.status === 503 && r.body.error === 'not_configured', 'not configured');
 
+// no sign-in set up: paid AI calls are refused unless the local-only flag is on
+resetAgentLimits();
+{ const before = calls.length; const { AGENT_ALLOW_ANONYMOUS, ...prod } = open;
+  r = await run({}, prod); ok(r.status === 503 && r.body.error === 'sign_in_not_set_up', 'anonymous calls refused when sign-in is not set up');
+  ok(calls.length === before, 'refused before the provider is called'); }
 // sign-in
 resetAgentLimits();
 r = await run({}, authed); ok(r.status === 401, 'no token refused when sign-in is configured');
@@ -74,7 +79,7 @@ resetAgentLimits();
 r = await run({}, open, async () => { throw new Error('secret provider detail'); }); ok(r.status === 502 && !JSON.stringify(r.body).includes('secret'), 'provider errors hidden');
 r = await run({}, open, fake('x', 500)); ok(r.status === 502 && r.body.error === 'upstream_error', 'provider failure');
 resetAgentLimits();
-const anth = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-test-12345678', ANTHROPIC_MODEL: 'c1' };
+const anth = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-test-12345678', ANTHROPIC_MODEL: 'c1', AGENT_ALLOW_ANONYMOUS: '1' };
 const af = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'From Claude.' }] }) }; };
 r = await run({}, anth, af); ok(r.status === 200 && r.body.reply === 'From Claude.', 'anthropic path');
 const ac = calls.filter((x) => x.url.includes('anthropic.com')).at(-1);

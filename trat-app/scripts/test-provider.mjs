@@ -8,7 +8,7 @@ let n = 0;
 const ok = (c, m) => { n++; if (!c) { console.error('FAIL:', m); process.exit(1); } };
 
 const KEY = 'sk-test-PROVIDERKEY-0001';
-const env = { AI_PROVIDER: 'openai', OPENAI_API_KEY: KEY, OPENAI_MODEL: 'gpt-6.2-sol' };
+const env = { AI_PROVIDER: 'openai', OPENAI_API_KEY: KEY, OPENAI_MODEL: 'gpt-6.2-sol', AGENT_ALLOW_ANONYMOUS: '1' };
 const body = { message: 'Write my first sample issue please', history: [{ role: 'user', text: 'SECRET-USER-TEXT hello' }], business: { name: 'Newsletter management', sells: 'x', how: [] }, answers: { niche: 'PRIVATE-NICHE' }, plan: [], saved: [] };
 const oa = (content, finish = 'stop', usage = { prompt_tokens: 900, completion_tokens: 1000, completion_tokens_details: { reasoning_tokens: 1000 }, prompt_tokens_details: { cached_tokens: 512 } }) =>
   ({ ok: true, status: 200, json: async () => ({ model: 'gpt-6.2-sol', choices: [{ message: { content }, finish_reason: finish }], usage }) });
@@ -76,7 +76,7 @@ ok(r.body.error === 'upstream_error' && !JSON.stringify(r.body).includes(KEY), '
 
 // 7. not configured: no provider call, no log noise
 f = seq(oa('x'));
-({ r, logs, calls } = await call(f, { AI_PROVIDER: 'openai' }));
+({ r, logs, calls } = await call(f, { AI_PROVIDER: 'openai', AGENT_ALLOW_ANONYMOUS: '1' }));
 ok(r.status === 503 && r.body.error === 'not_configured' && calls.length === 0 && logs.length === 0, 'not configured: no call, no log');
 
 // 8. signed-in calls carry a hashed user id, never the id itself
@@ -90,7 +90,7 @@ ok(r.status === 200 && /^[0-9a-f]{16}$/.test(L[0].user) && !JSON.stringify(L).in
 // 9. anthropic cut-off reply also retries once
 const an = (text, stop) => ({ ok: true, status: 200, json: async () => ({ content: text ? [{ type: 'text', text }] : [], stop_reason: stop, usage: { input_tokens: 10, output_tokens: 20 } }) });
 f = seq(an('', 'max_tokens'), an('Claude answer', 'end_turn'));
-({ r, calls } = await call(f, { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-x-12345678', ANTHROPIC_MODEL: 'c' }));
+({ r, calls } = await call(f, { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-x-12345678', ANTHROPIC_MODEL: 'c', AGENT_ALLOW_ANONYMOUS: '1' }));
 ok(r.body.reply === 'Claude answer' && calls.length === 2 && calls[1].max_tokens === RETRY_HARD_MAX, 'anthropic retry');
 
 // 10. smaller worst-case call: 6 history turns, static prompt first
