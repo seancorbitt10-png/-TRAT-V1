@@ -73,8 +73,14 @@ ok(merged[0].read === false, 'replacement comes back unread');
 eq(mergeNotes([n1], []).length, 1, 'empty merge is a no-op');
 eq(mergeNotes([], Array.from({ length: 80 }, (_, i) => ({ ...n1, id: 'n' + i })), 60).length, 60, 'notes capped');
 
-// --- the real Newsletter blueprint, start to finish
-const biz = JSON.parse(readFileSync(new URL('../src/data/businesses/newsletter-management.json', import.meta.url), 'utf8'));
+// --- the live missed-call recovery blueprint: steps in order, every user step a proper handoff
+const mcr = JSON.parse(readFileSync(new URL('../src/data/businesses/missed-call-recovery.json', import.meta.url), 'utf8'));
+eq(mcr.steps.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' '), 'trat:area trat:list YOU:reach trat:demo YOU:agreement trat:setup YOU:forward', 'missed-call recovery step order');
+for (const x of mcr.steps.filter((y) => y.who === 'you')) ok(x.gate && x.why && x.instructions.length >= 2, `missed-call step ${x.id} has gate, why and directions`);
+ok(mcr.steps.find((x) => x.id === 'reach').instructions.some((l) => /Do Not Call/.test(l)), 'outreach step reminds about Do Not Call');
+
+// --- the parked Newsletter blueprint, start to finish (a fixture for the run engine and helper)
+const biz = JSON.parse(readFileSync(new URL('../parked-blueprints/newsletter-management.json', import.meta.url), 'utf8'));
 const s = biz.steps;
 const order = s.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' ');
 eq(order, 'trat:research trat:sample YOU:account YOU:billing YOU:domain YOU:connect YOU:pitch YOU:list YOU:send', 'newsletter step order');

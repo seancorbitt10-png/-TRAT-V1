@@ -93,7 +93,7 @@ export function InboxBell() {
               {state.notes.map((n) => (
                 <li key={n.id}>
                   <Link
-                    to={`/businesses/${n.bizId}`}
+                    to={state.started[n.bizId] ? `/run/${n.bizId}` : '/businesses'}
                     onClick={() => {
                       markRead([n.id]);
                       setOpen(false);

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { freshSession, loadRemote, saveRemote } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
-import { useApp, type AppState } from '../lib/store';
+import { normalizeStarted, useApp, type AppState } from '../lib/store';
 
 /** Keeps a signed-in person's data saved to their account and loads it on any device. Renders nothing. */
 const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
-function pick(r: unknown): Partial<AppState> {
+export function pick(r: unknown): Partial<AppState> {
   if (!isObj(r)) return {};
   const o: Partial<AppState> = {};
-  if (isObj(r.started)) o.started = r.started as AppState['started'];
+  // Old saves (one copy per business) are migrated, and anything over the cap is clamped, before it reaches the app.
+  if (isObj(r.started)) o.started = normalizeStarted(r.started);
   if (isObj(r.work)) o.work = r.work as AppState['work'];
   if (Array.isArray(r.audit)) o.audit = r.audit as AppState['audit'];
   if (Array.isArray(r.notes)) o.notes = r.notes as AppState['notes'];

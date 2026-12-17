@@ -1,0 +1,11 @@
+{
+  "note": "Industries $TRAT may add next, each as its own module on the shared core. Shown as Coming soon; none can be started yet. Nothing here is a promise or a date.",
+  "comingSoon": [
+    { "id": "estimate-follow-up", "name": "Estimate follow-up", "industry": "Contractors and remodelers", "icon": "message-square", "tagline": "Texts homeowners who got an estimate and never answered, so the owner hears back." },
+    { "id": "restoration-response", "name": "Emergency lead response", "industry": "Water and fire restoration", "icon": "phone-call", "tagline": "Answers urgent calls and web requests at any hour and alerts the on-call crew." },
+    { "id": "auto-repair-follow-up", "name": "Repair estimate follow-up", "industry": "Auto repair and collision", "icon": "message-square", "tagline": "Follows up on declined repairs and estimates by text." },
+    { "id": "consult-follow-up", "name": "Consult request follow-up", "industry": "Med spas and clinics", "icon": "phone-missed", "tagline": "Replies to missed calls and consult requests and books them in." },
+    { "id": "new-patient-calls", "name": "New-patient missed calls", "industry": "Dental offices", "icon": "phone-missed", "tagline": "Texts back new-patient calls the front desk could not take." },
+    { "id": "care-inquiries", "name": "Care inquiry response", "industry": "Home care agencies", "icon": "phone-call", "tagline": "Answers families' first calls quickly and passes them to the intake lead." }
+  ]
+}

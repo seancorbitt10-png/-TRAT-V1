@@ -1,17 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChartCandlestick, ChartLine, ChartNoAxesColumn, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { CalendarDays, Inbox, Store } from 'lucide-react';
 import { RunsSummary } from '../components/RunsSummary';
 import { useApp } from '../lib/store';
-import { BUSINESSES, getBusiness, money } from '../lib/businesses';
-import { DEMO_IDS, RANGES, getRange, type RangeKey } from '../lib/series';
-import { PerfChart, type ChartMode } from '../components/PerfChart';
-import { BusinessStrip } from '../components/BusinessStrip';
+import { useAuth } from '../lib/authctx';
+import { getBusiness } from '../lib/businesses';
 import { PlanBadge } from '../components/Badges';
 import { getPlaybook } from '../lib/playbook';
-import { progress } from '../lib/work';
-
-const compareLabel = (r: RangeKey) => (r === '1D' ? 'vs yesterday' : r === 'All' ? '' : r === 'YTD' ? 'vs the same stretch before' : `vs previous ${r.replace('D', '')} days`);
+import { emptyWork, progress } from '../lib/work';
+import { cleanShops, stageCounts, STAGE_LABEL, STAGES } from '../lib/shops';
+import { getLeads } from '../lib/leads';
+import { MCR_ID } from './Shops';
 
 function SetupPhase() {
   const { state } = useApp();
@@ -19,34 +18,34 @@ function SetupPhase() {
   if (ids.length === 0) {
     return (
       <section className="glass p-8 text-center">
-        <h2 className="text-3xl">Start your first business</h2>
-        <p className="mx-auto mt-3 max-w-[52ch] text-muted">
-          Nothing is running yet. Pick a business and your agent works through setup with you. No results yet: connected platforms will show real numbers here.
+        <h2 className="text-3xl">Start missed-call recovery</h2>
+        <p className="mx-auto mt-3 max-w-[56ch] text-muted">
+          Home-service shops miss calls while they're on jobs. You offer them a text-back service, and your agent does the research, scripts and setup with you.
         </p>
-        <Link to="/businesses" className="btn btn-primary mt-6">Browse businesses</Link>
+        <Link to={`/businesses/${MCR_ID}`} className="btn btn-primary mt-6">See how it works</Link>
       </section>
     );
   }
   return (
     <section className="glass p-6 sm:p-8">
-      <h2 className="text-3xl">Setup in progress</h2>
-      <p className="mt-2 max-w-[60ch] text-muted">No results yet. Connected platforms will show real numbers here once a business is live. Until then, keep working through your plan.</p>
-      <ul className="mt-6 flex list-none flex-col gap-3 p-0">
+      <h2 className="text-2xl">Your plan</h2>
+      <ul className="mt-4 flex list-none flex-col gap-3 p-0">
         {ids.map((id) => {
-          const b = getBusiness(id);
+          const inst = state.started[id];
+          const b = getBusiness(inst.bizId);
           if (!b) return null;
-          const tasks = getPlaybook(id)?.tasks ?? [];
-          const { done, pct } = progress(tasks, state.work[id] ?? { done: [], thread: [], artifacts: [], answers: {} });
+          const tasks = getPlaybook(inst.bizId)?.tasks ?? [];
+          const { done, pct } = progress(tasks, state.work[id] ?? emptyWork());
           return (
             <li key={id} className="tile flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="font-bold">{b.name}</span><PlanBadge plan={b.plan} /></div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.name} setup progress`}>
+                <div className="flex items-center gap-2"><span className="font-bold">{inst.name}</span><PlanBadge plan={b.plan} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${inst.name} plan progress`}>
                   <div className="h-full rounded-full bg-[var(--accent-solid)]" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-1 text-xs text-muted">{tasks.length ? `${done} of ${tasks.length} steps done` : 'Not available yet'}</div>
               </div>
-              <Link to={`/businesses/${id}`} className="btn">Open</Link>
+              <Link to={`/run/${id}`} className="btn">Open</Link>
             </li>
           );
         })}
@@ -55,89 +54,58 @@ function SetupPhase() {
   );
 }
 
+/** Real counts only: shops by stage from the person's own list, and leads passed to them. No made-up numbers. */
+function Pipeline() {
+  const { state } = useApp();
+  const auth = useAuth();
+  const [leads, setLeads] = useState<number | null>(null);
+  const shops = useMemo(() => Object.entries(state.started).filter(([, i]) => i.bizId === MCR_ID).flatMap(([id]) => cleanShops(state.work[id]?.shops)), [state.started, state.work]);
+  useEffect(() => {
+    if (!auth.enabled || !auth.session) return;
+    let live = true;
+    void auth.token().then(getLeads).then((r) => live && setLeads('leads' in r ? r.leads.filter((l) => l.status === 'assigned' || l.status === 'new').length : null));
+    return () => { live = false; };
+  }, [auth.enabled, auth.session]);
+  if (!Object.values(state.started).some((i) => i.bizId === MCR_ID)) return null;
+  const c = stageCounts(shops);
+  return (
+    <section className="glass p-6 sm:p-8" aria-labelledby="pipeline">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="pipeline" className="flex items-center gap-2 text-2xl"><Store size={22} aria-hidden /> Your shops</h2>
+        <div className="flex gap-2">
+          <Link to="/shops" className="btn">Open shops</Link>
+          <Link to="/leads" className="btn"><Inbox size={16} aria-hidden /> Leads{leads ? ` (${leads})` : ''}</Link>
+        </div>
+      </div>
+      <dl className="m-0 mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {STAGES.map((s) => (
+          <div key={s} className="tile p-3">
+            <dt className="text-xs text-muted">{STAGE_LABEL[s]}</dt>
+            <dd className="m-0 text-2xl font-extrabold tabular-nums">{c[s]}</dd>
+          </div>
+        ))}
+      </dl>
+      {shops.length === 0 && <p className="m-0 mt-4 text-sm text-muted">No shops yet. Ask your agent to help you build your first list.</p>}
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { state } = useApp();
-  const [range, setRange] = useState<RangeKey>('30D');
-  const [mode, setMode] = useState<ChartMode>('line');
-  const [sel, setSel] = useState<string | null>(null);
-
   const now = new Date();
   const hr = now.getHours();
   const greeting = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-
-  // Only blueprints that are live in the catalog. Parked ones must not feed the demo chart either.
-  const demoIds = useMemo(() => DEMO_IDS.filter((id) => getBusiness(id)), []);
-  const owned = useMemo(() => demoIds.map((id) => getBusiness(id)).filter(Boolean) as typeof BUSINESSES, [demoIds]);
-  const active = sel ? [sel] : demoIds;
-  const data = useMemo(() => getRange(active, range), [active.join('|'), range]);
-  const selected = sel ? getBusiness(sel) : null;
-  const up = data.total >= 0;
-
   return (
     <div className="flex flex-col gap-4">
       <header className="glass flex flex-wrap items-center justify-between gap-4 px-7 py-6 sm:px-9">
         <h1 className="text-[clamp(30px,4.2vw,54px)] leading-none">
           {greeting}, <span className="gold-text">{state.name}.</span>
         </h1>
-        <div className="flex items-center gap-3">
-          <div className="btn !h-12 pointer-events-none !px-5 !font-normal text-[15px]"><CalendarDays size={20} aria-hidden />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
-        </div>
+        <div className="btn !h-12 pointer-events-none !px-5 !font-normal text-[15px]"><CalendarDays size={20} aria-hidden />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
       </header>
-
       <RunsSummary />
-
-      {!state.demo ? (
-        <SetupPhase />
-      ) : (
-        <section className="glass p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="flex flex-wrap items-center gap-3 text-3xl">
-                {selected ? selected.name : 'Overall performance'}
-                {selected && (
-                  <button className="btn !h-8 !gap-1.5 !px-3 !text-[13px] !font-medium" onClick={() => setSel(null)} aria-label="Back to all businesses">All businesses <X size={14} aria-hidden /></button>
-                )}
-              </h2>
-              <p className="mt-1 text-muted">
-                {selected ? (
-                  <>
-                    Just this business · <Link to={`/businesses/${selected.id}`} className="underline">View blueprint</Link>
-                  </>
-                ) : (
-                  'All businesses (combined)'
-                )}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="tile flex p-1" role="group" aria-label="Chart type">
-                <button className="chip" aria-pressed={mode === 'line'} onClick={() => setMode('line')}><ChartLine size={15} /> Line</button>
-                <button className="chip" aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}><ChartCandlestick size={15} /> Candles</button>
-                <button className="chip" aria-pressed={mode === 'bar'} onClick={() => setMode('bar')}><ChartNoAxesColumn size={15} /> Bar</button>
-              </div>
-              <div className="tile flex p-1" role="group" aria-label="Time range">
-                {RANGES.map((r) => (
-                  <button key={r} className="chip" aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-end gap-x-5 gap-y-1">
-            <div className="text-[clamp(36px,5vw,58px)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{money(data.total, true)}</div>
-            <div className="pb-1 text-sm font-semibold tabular-nums" style={{ color: up ? 'var(--pos)' : 'var(--neg)' }}>
-              {up ? <TrendingUp className="mr-1 inline" size={15} /> : <TrendingDown className="mr-1 inline" size={15} />}
-              {data.pct === null ? '' : `${data.pct >= 0 ? '+' : ''}${data.pct.toFixed(1)}% `}
-              <span className="font-normal text-muted">{compareLabel(range)}</span>
-            </div>
-            <span className="mb-1 rounded-full border border-line px-3 py-0.5 text-xs font-semibold text-muted">Demo data</span>
-          </div>
-
-          <div className="mt-4"><PerfChart points={data.points} mode={mode} /></div>
-          <p className="mt-1 text-xs text-faint">Net = revenue minus running costs. Your plan fee isn't included. These numbers are made up for the demo and aren't typical results.</p>
-
-          <div className="mt-4"><BusinessStrip items={owned} selected={sel} onSelect={setSel} /></div>
-        </section>
-      )}
+      <Pipeline />
+      <SetupPhase />
     </div>
   );
 }

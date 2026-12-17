@@ -1,0 +1,90 @@
+{
+  "intro": "Here is how we run missed-call recovery together. Pick a step and I will focus on it. I do the research, writing and setup; you talk to shop owners, agree terms and approve anything that goes to other people.",
+  "tasks": [
+    {
+      "id": "area",
+      "title": "Pick your area and trades",
+      "who": "agent",
+      "blurb": "Choose where you work and which home-service trades to start with.",
+      "fromSteps": ["area"],
+      "focus": "Help the person choose one service area and up to three home-service trades (for example HVAC, plumbing, electrical, roofing) to offer missed-call recovery to.",
+      "actions": [
+        { "id": "choose", "label": "Help me choose", "kind": "ai", "saveAs": "My area and trades", "instruction": "Ask up to three short questions: where the person lives, which trades they know or have contacts in, and how far they will travel for a meeting. Then suggest one area and two or three trades, with one honest sentence each on why missed calls matter in that trade. Do not claim results or income." }
+      ]
+    },
+    {
+      "id": "list",
+      "title": "Build your shop list",
+      "who": "both",
+      "blurb": "Find shops worth talking to. I give you search phrases and organize what you find; nobody is contacted.",
+      "fromSteps": ["list"],
+      "focus": "Help the person build a list of home-service shops worth contacting, using only public information. Never invent shops or contact details.",
+      "actions": [
+        { "id": "checklist", "label": "What makes a good shop to call", "kind": "ai", "saveAs": "Shop checklist", "instruction": "Write a short checklist of signs a home-service shop misses calls (small office, owner in the field, no after-hours answering, weekend emergency work), ten search phrases for the person's area and trades, and where public phone numbers usually appear. Do not list real businesses." },
+        { "id": "organize", "label": "Organize my list", "kind": "ai", "saveAs": "Shop list", "instruction": "Ask the person to paste the shops they found (name, trade, website, phone, anything they noticed). Turn it into a clean table, mark missing details, and suggest which three to call first and why. Use only what they pasted." },
+        { "id": "auto", "label": "Find shops for me", "kind": "locked", "reason": "This uses a business search service. It switches on once the search key is set up for $TRAT, and then the finder appears below." }
+      ]
+    },
+    {
+      "id": "scripts",
+      "title": "Get your call script",
+      "who": "agent",
+      "gate": "approval",
+      "blurb": "What to say when you call or visit an owner. You make the calls; I write the words.",
+      "fromSteps": ["reach"],
+      "focus": "Write short, honest scripts for the person to use when contacting home-service shop owners about missed-call recovery.",
+      "actions": [
+        { "id": "call", "label": "Write my call script", "kind": "ai", "saveAs": "Call script", "instruction": "Write a call script under 150 words: a friendly opener, one sentence on what missed-call recovery does (a missed caller gets a text from the shop within a minute and can book), one question about what happens to their calls when nobody picks up, an offer of a two-minute live demo, and a polite exit. Add a two-line reminder to check the Do Not Call list and call during business hours. Never pitch by text message." },
+        { "id": "email", "label": "Write a follow-up email", "kind": "ai", "saveAs": "Follow-up email", "instruction": "Write a short follow-up email to send after a call or visit. Honest and low-pressure, with the demo offer. Include an unsubscribe line and [your mailing address]. Leave the price as [your price]." },
+        { "id": "objections", "label": "Prepare for objections", "kind": "ai", "saveAs": "Objection answers", "instruction": "List the six objections a home-service shop owner is most likely to raise (we answer every call, we have an answering service, customers hate texts, I tried software before, privacy, cost) with a short honest reply to each. Never promise results." }
+      ]
+    },
+    {
+      "id": "demo",
+      "title": "Prepare the demo",
+      "who": "both",
+      "blurb": "Fill in the shop's details and run the text-back test so the owner sees replies in their own shop's voice.",
+      "fromSteps": ["demo"],
+      "focus": "Help the person prepare a demo for one specific shop using only facts the person gives you or that appear on the shop's public website.",
+      "actions": [
+        { "id": "summary", "label": "Write the one-page summary", "kind": "ai", "saveAs": "Shop one-pager", "instruction": "Ask which shop the demo is for and what the person knows about it. Write a one-page summary for the owner: what happens when a call is missed, what the text says, how booking alerts reach the owner, what the owner controls, how STOP works, and what is not included. Leave the price as [your price]. No promises about results." },
+        { "id": "test", "label": "How do I run the test?", "kind": "ai", "instruction": "Explain in four short steps how to fill in the shop setup on the shop's card in Shops and use the text-back test there to play a missed caller. Say that the test sends nothing to anyone." }
+      ]
+    },
+    {
+      "id": "agreement",
+      "title": "Agree terms with the shop",
+      "who": "you",
+      "gate": "approval",
+      "blurb": "Price, start date and how either side can stop. This is between you and the owner.",
+      "fromSteps": ["agreement"],
+      "focus": "Help the person prepare for agreeing terms with a shop owner. The person sets their own price; never suggest a number or predict earnings.",
+      "actions": [
+        { "id": "checklist", "label": "What should we agree on?", "kind": "ai", "saveAs": "Agreement checklist", "instruction": "Write a plain checklist of what to agree with the owner before going live: price as [your price], billing date, start date, how either side stops, the owner's written OK that the line may text people who called the shop, who gets booking alerts, and what happens to message records when service ends. Add one line suggesting a lawyer reviews any written agreement." }
+      ]
+    },
+    {
+      "id": "golive",
+      "title": "Set up and go live",
+      "who": "both",
+      "gate": "info",
+      "blurb": "Finish the shop setup, switch on its line and forward missed calls to it.",
+      "fromSteps": ["setup", "forward"],
+      "focus": "Walk the person through finishing a shop's setup and going live: shop details, the text-back test, the phone line, and conditional call forwarding at the shop's phone company.",
+      "actions": [
+        { "id": "guide", "label": "Walk me through it", "kind": "ai", "instruction": "Guide the person through going live one short step at a time, starting with the first step they have not done. Ask them to tell you when each step is finished. If the phone line is not switched on for their account yet, say so plainly and stop at the test." },
+        { "id": "forwarding", "label": "Help with call forwarding", "kind": "ai", "instruction": "Ask which phone company or phone system the shop uses. Explain in plain words what 'forward when busy or no answer' means, that the owner or the phone company sets it, and how to test it by calling and letting it ring out. Do not invent menu paths for a specific company; suggest the owner search that company's help pages or call them." }
+      ]
+    },
+    {
+      "id": "monthly",
+      "title": "Monthly check-in with the owner",
+      "who": "agent",
+      "blurb": "A short summary for each live shop: calls caught, replies, bookings and anything to change.",
+      "focus": "Help the person write an honest monthly summary for a live shop, using only numbers the person gives or that appear on the shop's card.",
+      "actions": [
+        { "id": "summary", "label": "Draft the monthly summary", "kind": "ai", "saveAs": "Monthly summary", "instruction": "Ask for the month's numbers for the shop (missed calls caught, callers who replied, jobs booked, STOP requests) and any owner feedback. Write a short, honest summary for the owner with one suggested change. Use only the numbers given and never estimate revenue." }
+      ]
+    }
+  ]
+}
