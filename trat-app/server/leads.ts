@@ -51,7 +51,7 @@ async function ipHash(ip: string): Promise<string> {
   return Array.from(new Uint8Array(d).slice(0, 8), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-/** POST /api/shop-request: public, no sign-in. Saved only with the server's own key; nobody can read it back from here. */
+/** POST /api/leads: public, no sign-in. Saved only with the server's own key; nobody can read it back from here. */
 export async function handleShopRequest(req: { method: string; ip: string; body: unknown; now?: number }, env: LeadEnv, doFetch: Fetch): Promise<Result> {
   if (req.method !== 'POST') return { status: 405, body: { error: 'method_not_allowed' } };
   if (env.LEADS_PAUSED === '1') return { status: 503, body: { error: 'paused' } };

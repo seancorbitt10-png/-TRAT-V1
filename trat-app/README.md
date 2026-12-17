@@ -18,7 +18,7 @@ A failing test blocks the Vercel build, and the previous deployment stays live.
 ## What is on main today (Dec 17, 2026)
 - **One live business:** missed-call recovery (`src/data/businesses/missed-call-recovery.json`, playbook in `src/data/playbooks/missed-call-recovery.json`). Newsletter management and eight others are parked in `parked-blueprints/` and are not loaded.
 - **Shops** (`src/pages/Shops.tsx`, `src/lib/shops.ts`): the operator's list of shops by stage, notes, each shop's setup (`src/lib/shopSetup.ts`) and a text-back test that sends nothing.
-- **Lead supply:** public page `/#/for-shops` and `POST /api/shop-request` (`server/leads.ts`); operators see requests assigned to them on **Leads** (`GET /api/leads`).
+- **Lead supply:** public page `/#/for-shops` and `POST /api/leads` (`server/leads.ts`); operators see requests assigned to them on **Leads** (`GET /api/leads`).
 - **Phone lines** (`server/lines.ts`, `server/recovery.ts`): Twilio missed-call and text webhooks, off until the steps in `DEPLOY.md` section 4 are done.
 - **Agent endpoint:** `POST /api/agent`. It refuses every call until sign-in is set up. The text-back test uses the same endpoint with `mode: "textback"`.
 - **Sign-in and saved state** through Supabase when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set at build time.

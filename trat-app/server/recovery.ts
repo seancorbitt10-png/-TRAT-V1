@@ -1,5 +1,5 @@
 // Missed-call recovery: what the AI may say when it texts a shop's missed caller, and how a shop's setup is checked.
-// Used by the text-back test (POST /api/agent with mode "textback") and by the live phone line (api/twilio-sms.ts).
+// Used by the text-back test (POST /api/agent with mode "textback") and by the live phone line (api/twilio.ts).
 // Erasable TypeScript only (node tests import it directly).
 
 import type { ShopSetup } from '../src/lib/shopSetup.ts';

@@ -41,7 +41,7 @@ The code is in `server/lines.ts` and stays off (404) until every step below is d
 1. Supabase (section 2) with the service-role key, and run `supabase/schema.sql` again (it adds `shop_requests`, `recovery_lines`, `recovery_optouts`, `recovery_messages`).
 2. A Twilio account, upgraded from trial, with a spend limit and usage alerts.
 3. A2P 10DLC registration (brand and campaign) in Twilio before any business texts go out. Unregistered texts to US numbers are blocked or filtered.
-4. One Twilio number per shop. On the number: "A call comes in" webhook `POST https://hellostrat.com/api/twilio-voice`, "A message comes in" webhook `POST https://hellostrat.com/api/twilio-sms`.
+4. One Twilio number per shop. On the number: "A call comes in" webhook `POST https://hellostrat.com/api/twilio?event=voice`, "A message comes in" webhook `POST https://hellostrat.com/api/twilio?event=sms`.
 5. In Supabase, insert one `recovery_lines` row per shop: `owner_id` (the operator's user id), `twilio_number` (E.164, for example +14045550123), `enabled=true`. The operator then fills the shop's setup and alert phone in the app.
 6. In Vercel: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `RECOVERY_WEBHOOK_BASE=https://hellostrat.com`, optional `RECOVERY_VOICE_NOTE_URL`, then `RECOVERY_LINES_ENABLED=1`. Redeploy.
 7. The shop sets "forward when not answered" from its main line to the Twilio number. Test with a call from your own phone first.
@@ -55,7 +55,7 @@ Shops fill in the public page `hellostrat.com/#/for-shops`. Requests land in `sh
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.
 - `POST /api/agent` with no sign-in returns 503 `sign_in_not_set_up` until Supabase is set up.
-- `POST /api/shop-request` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio-voice` returns 404 until the lines are on.
+- `POST /api/leads` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio?event=voice` returns 404 until the lines are on.
 - `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
 - Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
 

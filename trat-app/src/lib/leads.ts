@@ -34,7 +34,7 @@ export interface ShopRequestForm {
 }
 
 export async function sendShopRequest(f: ShopRequestForm): Promise<'ok' | string> {
-  const res = await fetch('/api/shop-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(f) }).catch(() => null);
+  const res = await fetch('/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(f) }).catch(() => null);
   if (!res) return 'network';
   const j = (await res.json().catch(() => ({}))) as { error?: string };
   return res.ok ? 'ok' : j.error || 'failed';

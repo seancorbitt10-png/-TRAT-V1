@@ -1,6 +1,7 @@
 // Missed-call recovery: shop setup, the text-back test, the shops list, lead supply and the live phone lines.
 // Fake providers, fake Twilio, fake database. No network, no keys.
 import { createHmac } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { parseShop, splitAlert, keyword, shopContext, RECOVERY_PROMPT, defaultGreeting } from '../server/recovery.ts';
 import { handleAgent, resetAgentLimits } from '../server/agent.ts';
 import { parseShopRequest, handleShopRequest, handleLeads, resetLeadLimits, LL } from '../server/leads.ts';
@@ -106,7 +107,7 @@ ok((await handleLeads({ method: 'GET', token: 'good' }, {}, f)).body.error === '
 
 // ---- phone lines: signatures
 const token = 'twilio-token';
-const url = 'https://hellostrat.com/api/twilio-sms';
+const url = 'https://hellostrat.com/api/twilio?event=sms';
 const params = { To: '+17705550199', From: '+14045550123', Body: 'My AC is out' };
 const ref = createHmac('sha1', token).update(url + Object.keys(params).sort().map((k) => k + params[k]).join('')).digest('base64');
 ok((await twilioSignature(token, url, params)) === ref, 'signature matches Twilio\'s algorithm');
@@ -126,70 +127,70 @@ const signed = async (path, prm) => ({ url: 'https://hellostrat.com' + path, par
 
 // voice
 let store = memStore(); f = twilio();
-let v = await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' }), { ...lineEnv, RECOVERY_LINES_ENABLED: '' }, f, store);
+let v = await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' }), { ...lineEnv, RECOVERY_LINES_ENABLED: '' }, f, store);
 ok(v.status === 404 && !f.calls.length, 'voice webhook off until enabled');
-v = await handleVoice({ ...(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' })), signature: 'forged' }, lineEnv, f, store);
+v = await handleVoice({ ...(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' })), signature: 'forged' }, lineEnv, f, store);
 ok(v.status === 403 && !f.calls.length, 'forged voice webhook refused');
-v = await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
+v = await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
 const txt = f.calls.find((c) => c.u.includes('Messages.json'));
 ok(v.status === 200 && v.twiml.includes('<Say>') && v.twiml.includes('Acme Heating') && v.twiml.includes('<Hangup/>'), 'missed caller hears a short message');
 ok(txt && new URLSearchParams(txt.init.body).get('Body') === 'Hi from Acme!' && new URLSearchParams(txt.init.body).get('To') === '+14045550123' && new URLSearchParams(txt.init.body).get('From') === LINE.number, 'missed caller gets the shop\'s first text from the shop\'s line');
 ok(txt.init.headers.authorization.startsWith('Basic '), 'Twilio called with account credentials');
 f.calls.length = 0;
-await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
+await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
 ok(!f.calls.length, 'a quick redial does not send a second text');
-v = await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550124' }), { ...lineEnv, RECOVERY_VOICE_NOTE_URL: 'https://cdn.example/note.mp3' }, f, store);
+v = await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550124' }), { ...lineEnv, RECOVERY_VOICE_NOTE_URL: 'https://cdn.example/note.mp3' }, f, store);
 ok(v.twiml.includes('<Play>https://cdn.example/note.mp3</Play>'), 'recorded note used when set');
 store = memStore(); store.st.opt.add('+14045550123'); f = twilio();
-await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
+await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
 ok(!f.calls.length, 'opted-out callers are never texted');
 store = memStore(); f = twilio();
-await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: 'anonymous' }), lineEnv, f, store);
+await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: 'anonymous' }), lineEnv, f, store);
 ok(!f.calls.length, 'blocked caller ID gets no text');
 store = memStore({ line: { ...LINE, enabled: false } }); f = twilio();
-v = await handleVoice(await signed('/api/twilio-voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
+v = await handleVoice(await signed('/api/twilio?event=voice', { To: LINE.number, From: '+14045550123' }), lineEnv, f, store);
 ok(!f.calls.length && v.twiml.includes('not taking calls'), 'a line that is off texts nobody');
 
 // sms
 store = memStore(); f = twilio();
-let m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+let m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 const aiCall = f.calls.find((c) => c.u.includes('openai'));
 const alertCall = f.calls.find((c) => c.u.includes('Messages.json'));
 ok(m.status === 200 && m.twiml.includes('<Message>When is a good time to call?</Message>') && !m.twiml.includes('ALERT'), 'caller gets the AI reply without the alert line');
 ok(JSON.parse(aiCall.init.body).messages[0].content.includes('Acme Heating') && JSON.parse(aiCall.init.body).max_completion_tokens === 300, 'AI answers from the shop setup, briefly');
 ok(alertCall && new URLSearchParams(alertCall.init.body).get('To') === LINE.alert_phone && new URLSearchParams(alertCall.init.body).get('Body').includes('AC out, 30188'), 'owner gets the alert');
 ok(store.st.log.map((x) => x.dir).join(',') === 'in,alert,out', 'every text is logged');
-m = await handleSms({ ...(await signed('/api/twilio-sms', params)), signature: 'nope' }, lineEnv, f, store);
+m = await handleSms({ ...(await signed('/api/twilio?event=sms', params)), signature: 'nope' }, lineEnv, f, store);
 ok(m.status === 403, 'forged text refused');
 store = memStore(); f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', { ...params, Body: 'STOP' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, Body: 'STOP' }), lineEnv, f, store);
 ok(m.twiml.endsWith('<Response></Response>') && store.st.opt.has(params.From) && !f.calls.length, 'STOP opts out with no AI call');
-m = await handleSms(await signed('/api/twilio-sms', { ...params, Body: 'are you there' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, Body: 'are you there' }), lineEnv, f, store);
 ok(!f.calls.length && !m.twiml.includes('<Message>'), 'opted-out caller gets nothing');
-m = await handleSms(await signed('/api/twilio-sms', { ...params, Body: 'start' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, Body: 'start' }), lineEnv, f, store);
 ok(!store.st.opt.has(params.From) && m.twiml.includes('opted back in'), 'START opts back in');
-m = await handleSms(await signed('/api/twilio-sms', { ...params, Body: 'HELP' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, Body: 'HELP' }), lineEnv, f, store);
 ok(m.twiml.includes('Reply STOP') && !f.calls.length, 'HELP answered without AI');
 store = memStore({ sent: { caller: LIM.callerRepliesPerDay, line: 0 } }); f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 ok(!f.calls.length && !m.twiml.includes('<Message>'), 'per-caller daily cap');
 store = memStore({ sent: { caller: 0, line: LIM.lineRepliesPerDay } }); f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 ok(!f.calls.length, 'per-line daily cap');
 store = memStore(); store.sentToday = async () => { throw new Error('db down'); }; f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 ok(!f.calls.length, 'limits fail closed');
 store = memStore(); f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', { ...params, Body: 'card 4242 4242 4242 4242' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, Body: 'card 4242 4242 4242 4242' }), lineEnv, f, store);
 ok(!f.calls.length && m.twiml.includes('Please don&apos;t send card numbers'), 'card numbers never reach the AI');
 store = memStore(); f = twilio('Hi </Message><Redirect>https://evil.example</Redirect>');
-m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 ok(!m.twiml.includes('<Redirect>') && m.twiml.includes('&lt;Redirect&gt;'), 'AI text cannot inject TwiML');
 store = memStore(); f = async (u) => (u.includes('openai') ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, status: 201, json: async () => ({}) });
-m = await handleSms(await signed('/api/twilio-sms', params), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', params), lineEnv, f, store);
 ok(m.twiml.includes('will get back to you soon') && store.st.log.some((x) => x.dir === 'alert'), 'AI failure: caller gets a holding reply and the owner is alerted');
 store = memStore(); f = twilio();
-m = await handleSms(await signed('/api/twilio-sms', { ...params, To: '+10000000000' }), lineEnv, f, store);
+m = await handleSms(await signed('/api/twilio?event=sms', { ...params, To: '+10000000000' }), lineEnv, f, store);
 ok(!f.calls.length && !m.twiml.includes('<Message>'), 'unknown line answers nothing');
 
 // operator line settings
@@ -202,5 +203,9 @@ r = await handleMyLines({ method: 'POST', token: 'good', body: { id: '123e4567-e
 const patch = f.calls.find((c) => c.init.method === 'PATCH');
 ok(r.status === 200 && patch.url.includes('user_id=eq.u1') && Object.keys(JSON.parse(patch.init.body)).sort().join() === 'alert_phone,shop' && patch.init.headers.authorization === 'Bearer good', 'operator saves only setup and alert phone, on their own line, with their own token');
 ok((await handleMyLines({ method: 'GET', token: 'bad' }, svcEnv, f)).status === 401, 'lines need sign-in');
+
+// Vercel's Hobby plan refuses a deployment with more than 12 functions (found on the Dec 17 preview).
+const fns = readdirSync(new URL('../api/', import.meta.url)).filter((x) => /\.(ts|js|mjs)$/.test(x));
+ok(fns.length <= 12, `at most 12 serverless functions for the Hobby plan (found ${fns.length})`);
 
 console.log(`missed-call recovery ok: ${n} checks`);

@@ -3,7 +3,7 @@
 First written Nov 29, 2026. Status updated Dec 17, 2026. Older sections below are kept as a record; where they say something does not exist yet, this section is current.
 
 ## Missed-call recovery (added Dec 17, 2026)
-- **Twilio webhooks** (`/api/twilio-voice`, `/api/twilio-sms`) return 404 unless `RECOVERY_LINES_ENABLED=1`, and 403 unless Twilio's HMAC-SHA1 signature matches `RECOVERY_WEBHOOK_BASE` plus the path (constant-time compare).
+- **Twilio webhooks** (`/api/twilio?event=voice` and `?event=sms`) return 404 unless `RECOVERY_LINES_ENABLED=1`, and 403 unless Twilio's HMAC-SHA1 signature matches `RECOVERY_WEBHOOK_BASE` plus the path (constant-time compare).
 - **Texting rules:** STOP, START and HELP are handled before anything else and STOP is stored per line; the greeting says the text is automated and how to stop. Callers texting something that looks like a secret get no AI reply.
 - **Cost caps:** 15 AI replies per caller and 300 per line a day, one greeting per caller per 10 minutes, all failing closed if the database check errors; 11-second timeout and 300-token cap per reply.
 - **Prompt injection:** shop details and caller texts are wrapped as data; the alert marker is stripped from shop data; the model may not invent prices, bookings or a human identity.

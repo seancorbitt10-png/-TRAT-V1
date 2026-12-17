@@ -3,7 +3,7 @@
     "api/agent.ts": {
       "maxDuration": 60
     },
-    "api/twilio-sms.ts": {
+    "api/twilio.ts": {
       "maxDuration": 20
     }
   },
