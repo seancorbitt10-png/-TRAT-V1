@@ -21,7 +21,8 @@ Since Dec 17 the product is one business, missed-call recovery for home-service 
 | Sign-in, saved state in Supabase | built | test-agent | Supabase project and `VITE_SUPABASE_*` |
 | Hard daily allowance per user | built | test-usage | service-role key |
 | Up to 3 running copies of a business | built | test-instances | |
-| Dashboard with real shop counts (no sample chart) | live | | |
+| Dashboard chart (Line / Candles / Bar, stock-style range bar under it) counting real shop activity; empty state with no data | live | test-activity | |
+| Still background (hover lift and glow removed), sidebar: Dashboard, Shops, Leads, Businesses, Settings | live | test-activity | |
 | No income projections in data, UI, prompts, docs | live | validate, test-honesty | |
 | Legal draft pages | live | test-legal | lawyer review |
 | Export my data / Delete my account | live / built | test-legal, test-account | service-role key for delete |

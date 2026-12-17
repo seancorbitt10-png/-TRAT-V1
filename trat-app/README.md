@@ -27,7 +27,8 @@ A failing test blocks the Vercel build, and the previous deployment stays live.
 `docs/status.md` lists every feature and whether it is built, tested, live or blocked.
 
 ## Where things live
-- `src/pages`: Dashboard, Shops, Leads, ForShops, Businesses, BusinessDetail, Run, Automation, Results, Content, Finance, Settings, Legal.
+- `src/pages`: Dashboard, Shops, Leads, ForShops, Businesses, BusinessDetail, Run, Settings, Legal.
+- `src/lib/activity.ts`: real activity counts for the dashboard chart (`PerfChart`, `RangeBar`).
 - `src/lib/work.ts`: per-business work model (thread, drafts, answers) and `splitDrafts`, which turns `<<<DRAFT: Title>>> ... <<<END>>>` blocks into Saved work.
 - `src/lib/useAgent.ts`, `src/lib/agent.ts`: the browser side of the agent call. `src/lib/secrets.ts`: refuses text that looks like a password, key or card number before it is sent.
 - `src/lib/store.tsx`: app state, saved to localStorage and (when signed in) to Supabase `app_state`.
@@ -50,6 +51,7 @@ Business files describe effort, tools, costs to run and what the user must do. T
 | `test-run.mjs` | the step engine and helper, including secret refusal |
 | `test-agent.mjs` | agent endpoint: method, kill switch, body checks, secret refusal, limits, prompt |
 | `test-work.mjs` | work model and `splitDrafts` |
+| `test-activity.mjs` | dashboard chart counts only real shop activity; still background; trimmed sidebar |
 | `test-recovery.mjs` | shop setup, text-back prompt and alerts, shops list, shop requests, Twilio signature, STOP/HELP, caps, line edits |
 | `test-fuzz.mjs` | random and hostile inputs to `parseAgentBody` and `splitDrafts` |
 | `test-legal.mjs` | legal pages, links and data export |
