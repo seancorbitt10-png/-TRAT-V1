@@ -11,40 +11,62 @@ Keys live only in Vercel environment variables. Never put a value in a file in t
 | `OPENAI_API_KEY` | server | sensitive |
 | `OPENAI_MODEL` | server | the code does not guess a model |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | server | only with `AI_PROVIDER=anthropic` |
-| `AGENT_MAX_OUTPUT_TOKENS` | server | output cap per call, 200 to 3000 (default 1500 on main, 1000 after PR #1) |
+| `AGENT_MAX_OUTPUT_TOKENS` | server | output cap per call, 200 to 3000 (default 1000) |
 | `AGENT_USER_DAILY_CAP` | server | per-user daily calls (default 60). On main this is in memory, so only a speed bump |
 | `AGENT_PAUSED` | server | `1` stops every AI call at once (global kill switch) |
 
 `VITE_LIVE_AI` is no longer read by anything and can be deleted from Vercel. `/api/chat` is retired (410).
 
-Set a monthly spend limit on the AI provider's dashboard. Until sign-in is on, that limit is the real cap.
+Set a monthly spend limit on the AI provider's dashboard.
+
+Since Dec 17 the agent refuses every AI call with `sign_in_not_set_up` until sign-in (section 2) is set up, so nobody can run up the bill without an account. `AGENT_ALLOW_ANONYMOUS=1` turns that off; it exists for tests and must never be set in Vercel.
 
 ## 2. Sign-in and saved data (Supabase)
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor (run the whole file again after a PR that changes it; it is written to be re-run). Keep email confirmation on.
 2. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public-safe; security comes from row-level security in the schema). They are read at **build** time, so redeploy after adding them. The build also adds the Supabase origin to the Content-Security-Policy.
-3. With these set, sign-in appears, state syncs to the `app_state` table, and anonymous AI calls are refused.
+3. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only.
 
-## 3. Server-only keys added by the open pull requests
-These do nothing on main. They turn features on once PR #1 or PR #2 is merged. Mark each as sensitive. Never put them in a `VITE_` variable, because those are sent to the browser.
+## 3. Server-only keys
+Mark each as sensitive. Never put them in a `VITE_` variable, because those are sent to the browser.
 | Variable | Turns on | Without it |
 |---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the hard daily allowance in the database (PR #1), account deletion and connections (PR #2) | in-memory limit only; delete account says "not available" |
-| `CONNECTIONS_KEY` | Settings > Connections (PR #2). 32 random bytes, base64, for example `openssl rand -base64 32` | Connections says "Not available yet" |
-| `GOOGLE_PLACES_API_KEY` | "Find prospects" (PR #2). Set a quota and budget alert in Google Cloud | the action stays locked with a plain explanation |
-| `AGENT_RETRY_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`, `OPENAI_REASONING_EFFORT`, `OPENAI_RETRY_REASONING_EFFORT` | optional tuning (PR #1) | safe defaults |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the hard daily allowance, account deletion, the "For shops" request form and the phone lines | in-memory limit only; the request form says "not set up yet" |
+| `GOOGLE_PLACES_API_KEY` | "Find shops for me" on the shop list. Set a quota and budget alert in Google Cloud | the action stays locked with a plain explanation |
+| `CONNECTIONS_KEY` | the connections layer (MailerLite, parked with the Newsletter business) | not used by the live business |
+| `LEADS_PAUSED` | `1` stops new shop requests | |
+| `AGENT_RETRY_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`, `OPENAI_REASONING_EFFORT`, `OPENAI_RETRY_REASONING_EFFORT` | optional tuning | safe defaults |
 
-## 4. Checks after a deploy
+## 4. Missed-call recovery lines (Twilio)
+The code is in `server/lines.ts` and stays off (404) until every step below is done. Each step is Sean's: it opens accounts, buys numbers or registers a business.
+1. Supabase (section 2) with the service-role key, and run `supabase/schema.sql` again (it adds `shop_requests`, `recovery_lines`, `recovery_optouts`, `recovery_messages`).
+2. A Twilio account, upgraded from trial, with a spend limit and usage alerts.
+3. A2P 10DLC registration (brand and campaign) in Twilio before any business texts go out. Unregistered texts to US numbers are blocked or filtered.
+4. One Twilio number per shop. On the number: "A call comes in" webhook `POST https://hellostrat.com/api/twilio-voice`, "A message comes in" webhook `POST https://hellostrat.com/api/twilio-sms`.
+5. In Supabase, insert one `recovery_lines` row per shop: `owner_id` (the operator's user id), `twilio_number` (E.164, for example +14045550123), `enabled=true`. The operator then fills the shop's setup and alert phone in the app.
+6. In Vercel: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `RECOVERY_WEBHOOK_BASE=https://hellostrat.com`, optional `RECOVERY_VOICE_NOTE_URL`, then `RECOVERY_LINES_ENABLED=1`. Redeploy.
+7. The shop sets "forward when not answered" from its main line to the Twilio number. Test with a call from your own phone first.
+
+Limits built in: Twilio's signature is checked on every request; STOP, START and HELP are handled; one greeting per caller per 10 minutes; 15 replies per caller and 300 per line per day, failing closed; the owner gets a text alert for each new need, marked urgent when it is.
+
+## 5. Lead supply (shops asking for the service)
+Shops fill in the public page `hellostrat.com/#/for-shops`. Requests land in `shop_requests` (consent recorded, IP stored only as a hash, 5 per IP per hour, a hidden field drops bots). To hand one to an operator, set `assigned_to` to their user id and `status` to `assigned` in Supabase. It then shows on their Leads page, which they can read only for their own rows. There is no admin screen yet.
+
+## 6. Checks after a deploy
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.
-- After PR #1 is merged: `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
+- `POST /api/agent` with no sign-in returns 503 `sign_in_not_set_up` until Supabase is set up.
+- `POST /api/shop-request` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio-voice` returns 404 until the lines are on.
+- `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
 - Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
 
-## 5. Reading usage and cost (after PR #1)
+## 7. Reading usage and cost
 Each AI call writes one `agent_call` line to the Vercel function logs with token counts, model, latency and result, never message text. Vercel > hellostrat > Logs, filter `/api/agent`, search `agent_call`. Field meanings and the cost formula are in `docs/usage-logs.md`; plan math is in `docs/cost-model.md`.
 
-## 6. Kill switches
+## 8. Kill switches
 - Everyone: set `AGENT_PAUSED=1` and redeploy. Every AI call is refused before the provider is called.
-- One user: Settings > "Pause all businesses". On main this stops agent calls from that browser (a client-side check). After PR #2 it is also stored on the server, cancels pending actions and blocks execution; Disconnect deletes a stored connection key.
+- One user: Settings > "Pause all businesses".
+- Phone lines: unset `RECOVERY_LINES_ENABLED` (all lines) or set `enabled=false` on one `recovery_lines` row. Forwarding on the shop's phone should be turned off too, so calls ring as before.
+- Shop requests: `LEADS_PAUSED=1`.
 
 ## Before anyone else uses it or pays
 Vercel Hobby is for non-commercial use only: move to Pro before charging anyone. Turn on sign-in before sharing the URL. Have a lawyer review the drafts in `docs/legal/` (see `docs/legal/lawyer-brief.md`).

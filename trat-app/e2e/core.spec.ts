@@ -145,7 +145,7 @@ test('screenshots at this width', async ({ page }, info) => {
   await page.screenshot({ path: `e2e/screenshots/settings-${info.project.name}.png`, fullPage: false });
 });
 
-test('shops: add a shop, fill its setup and run the text-back test (mocked)', async ({ page }) => {
+test('shops: add a shop and run the text-back test (mocked)', async ({ page }) => {
   await mockAgent(page);
   await page.goto(BIZ);
   await page.getByRole('button', { name: 'Start business' }).click();

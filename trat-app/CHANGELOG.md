@@ -2,6 +2,18 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 17, 2026 (missed-call recovery rebuild)
+- **One business:** the product is now missed-call recovery for HVAC, plumbing, electrical and roofing shops. Newsletter management is parked in `parked-blueprints/`. The Businesses page shows other industries as "Coming soon".
+- **Brand:** gold sampled from Sean's logo (#f3d295 to #e5bc75), logo in the header, favicon and app icons.
+- **Shops:** a pipeline per running copy (To contact, Contacted, Demo set, Setting up, Live, Not now), notes, each shop's setup, and a text-back test that plays a missed caller and sends nothing.
+- **Lead supply:** public "For shops" page and form (`/api/shop-request`, consent, bot field, per-IP limit) and a Leads page (`/api/leads`) for requests assigned to an operator.
+- **Phone lines (off until set up):** `/api/twilio-voice` and `/api/twilio-sms` with Twilio signature checks, STOP/START/HELP, daily caps that fail closed and owner alerts; `/api/lines` lets an operator edit their own line's setup.
+- **Database:** `shop_requests`, `recovery_lines`, `recovery_optouts`, `recovery_messages`, all with row-level security.
+- **Safety:** the agent now refuses AI calls until sign-in is set up (`sign_in_not_set_up`), so the live site no longer allows anonymous paid calls.
+- **Removed from the app:** the sample revenue chart and Demo data switch, the Agents and Analytics placeholders, the Connections panel (MailerLite stays in the code, parked with Newsletter).
+- **Merged:** PR #1 (reliable AI call, usage logs, daily allowance) and PR #2 (3 copies, connections, prospects, account deletion, accessibility).
+- Tests: `scripts/test-recovery.mjs` (78 checks). Playwright specs updated, not run.
+
 ## Dec 16, 2026 (overnight build from the master brief)
 ### On main (live on hellostrat.com)
 - **WS4, no projections:** removed income, profit, per-client, timeline and break-even fields from every business file (live, parked and archived data), the types and the UI. `scripts/validate.mjs` fails on those fields; `scripts/test-honesty.mjs` fails on income wording across data, UI, prompts, docs and playbooks. Dashboard, Finance and Results show an honest empty state for a new user; sample numbers only with Settings > Demo data (off by default) and labeled. "No guarantees" and "AI can be wrong" notices where businesses and the chat are shown.

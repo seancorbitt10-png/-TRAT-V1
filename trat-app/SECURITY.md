@@ -1,12 +1,21 @@
 # $TRAT security and threat model
 
-First written Nov 29, 2026. Status updated Dec 16, 2026. Older sections below are kept as a record; where they say something does not exist yet, this section is current.
+First written Nov 29, 2026. Status updated Dec 17, 2026. Older sections below are kept as a record; where they say something does not exist yet, this section is current.
 
-## Where things stand (Dec 16, 2026)
+## Missed-call recovery (added Dec 17, 2026)
+- **Twilio webhooks** (`/api/twilio-voice`, `/api/twilio-sms`) return 404 unless `RECOVERY_LINES_ENABLED=1`, and 403 unless Twilio's HMAC-SHA1 signature matches `RECOVERY_WEBHOOK_BASE` plus the path (constant-time compare).
+- **Texting rules:** STOP, START and HELP are handled before anything else and STOP is stored per line; the greeting says the text is automated and how to stop. Callers texting something that looks like a secret get no AI reply.
+- **Cost caps:** 15 AI replies per caller and 300 per line a day, one greeting per caller per 10 minutes, all failing closed if the database check errors; 11-second timeout and 300-token cap per reply.
+- **Prompt injection:** shop details and caller texts are wrapped as data; the alert marker is stripped from shop data; the model may not invent prices, bookings or a human identity.
+- **Data access:** `recovery_lines` rows are created only with the service-role key; operators can read their own lines and change only `shop` and `alert_phone`. Opt-outs are server-only. Message logs are readable only by the line's owner.
+- **Shop requests:** public form, consent required, hidden bot field, 5 per IP per hour, IP stored as a hash, written only with the service-role key; operators read only rows assigned to them.
+- **Not done yet:** a lawyer's review of the texting and consent wording, A2P 10DLC registration, message retention period, and an admin screen for assigning leads.
+
+## Where things stood (Dec 16, 2026)
 **Live on main (hellostrat.com):**
 - Real AI calls exist: `POST /api/agent` calls the provider from the server. Keys are server environment variables only. `GET /api/agent` returns 405; the old open `/api/chat` returns 410.
 - Before the provider is called the server checks the method, the global kill switch (`AGENT_PAUSED`), sign-in (when Supabase is configured), body shape and size, and text that looks like a secret (refused, never saved). Provider errors never reach the browser; replies are scrubbed for key-like strings.
-- Sign-in exists in the code (Supabase REST, token checked on the server) but is **off on the live site** because the Supabase variables are not set in Vercel. Until they are, anonymous AI calls are allowed.
+- Sign-in exists in the code (Supabase REST, token checked on the server) but is **off on the live site** because the Supabase variables are not set in Vercel. Since Dec 17, 2026 the agent refuses every AI call until it is on (`sign_in_not_set_up`), so the paid AI is not open to anonymous visitors.
 - Per-IP (30 per 10 minutes) and per-user daily (`AGENT_USER_DAILY_CAP`, default 60) limits are **in memory**, so on serverless they are a speed bump, not a cap. The real cap today is the spend limit on the provider's dashboard.
 - The per-user "Pause all businesses" switch in Settings is checked in the browser only.
 - Security headers, secret scan, fuzz tests: see "Hardening pass" below.
