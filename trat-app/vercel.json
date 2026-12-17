@@ -2,6 +2,9 @@
   "functions": {
     "api/agent.ts": {
       "maxDuration": 60
+    },
+    "api/twilio-sms.ts": {
+      "maxDuration": 20
     }
   },
   "headers": [

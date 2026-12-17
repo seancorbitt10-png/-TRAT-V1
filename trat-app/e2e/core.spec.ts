@@ -1,7 +1,7 @@
 // The core journey from the brief, with the AI mocked. Nothing here reaches a real AI or platform.
 import { expect, test, type Page } from '@playwright/test';
 
-const BIZ = '/#/businesses/newsletter-management';
+const BIZ = '/#/businesses/missed-call-recovery';
 const MOCK_REPLY = 'Hi, I am your agent (mocked).\n<<<DRAFT: Sample issue>>>\nHello readers, this is a sample issue.\n<<<END>>>\nNext, tell me your niche.';
 
 /** Mocks the agent endpoint and records every request body. */
@@ -143,4 +143,27 @@ test('screenshots at this width', async ({ page }, info) => {
   await page.screenshot({ path: `e2e/screenshots/run-${info.project.name}.png`, fullPage: false });
   await page.goto('/#/settings');
   await page.screenshot({ path: `e2e/screenshots/settings-${info.project.name}.png`, fullPage: false });
+});
+
+test('shops: add a shop, fill its setup and run the text-back test (mocked)', async ({ page }) => {
+  await mockAgent(page);
+  await page.goto(BIZ);
+  await page.getByRole('button', { name: 'Start business' }).click();
+  await page.goto('/#/shops');
+  await page.getByLabel('Shop name').first().fill('Acme Heating');
+  await page.getByRole('button', { name: 'Add shop' }).click();
+  await page.getByRole('button', { name: /Acme Heating/ }).click();
+  await expect(page.getByRole('heading', { name: 'Text-back test' })).toBeVisible();
+  await page.route('**/api/agent', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'What is your address?', alert: { urgent: false, summary: 'AC out' } }) }));
+  await page.getByRole('textbox', { name: 'Text as the caller' }).fill('My AC died');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('What is your address?')).toBeVisible();
+  await expect(page.getByText(/Owner alert: AC out/)).toBeVisible();
+});
+
+test('the For shops page is public and refuses a request without consent', async ({ page }) => {
+  await page.goto('/#/for-shops');
+  await expect(page.getByRole('heading', { name: /Missed a call/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ask for a demo' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
 });

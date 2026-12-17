@@ -199,3 +199,73 @@ $$;
 drop trigger if exists audit_log_append_only on public.audit_log;
 create trigger audit_log_append_only before update or delete on public.audit_log
   for each row execute function public.audit_log_append_only();
+
+-- ============================================================================================================
+-- Missed-call recovery (Dec 17, 2026)
+-- ============================================================================================================
+
+-- Lead supply: shops that asked for missed-call help on the public "For shops" page.
+-- Written only by the server (service key). $TRAT assigns each one to an operator by setting assigned_to;
+-- the operator can read only the requests assigned to them.
+create table if not exists public.shop_requests (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  business_name text not null check (char_length(business_name) <= 120),
+  contact_name text not null check (char_length(contact_name) <= 80),
+  phone text not null default '' check (char_length(phone) <= 30),
+  email text not null default '' check (char_length(email) <= 200),
+  trade text not null default '' check (char_length(trade) <= 60),
+  area text not null default '' check (char_length(area) <= 120),
+  message text not null default '' check (char_length(message) <= 1000),
+  consent_at timestamptz not null,
+  ip_hash text not null default '',
+  status text not null default 'new' check (status in ('new', 'assigned', 'contacted', 'closed')),
+  assigned_to uuid references auth.users on delete set null,
+  assigned_at timestamptz
+);
+alter table public.shop_requests enable row level security;
+drop policy if exists "assigned read" on public.shop_requests;
+create policy "assigned read" on public.shop_requests for select using (auth.uid() = assigned_to);
+create index if not exists shop_requests_assigned on public.shop_requests (assigned_to, created_at desc);
+
+-- Recovery lines: one Twilio number per shop, bought and added by $TRAT, assigned to the operator who runs the shop.
+-- The operator may change only the shop setup and the alert phone. Turning a line on is $TRAT's step.
+create table if not exists public.recovery_lines (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  user_id uuid not null references auth.users on delete cascade,
+  number text not null unique check (number ~ '^\+[1-9][0-9]{7,14}$'),
+  shop jsonb not null default '{}'::jsonb,
+  alert_phone text not null default '' check (char_length(alert_phone) <= 20),
+  enabled boolean not null default false
+);
+alter table public.recovery_lines enable row level security;
+drop policy if exists "own lines read" on public.recovery_lines;
+drop policy if exists "own lines update" on public.recovery_lines;
+create policy "own lines read" on public.recovery_lines for select using (auth.uid() = user_id);
+create policy "own lines update" on public.recovery_lines for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+revoke insert, update, delete on public.recovery_lines from anon, authenticated;
+grant update (shop, alert_phone) on public.recovery_lines to authenticated;
+
+-- People who texted STOP to a line. Server only.
+create table if not exists public.recovery_optouts (
+  line_id uuid not null references public.recovery_lines on delete cascade,
+  caller text not null,
+  created_at timestamptz not null default now(),
+  primary key (line_id, caller)
+);
+alter table public.recovery_optouts enable row level security;
+
+-- Every text in and out of a line. Server writes; the line's operator can read.
+create table if not exists public.recovery_messages (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  line_id uuid not null references public.recovery_lines on delete cascade,
+  caller text not null,
+  dir text not null check (dir in ('in', 'out', 'alert')),
+  body text not null check (char_length(body) <= 1500)
+);
+alter table public.recovery_messages enable row level security;
+drop policy if exists "own line messages read" on public.recovery_messages;
+create policy "own line messages read" on public.recovery_messages for select using (exists (select 1 from public.recovery_lines l where l.id = line_id and l.user_id = auth.uid()));
+create index if not exists recovery_messages_thread on public.recovery_messages (line_id, caller, created_at desc);

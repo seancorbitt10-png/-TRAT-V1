@@ -36,6 +36,7 @@ export interface ActionCard {
   /** Plain words on what happened, after approval or rejection. */
   outcome?: string;
 }
+import type { Shop } from './shops.ts';
 export interface Work {
   done: string[];
   focus?: string;
@@ -43,6 +44,8 @@ export interface Work {
   artifacts: Artifact[];
   answers: Record<string, string>;
   actions?: ActionCard[];
+  /** Missed-call recovery: the shops this copy is working with. */
+  shops?: Shop[];
 }
 interface TaskLike {
   id: string;

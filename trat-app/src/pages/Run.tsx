@@ -50,6 +50,7 @@ export default function Run() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {b.id === 'missed-call-recovery' && <Link to="/shops" className="btn btn-primary">Open shops</Link>}
             {sure ? (
               <>
                 <span className="text-sm text-muted" id="remove-warning">This deletes this copy's chat and drafts.</span>

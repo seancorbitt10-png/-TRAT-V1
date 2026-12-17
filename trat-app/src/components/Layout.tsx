@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Box, ChartNoAxesColumn, ChevronDown, Clapperboard, CreditCard, House, Layers, Menu, ScrollText, Settings, X, Zap } from 'lucide-react';
+import { ChevronDown, Clapperboard, CreditCard, House, Inbox, Layers, Menu, ScrollText, Settings, Store, X, Zap } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { TopoBackground } from './TopoBackground';
 import { Logo } from './Logo';
@@ -12,12 +12,12 @@ import { useOnline } from '../lib/online';
 
 const NAV = [
   { to: '/', label: 'Dashboard', Icon: House, end: true },
-  { to: '/agents', label: 'Agents', Icon: Box },
+  { to: '/shops', label: 'Shops', Icon: Store },
+  { to: '/leads', label: 'Leads', Icon: Inbox },
   { to: '/businesses', label: 'Businesses', Icon: Layers },
   { to: '/automation', label: 'Automation', Icon: Zap },
   { to: '/results', label: 'Results', Icon: ScrollText },
   { to: '/content', label: 'Content', Icon: Clapperboard },
-  { to: '/analytics', label: 'Analytics', Icon: ChartNoAxesColumn },
   { to: '/finance', label: 'Finance', Icon: CreditCard },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];

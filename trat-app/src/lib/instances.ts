@@ -1,5 +1,5 @@
 // Business instances: a person can run up to MAX_BUSINESSES copies of businesses, including two of the same one
-// (for example two newsletter clients in different niches). Each copy has its own id, chat, drafts and progress.
+// (for example two areas or trades). Each copy has its own id, chat, drafts and progress.
 // Pure functions only, so the server, the tests and the browser share them. Erasable TypeScript only.
 
 /** How many businesses one person can run at once. Shared by the UI, the sync and the server. */
@@ -12,7 +12,7 @@ export interface Instance {
   at: string;
   /** Which blueprint this copy runs. */
   bizId: string;
-  /** Display name, like "Newsletter management" or "Newsletter management 2". */
+  /** Display name, like "Missed-call recovery" or "Missed-call recovery 2". */
   name: string;
   /** Who this copy serves, if the person said. */
   niche?: string;

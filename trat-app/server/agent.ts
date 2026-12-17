@@ -7,6 +7,7 @@ import { dailyCap, resetMemoryUsage, usageStore, type UsageEnv, type UsageStore 
 import { connectionsEnabled, supabaseConnStore, type ConnStore } from './connections.ts';
 import { actionPrompt, parseActions, saveProposals } from './actions.ts';
 import type { SecretEnv } from './secretbox.ts';
+import { parseShop, RECOVERY_PROMPT, shopContext, splitAlert, type ShopSetup } from './recovery.ts';
 
 export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & {
   AGENT_PAUSED?: string;
@@ -27,12 +28,15 @@ export interface AgentBody {
   answers: Record<string, string>;
   plan: string[];
   saved: string[];
+  /** textback: the AI plays the shop's text assistant answering a pretend missed caller. Nothing is sent to anyone. */
+  mode?: 'textback';
+  shop?: ShopSetup;
 }
 
 export const AL = { message: 1500, instruction: 1200, history: 6, historyText: 1500, field: 600, lines: 12, line: 240, answers: 8, answerText: 300, plan: 12, planLine: 300, saved: 20, savedLine: 80, reply: 7000, perIp: 30, perIpWindowMs: 10 * 60 * 1000 };
 
 export const AGENT_PROMPT = [
-  'You are the agent inside Strat. You do the work of running a small online business for the person, so they do not have to figure it out alone.',
+  'You are the agent inside $TRAT. You do the work of running the business the person started in $TRAT (today that is missed-call recovery for local home-service shops), so they do not have to figure it out alone.',
   'Do as much of the work as you can yourself. When asked for a draft, write the finished draft, ready to use, not advice about how to write it. Put anything only the person knows in [square brackets] so they can fill it in.',
   'Never invent facts about real businesses, people, prices, results or statistics. If you do not know something, leave a [bracket] or say so. Never make up a prospect, a contact detail or a testimonial.',
   'You cannot send, publish, post, pay, sign up for or change anything. Only write text. Never say or imply you did any of these.',
@@ -68,6 +72,11 @@ export function parseAgentBody(raw: unknown): AgentBody | string {
   for (const h of (Array.isArray(b.history) ? b.history : []).slice(-AL.history)) {
     if (!h || (h.role !== 'user' && h.role !== 'agent') || typeof h.text !== 'string') return 'bad_request';
     hist.push({ role: h.role, text: clip(h.text, AL.historyText) });
+  }
+  if (b.mode === 'textback') {
+    const { shop, missing } = parseShop(b.shop);
+    if (missing.includes('name')) return 'bad_request';
+    return { message: b.message.trim(), history: hist, business: { name: shop.name, sells: '', how: [] }, answers: {}, plan: [], saved: [], mode: 'textback', shop };
   }
   const biz = b.business && typeof b.business === 'object' ? b.business : null;
   if (!biz || typeof biz.name !== 'string' || !biz.name.trim()) return 'bad_request';
@@ -211,6 +220,8 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
     if (res === 'error') return { status: 503, body: { error: 'limit_check_failed' } };
   }
 
+  if (parsed.mode === 'textback' && parsed.shop) return textback(parsed, parsed.shop, env, doFetch, deps, store, userId, now);
+
   // Platforms this person connected. Only then may the agent propose actions, and only for those platforms.
   const conn = userId && connectionsEnabled(env) ? deps.conn ?? supabaseConnStore(env, doFetch) : null;
   const connected = conn ? ((await conn.list(userId)) ?? []).filter((c) => c.connected).map((c) => c.provider) : [];
@@ -242,6 +253,37 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
       if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
       safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
       return { status: 200, body: cards.length ? { reply: reply || 'I prepared an action for you to review.', actions: cards } : { reply } };
+    }
+  } catch (e) {
+    code = e instanceof ProviderError ? e.code : 'upstream_error';
+  }
+  if (store && attempts.length) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
+  if (code !== 'not_configured') safeLog(log, usageLine(env, attempts, false, code, clock() - t0, user));
+  return { status: ERROR_STATUS[code] ?? 502, body: { error: code } };
+}
+
+/** The text-back test: the AI answers as the shop's text assistant. Same sign-in, limits and logging as the agent. */
+async function textback(p: AgentBody, shop: ShopSetup, env: AgentEnv, doFetch: Fetch, deps: AgentDeps, store: UsageStore | null, userId: string, now: number): Promise<Result> {
+  const system = RECOVERY_PROMPT + '\n\n--- Shop details ---\n' + shopContext(shop);
+  const turns = [
+    ...p.history.map((h) => ({ role: h.role === 'user' ? ('user' as const) : ('assistant' as const), content: asData(h.text) })),
+    { role: 'user' as const, content: asData(p.message) },
+  ];
+  while (turns.length > 1 && turns[0].role === 'assistant') turns.shift();
+  const log = deps.log ?? defaultLog;
+  const clock = deps.now ?? Date.now;
+  const t0 = clock();
+  const attempts: Attempt[] = [];
+  const user = userId ? await hashUser(userId) : undefined;
+  let code: string | undefined;
+  try {
+    const out = await callProvider(env, system, turns, doFetch, 400, { onAttempt: (a) => attempts.push(a), now: clock });
+    const { text, alert } = splitAlert(scrubAgent(out.text));
+    if (!text) code = 'empty_reply';
+    else {
+      if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
+      safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
+      return { status: 200, body: alert ? { reply: text, alert } : { reply: text } };
     }
   } catch (e) {
     code = e instanceof ProviderError ? e.code : 'upstream_error';

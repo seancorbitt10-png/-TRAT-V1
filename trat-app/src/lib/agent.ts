@@ -159,3 +159,11 @@ export async function searchProspects(token: string, category: string, place: st
 
 /** Deletes the signed-in account and everything saved for it, on the server. */
 export const deleteAccount = (token: string) => call('/api/account', 'DELETE', token, { confirm: 'DELETE' });
+
+/** The text-back test: the AI answers a pretend missed caller as the shop's text assistant. Nothing is sent to anyone. */
+export async function textbackTest(token: string, shop: import('./shopSetup').ShopSetup, history: { role: 'user' | 'agent'; text: string }[], message: string): Promise<{ reply: string; alert?: { urgent: boolean; summary: string } }> {
+  const r = await call('/api/agent', 'POST', token, { mode: 'textback', shop, message, history: history.slice(-HISTORY_TURNS) });
+  if (!r.ok || typeof r.j.reply !== 'string') throw new AgentError(r.j.error || 'failed');
+  const a = r.j.alert;
+  return { reply: r.j.reply, alert: a && typeof a.summary === 'string' ? { urgent: !!a.urgent, summary: a.summary } : undefined };
+}

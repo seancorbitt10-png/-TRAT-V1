@@ -99,7 +99,7 @@ f = seq(oa('ok'));
 resetAgentLimits();
 await handleAgent({ method: 'POST', ip: '1.2.3.4', body: { ...body, history: Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'agent' : 'user', text: 't' + i })) } }, env, f, { log: () => {} });
 ok(f.calls[0].messages.length <= 1 + 6 + 1, 'at most 6 history turns sent');
-ok(f.calls[0].messages[0].role === 'system' && f.calls[0].messages[0].content.startsWith('You are the agent inside Strat.'), 'static instructions come first');
+ok(f.calls[0].messages[0].role === 'system' && f.calls[0].messages[0].content.startsWith('You are the agent inside $TRAT.'), 'static instructions come first');
 
 // 11. direct provider contract
 try { await callProvider({}, 's', [], seq(oa('x')), 100); ok(false, 'should throw'); } catch (e) { ok(e instanceof ProviderError && e.code === 'not_configured', 'callProvider throws not_configured'); }

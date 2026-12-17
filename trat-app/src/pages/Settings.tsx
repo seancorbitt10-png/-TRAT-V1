@@ -5,7 +5,6 @@ import { PLAN_LABEL, PLAN_ORDER, type Skill } from '../types';
 import { useAuth } from '../lib/authctx';
 import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
-import { Connections } from '../components/Connections';
 import { usePause } from '../lib/usePause';
 import { DeleteAccount } from '../components/DeleteAccount';
 
@@ -48,7 +47,7 @@ export default function Settings() {
       <Section title="Your profile" hint="Your answers decide which businesses show up under Recommended for you.">
         <label className="flex max-w-[360px] flex-col gap-1.5"><span className="font-semibold">Name</span><input className="field" value={state.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label className="flex max-w-[360px] flex-col gap-1.5">
-          <span className="font-semibold">Experience with online business</span>
+          <span className="font-semibold">Experience with sales and small businesses</span>
           <select className="field" value={state.skill} onChange={(e) => set({ skill: e.target.value as Skill })}>
             <option value="novice">New to it</option>
             <option value="intermediate">Some experience</option>
@@ -87,10 +86,6 @@ export default function Settings() {
         {pauseMsg && <p className="m-0 text-sm" role="status" aria-live="polite">{pauseMsg}</p>}
       </Section>
 
-      <Section title="Connections" hint="Connect a platform so the agent can propose real actions there. Every action waits for your approval, every time.">
-        <Connections />
-      </Section>
-
       <Section title="Your data" hint="Download a copy of everything $TRAT saves for you, or delete it. The legal pages are drafts that a lawyer has not reviewed yet.">
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn" onClick={exportData}>Export my data (JSON)</button>
@@ -100,10 +95,6 @@ export default function Settings() {
       </Section>
 
       <Section title="Prototype tools">
-        <div className="flex items-center justify-between gap-6">
-          <div><div className="font-bold">Demo data</div><p className="m-0 max-w-[56ch] text-muted">On: the dashboard shows made-up sample numbers. Off: it shows what a brand-new user sees.</p></div>
-          <Switch on={state.demo} onChange={(v) => set({ demo: v })} label="Demo data" />
-        </div>
         <div><button className="btn" onClick={() => { if (window.confirm('Reset all prototype data on this device?')) reset(); }}>Reset prototype data</button></div>
       </Section>
     </div>
