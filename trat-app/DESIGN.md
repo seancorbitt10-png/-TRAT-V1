@@ -10,7 +10,7 @@ Black and gold, taken from the logo (a gold slanted "$" on black). Tokens live i
 | `--bg` | `#050404` | Page ground behind the map |
 | `--fg` | `#f4ebda` | Warm off-white text |
 | `--muted` / `--faint` | `#a89f8e` / `#6f675a` | Secondary text, axis labels |
-| `--gold` / `--gold-2` | `#f0cf8c` / `#e2b563` | Logo top and bottom tones. Accents, active nav icon, chart, primary buttons |
+| `--gold` / `--gold-2` | `#f3d295` / `#e5bc75` | Sampled from the logo file: top and bottom of its gradient. Accents, active nav icon, chart, primary buttons |
 | `--chart` | `#f4dba2` | Chart line |
 | `--pos` / `--neg` | `#7fd3a0` / `#f08a72` | Gains and losses only. Never used as the accent |
 

@@ -83,7 +83,7 @@ export function Logo({ size = 30 }: { size?: number }) {
     <span className="inline-flex items-center leading-none" aria-label="$TRAT">
       <span
         aria-hidden
-        style={{ width: size * 0.7, height: size * 1.15, background: l ? `url(${l.gold}) center/contain no-repeat` : undefined, filter: 'drop-shadow(0 0 10px rgba(240,207,140,.25))' }}
+        style={{ width: size * 0.7, height: size * 1.15, background: l ? `url(${l.gold}) center/contain no-repeat` : undefined, filter: 'drop-shadow(0 0 10px rgba(243,210,149,.25))' }}
       />
       <span aria-hidden className="gold-text font-extrabold tracking-[0.01em]" style={{ fontSize: size }}>TRAT</span>
     </span>

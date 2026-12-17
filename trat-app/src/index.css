@@ -14,15 +14,15 @@
   --fill: rgba(255, 240, 210, 0.06);
   --fill-strong: rgba(255, 240, 210, 0.12);
   --line: rgba(255, 240, 210, 0.1);
-  --line-strong: rgba(240, 207, 140, 0.32);
+  --line-strong: rgba(243, 210, 149, 0.32);
   --pos: #7fd3a0;
   --neg: #f08a72;
-  --gold: #f0cf8c;
-  --gold-2: #e2b563;
+  --gold: #f3d295;
+  --gold-2: #e5bc75;
   --gold-dim: #8a7346;
   --chart: #f4dba2;
-  --accent: linear-gradient(180deg, #f0cf8c, #e2b563);
-  --accent-solid: #e9c378;
+  --accent: linear-gradient(180deg, #f3d295, #e5bc75);
+  --accent-solid: #ecc684;
   --accent-fg: #1b1407;
   --plan-free: #b4bcc9;
   --plan-go: #5cabff;
@@ -32,12 +32,12 @@
   --bg-opacity: 1;
   --shade: radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55));
   --glass-base: rgba(14, 12, 10, 0.58);
-  --rim: linear-gradient(160deg, rgba(255,240,210,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.03) 65%, rgba(240,207,140,.26));
+  --rim: linear-gradient(160deg, rgba(255,240,210,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.03) 65%, rgba(243,210,149,.26));
   --sheen: radial-gradient(140% 90% at 0% 0%, rgba(255,240,210,.085), transparent 45%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01) 35%, rgba(0,0,0,.18));
   --glass-shadow: inset 0 1px 0 rgba(255,245,225,.16), inset 0 -1px 0 rgba(255,255,255,.03), inset 0 0 40px rgba(255,235,200,.025), 0 30px 60px -28px rgba(0,0,0,.95), 0 2px 6px rgba(0,0,0,.4);
   --tile-bg: radial-gradient(120% 100% at 0% 0%, rgba(255,240,210,.07), transparent 50%), linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.2)), rgba(20,17,14,.55);
   --tile-hi: rgba(255,245,225,.14);
-  --pill-bg: linear-gradient(180deg, rgba(255,240,210,.16), rgba(240,207,140,.07));
+  --pill-bg: linear-gradient(180deg, rgba(255,240,210,.16), rgba(243,210,149,.07));
   color-scheme: dark;
 }
 [data-theme='light'] {
@@ -383,7 +383,7 @@ select.field option {
 }
 .biz-card[aria-pressed='true'] {
   border-color: var(--gold);
-  box-shadow: inset 0 1px 0 var(--tile-hi), 0 0 0 1px var(--gold), 0 0 28px -6px rgba(240, 207, 140, 0.6);
+  box-shadow: inset 0 1px 0 var(--tile-hi), 0 0 0 1px var(--gold), 0 0 28px -6px rgba(243, 210, 149, 0.6);
 }
 
 /* The gold $TRAT business card (Finance). Tilts toward the cursor, flips on click. */
@@ -405,7 +405,7 @@ select.field option {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   color: #1b1407;
-  background: linear-gradient(135deg, #f8e2ad 0%, #e2b563 36%, #b38337 60%, #f0cf8c 100%);
+  background: linear-gradient(135deg, #f8e2ad 0%, #e5bc75 36%, #b38337 60%, #f3d295 100%);
   box-shadow: 0 40px 70px -34px rgba(226, 181, 99, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .cc-face::before {
