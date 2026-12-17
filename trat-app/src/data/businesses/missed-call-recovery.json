@@ -1,0 +1,313 @@
+{
+  "id": "missed-call-recovery",
+  "name": "Missed-call recovery",
+  "tagline": "When a home-service shop misses a call, an AI texts the caller back within a minute, answers their questions and books the job request for the shop.",
+  "icon": "phone-missed",
+  "plan": "go",
+  "category": "Home services",
+  "status": "planned",
+  "setupCost": {
+    "min": 0,
+    "max": 50
+  },
+  "monthlyRunCost": {
+    "min": 0,
+    "max": 60
+  },
+  "setupHours": 5,
+  "skill": "novice",
+  "startQuestion": {
+    "label": "Where are the shops you want to serve?",
+    "placeholder": "For example: HVAC and plumbing shops around Woodstock, GA"
+  },
+  "whatYouSell": "A missed-call text-back service for HVAC, plumbing, electrical, roofing and other home-service shops. You set up each shop, check on it every month and keep the owner happy. $TRAT runs the AI that texts callers back. You set your own price.",
+  "whatCustomerGets": "Callers the shop could not answer get a text from the shop within a minute. The AI answers simple questions from the shop's own details, collects the job details and passes a booking request to the owner, so fewer callers move on to the next shop on the list.",
+  "howItMakesMoney": [
+    "Shops pay you a monthly fee for the service. You set the price and the terms with each shop.",
+    "$TRAT runs the phone line, the AI and the texting. The line and texting costs come out of your $TRAT plan, which is not final yet.",
+    "$TRAT is building a way to send you shops in your area that asked for this service. Until it is switched on, you find shops yourself, with the agent's help."
+  ],
+  "risks": [
+    "Selling to shop owners is the hard part. Expect many calls and visits for each shop that says yes.",
+    "Texting is regulated. Every shop's line needs carrier registration (A2P 10DLC) before it can text, and replies must honor STOP right away. $TRAT handles both on its side, but approval takes days to weeks.",
+    "The AI can get things wrong. It only answers from the details the shop gave, never quotes prices it was not given, and hands anything urgent or unclear to the owner.",
+    "Shops already on ServiceTitan, Housecall Pro or similar software may get a similar feature from their vendor, so lead with setup and follow-through, not the tool.",
+    "Results depend on how many calls the shop misses. A shop that answers almost every call gets little from this."
+  ],
+  "steps": [
+    {
+      "id": "area",
+      "title": "Pick your area and trades",
+      "who": "trat",
+      "minutes": 15,
+      "automation": "api",
+      "instructions": [
+        "Asks where you live and which trades you know or like.",
+        "Suggests two or three trades to start with and why they fit missed-call recovery.",
+        "Writes down the area and trades so every later step uses them."
+      ],
+      "doneWhen": "You have one area and up to three trades to focus on."
+    },
+    {
+      "id": "list",
+      "title": "Build your first list of shops",
+      "who": "trat",
+      "minutes": 30,
+      "automation": "partial",
+      "instructions": [
+        "Gives you search phrases for your area and trades.",
+        "Organizes the shops you find into a list, with only facts you can see on their public pages.",
+        "Adds each shop to your Shops list so you can track it. Nobody is contacted."
+      ],
+      "doneWhen": "At least ten shops are on your Shops list."
+    },
+    {
+      "id": "reach",
+      "title": "Reach out to owners",
+      "who": "you",
+      "minutes": 30,
+      "automation": "manual",
+      "gate": "approval",
+      "why": "Calls, visits and emails go out in your name to real people, so they are yours to make.",
+      "instructions": [
+        "Use the call script and email the agent wrote for you.",
+        "Call during business hours and check the Do Not Call list first.",
+        "Offer a short demo: you call the shop, nobody answers, and the text arrives.",
+        "Log every call on the shop's card so the agent can plan follow-ups."
+      ],
+      "doneWhen": "You have a demo booked with at least one owner.",
+      "faq": [
+        {
+          "q": "What if they say they already have an answering service?",
+          "a": "Ask what happens after hours and when the line is busy. Many shops still lose callers then. If they are covered, thank them and move on."
+        },
+        {
+          "q": "Can I text shops to pitch them?",
+          "a": "No. Do not text a business to pitch it without its consent. Call, email or visit instead."
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "title": "Show the demo",
+      "who": "trat",
+      "minutes": 20,
+      "automation": "api",
+      "instructions": [
+        "Fills in the shop's setup from its public website, with gaps marked for the owner.",
+        "Lets you run the text-back test as if you were a caller, so the owner sees the reply in their own shop's voice.",
+        "Writes a one-page summary of the service for the owner to keep."
+      ],
+      "doneWhen": "The owner has seen the text-back test for their own shop."
+    },
+    {
+      "id": "agreement",
+      "title": "Agree terms with the shop",
+      "who": "you",
+      "minutes": 30,
+      "automation": "manual",
+      "gate": "approval",
+      "why": "Prices and agreements are between you and the shop owner, so only you can settle them.",
+      "instructions": [
+        "Agree the price, start date and how either side can stop.",
+        "Get the owner's written OK that $TRAT may text people who called the shop.",
+        "Collect billing yourself. $TRAT does not bill shops for you yet."
+      ],
+      "doneWhen": "The owner agreed in writing and you marked the shop as Live soon.",
+      "faq": [
+        {
+          "q": "Is there a contract template?",
+          "a": "Not yet. The agent can draft a plain one-page summary, but have a lawyer review any contract before you use it."
+        }
+      ]
+    },
+    {
+      "id": "setup",
+      "title": "Set up the shop's text-back",
+      "who": "trat",
+      "minutes": 30,
+      "automation": "partial",
+      "instructions": [
+        "You fill in the shop setup with the owner: hours, services, area, emergency rules and who gets booking alerts.",
+        "The AI's replies use only those details. Test them in the text-back test until the owner is happy.",
+        "When the phone line is switched on for your account, you send the setup to the line from the shop's card."
+      ],
+      "doneWhen": "The owner approved the test replies."
+    },
+    {
+      "id": "forward",
+      "title": "Forward the shop's missed calls",
+      "who": "you",
+      "minutes": 20,
+      "automation": "manual",
+      "gate": "info",
+      "why": "Call forwarding is set on the shop's own phone account, which only the owner or their phone company can change.",
+      "instructions": [
+        "Ask the owner who runs their phones (carrier or phone system).",
+        "Set 'forward when busy or no answer' to the shop's $TRAT number, shown on its card.",
+        "Call the shop, let it ring out and check the text arrives.",
+        "If anything fails, turn forwarding off, so calls ring as before, and ask the agent what to check."
+      ],
+      "doneWhen": "A test call that rang out produced a text on your phone."
+    }
+  ],
+  "whatItTakes": {
+    "needs": [
+      "Steady outreach to shop owners: calls, visits and emails.",
+      "About an hour with each owner to set up and test their text-back.",
+      "A short check-in with each shop every month.",
+      "Following texting rules: STOP honored right away, and no pitching by text."
+    ]
+  },
+  "ongoing": [
+    {
+      "task": "Text missed callers back and collect job details",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Send the owner each booking request",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Monthly check-in with the owner",
+      "who": "you",
+      "automation": "manual"
+    },
+    {
+      "task": "Draft the monthly summary for the owner",
+      "who": "trat",
+      "automation": "api",
+      "note": "Uses the conversations on the shop's line once it is live."
+    },
+    {
+      "task": "Find and pitch new shops",
+      "who": "both",
+      "automation": "partial"
+    }
+  ],
+  "userHoursPerWeek": {
+    "min": 4,
+    "max": 12
+  },
+  "selling": {
+    "channel": "outreach",
+    "summary": "A live demo: call the shop, let it ring out, and the owner watches the text arrive in their own shop's voice."
+  },
+  "apis": [
+    {
+      "platform": "Twilio (phone numbers and texting)",
+      "access": "approval",
+      "what": "Receives the shop's forwarded missed calls and sends and receives texts for that shop. Run by $TRAT, not by you.",
+      "gate": "Business texting in the US needs A2P 10DLC brand and campaign registration, which carriers review before a number can text.",
+      "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc"
+    },
+    {
+      "platform": "OpenAI",
+      "access": "open",
+      "what": "Writes the replies to callers from the shop's own details.",
+      "url": "https://platform.openai.com/docs/"
+    }
+  ],
+  "approvals": [
+    "Every message to a shop owner before you send it",
+    "The shop's setup and test replies, approved by the owner before the line goes live",
+    "Any change to what the AI is allowed to say"
+  ],
+  "compliance": [
+    {
+      "rule": "A2P 10DLC registration",
+      "how": "Every shop line is registered with the carriers before it texts. Unregistered texting is filtered and charged extra.",
+      "url": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc",
+      "verified": false
+    },
+    {
+      "rule": "TCPA and texting consent",
+      "how": "The line only replies to people who just called or texted the shop, never to a list. STOP ends all texts at once. Never pitch shops by text.",
+      "url": "https://www.fcc.gov/robocalls-rules-callers",
+      "verified": false
+    },
+    {
+      "rule": "AI voices count as artificial voices",
+      "how": "The line does not make AI voice calls. Missed callers hear a short recorded note and get a text instead.",
+      "url": "https://www.fcc.gov/document/fcc-makes-ai-generated-voices-robocalls-illegal",
+      "verified": false
+    },
+    {
+      "rule": "Do Not Call when you pitch",
+      "how": "Check the National Do Not Call Registry and your state's rules before calling shops.",
+      "url": "https://www.donotcall.gov/",
+      "verified": false
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Home-service businesses leave about 24% of calls unanswered on average.",
+      "source": "Invoca, cited by Briostack (May 2026)",
+      "url": "https://www.briostack.com/blog/reduce-missed-calls-pest-control-lawn-care",
+      "kind": "vendor"
+    },
+    {
+      "claim": "About 42% of home-service inquiries fail at the first contact.",
+      "source": "Pied Piper study via Franchising.com (May 2026)",
+      "url": "https://www.franchising.com/articles/20260528_why_nearly_half_of_home_service_inquiries_vanish_and_how_to_plug_the_le.html",
+      "kind": "data"
+    },
+    {
+      "claim": "41% of online-booked jobs arrive after hours.",
+      "source": "Housecall Pro platform data (Jan 2026)",
+      "url": "https://www.housecallpro.com/resources/field-home-service-industry-trends/",
+      "kind": "vendor"
+    },
+    {
+      "claim": "74% of residential contractors see AI as key, and more than half don't know where to start.",
+      "source": "ServiceTitan survey of 1,000 contractors (Apr 2026)",
+      "url": "https://servicetitan.com/press/servicetitan-report-finds-74-of-residential-contractors-see-ai-as-key",
+      "kind": "data"
+    }
+  ],
+  "evidenceStrength": "mixed",
+  "milestones": [
+    {
+      "id": "area",
+      "label": "Area chosen",
+      "hint": "You know where and who you serve.",
+      "kind": "setup",
+      "typical": "Day 1",
+      "afterStep": "area"
+    },
+    {
+      "id": "list",
+      "label": "First shops listed",
+      "hint": "Ten shops on your list.",
+      "kind": "setup",
+      "typical": "Day 1",
+      "afterStep": "list"
+    },
+    {
+      "id": "demo",
+      "label": "First demo shown",
+      "hint": "An owner saw the text-back for their shop.",
+      "kind": "launch",
+      "afterStep": "demo"
+    },
+    {
+      "id": "live",
+      "label": "First shop live",
+      "hint": "Missed calls at a shop get a text back.",
+      "kind": "traction",
+      "afterStep": "forward"
+    },
+    {
+      "id": "paid",
+      "label": "First payment from a shop",
+      "hint": "A shop paid you.",
+      "kind": "revenue"
+    }
+  ],
+  "slotRule": "Not decided yet. Until it is, more than one person may serve the same area.",
+  "demandSignal": false,
+  "testedIn": [],
+  "placeholder": false
+}

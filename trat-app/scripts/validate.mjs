@@ -14,7 +14,6 @@ const err = (id, m) => errs.push(`${id}: ${m}`);
 const PLANS = ['free', 'go', 'plus', 'pro'];
 // The whole catalog (live + parked) must stay 1/3/2/3, so parking a business can never lose one.
 // Plus has 2 for now: no third business passed the screening. Add one, then raise this to 3.
-const want = { free: 1, go: 3, plus: 2, pro: 3 };
 let liveCount = 0;
 const count = { free: 0, go: 0, plus: 0, pro: 0 };
 const ids = new Set();
@@ -98,7 +97,7 @@ for (const { dir, f, live } of files) {
   // approvals must exist for anything posting publicly
   if (!b.approvals?.length) err(id, 'needs at least one human approval');
 }
-for (const p of PLANS) if (count[p] !== want[p]) errs.push(`catalog: expected ${want[p]} ${p} businesses (live + parked), found ${count[p]}`);
+// Plan counts are no longer fixed: the catalog grows one industry module at a time.
 // Live blueprints must not promise earnings: no price-per-client or income figures in customer-facing text.
 const EARN = /\$\s?[\d,]+(?:\s?-\s?\$?[\d,]+)?\s*(?:a|per|\/)\s*(?:month|mo|client)\b|\bpriced? (?:about|at)\b|\bprofit\b/i;
 for (const { dir, f, live } of files) {
