@@ -75,11 +75,15 @@ What the code enforces: every email ends with your name, business, mailing addre
 
 What the law still asks of you (CAN-SPAM, a lawyer should confirm): honor unsubscribe replies too, within 10 business days; don't buy lists; send only to business addresses you found on the shop's own public pages. Google's terms limit storing Places data, so check that with the lawyer before relying on saved shops.
 
+## 5c. Booking the 15-minute call
+Run `supabase/schema.sql` again (adds `booking_pages` and `bookings`). Then on the Shops page open "Your booking page", pick a link name, days and hours, tick Open and save. Your link is `hellostrat.com/#/book/<link name>`; saving fills it into "Your email details" so the cold emails carry it. Shop owners need no account. Bookings show under "Your booking page"; nobody is emailed automatically, so confirm each call yourself. 5 bookings per address per hour, one booking per slot (a database rule), a hidden field drops bots. No new keys.
+
 ## 6. Checks after a deploy
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.
 - `POST /api/agent` with no sign-in returns 503 `sign_in_not_set_up` until Supabase is set up.
 - `POST /api/leads` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio?event=voice` returns 404 until the lines are on.
+- `GET /api/leads?op=book-slots&slug=x` returns 404 (or 503 before the service key is set).
 - `GET /api/leads?op=outreach-status` with no sign-in returns 401. `GET /api/leads?op=unsub&id=x` returns a "Link not recognized" page.
 - `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
 - Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.

@@ -290,3 +290,39 @@ create table if not exists public.outreach_optouts (
   created_at timestamptz not null default now()
 );
 alter table public.outreach_optouts enable row level security;
+
+-- Booking the 15-minute call. One page per operator; shop owners book on hellostrat.com/#/book/<slug>.
+-- The server reads and writes these with its own key; operators read their own rows.
+create table if not exists public.booking_pages (
+  user_id uuid primary key references auth.users on delete cascade,
+  slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
+  name text not null check (char_length(name) <= 80),
+  tz text not null check (char_length(tz) <= 60),
+  days smallint[] not null default '{1,2,3,4,5}',
+  start_min smallint not null check (start_min between 0 and 1440),
+  end_min smallint not null check (end_min between 0 and 1440 and end_min > start_min),
+  notice_hours smallint not null default 12 check (notice_hours between 1 and 72),
+  enabled boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.booking_pages enable row level security;
+drop policy if exists "own booking page read" on public.booking_pages;
+create policy "own booking page read" on public.booking_pages for select using (auth.uid() = user_id);
+
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  page_user uuid not null references auth.users on delete cascade,
+  start_at timestamptz not null,
+  name text not null check (char_length(name) <= 80),
+  email text not null check (char_length(email) <= 200),
+  phone text not null default '' check (char_length(phone) <= 30),
+  business text not null default '' check (char_length(business) <= 120),
+  note text not null default '' check (char_length(note) <= 500),
+  ip_hash text not null default '',
+  status text not null default 'booked' check (status in ('booked', 'cancelled'))
+);
+alter table public.bookings enable row level security;
+drop policy if exists "own bookings read" on public.bookings;
+create policy "own bookings read" on public.bookings for select using (auth.uid() = page_user);
+create unique index if not exists bookings_one_per_slot on public.bookings (page_user, start_at) where status = 'booked';

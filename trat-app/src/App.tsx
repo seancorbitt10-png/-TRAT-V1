@@ -17,12 +17,13 @@ import Run from './pages/Run';
 import Shops from './pages/Shops';
 import Leads from './pages/Leads';
 import ForShops from './pages/ForShops';
+import Book from './pages/Book';
 
-/** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages and the public For shops page are the exceptions. */
+/** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages, the public For shops page and booking pages are the exceptions. */
 function Gate({ children }: { children: React.ReactNode }) {
   const { enabled, session } = useAuth();
   const { pathname } = useLocation();
-  return enabled && !session && !pathname.startsWith('/legal/') && pathname !== '/for-shops' ? <AuthScreen /> : <>{children}</>;
+  return enabled && !session && !pathname.startsWith('/legal/') && !pathname.startsWith('/book/') && pathname !== '/for-shops' ? <AuthScreen /> : <>{children}</>;
 }
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
         <Routes>
           <Route path="legal/:page" element={<Legal />} />
           <Route path="for-shops" element={<ForShops />} />
+          <Route path="book/:slug" element={<Book />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="businesses" element={<Businesses />} />

@@ -163,4 +163,72 @@ ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops p
   ok(/<SenderForm/.test(read('../src/pages/Shops.tsx')) && /<ShopEmails/.test(read('../src/pages/Shops.tsx')), 'cold email is on the Shops page');
 }
 
+
+// Booking the 15-minute call.
+{
+  const B = await import('../src/lib/booking.ts');
+  const K = await import('../server/booking.ts');
+  ok(new Date(B.zonedToUtc(2026, 11, 18, 540, 'America/New_York')).toISOString() === '2026-12-18T14:00:00.000Z', '9 AM Eastern in winter');
+  ok(new Date(B.zonedToUtc(2026, 6, 1, 540, 'America/New_York')).toISOString() === '2026-07-01T13:00:00.000Z', '9 AM Eastern in summer');
+  ok(new Date(B.zonedToUtc(2026, 11, 18, 540, 'America/Los_Angeles')).toISOString() === '2026-12-18T17:00:00.000Z', '9 AM Pacific');
+  const page = B.cleanPage({ slug: 'sean', name: 'Sean', tz: 'America/New_York', days: [1, 2, 3, 4, 5], start: 540, end: 600, enabled: true });
+  ok(typeof page === 'object' && page.notice === 12, 'page accepted with default notice');
+  ok(B.cleanPage({ ...page, slug: 'A b' }) === 'bad_slug' && B.cleanPage({ ...page, slug: 'admin' }) === 'reserved_slug' && B.cleanPage({ ...page, tz: 'Mars/Base' }) === 'bad_tz', 'bad link names and zones refused');
+  ok(B.cleanPage({ ...page, start: 545 }) === 'bad_hours' && B.cleanPage({ ...page, days: [] }) === 'bad_days', 'hours on the quarter hour, at least one day');
+  const fri = Date.parse('2026-12-18T15:00:00Z');
+  const sl = B.openSlots(page, fri);
+  ok(sl.length === 40 && new Date(sl[0]).toISOString() === '2026-12-21T14:00:00.000Z', 'weekday slots only, notice respected, 14 days ahead');
+  ok(B.openSlots(page, fri, [sl[0]])[0] === sl[1], 'taken slots left out');
+
+  const rowPage = { user_id: 'u1', slug: 'sean', name: 'Sean', tz: 'America/New_York', days: [1, 2, 3, 4, 5], start_min: 540, end_min: 600, notice_hours: 12, enabled: true };
+  const db = (opts = {}) => {
+    const calls = [];
+    const f = async (url, init) => {
+      calls.push({ url, init });
+      if (url.includes('/auth/v1/user')) return init.headers.authorization === 'Bearer good' ? { ok: true, json: async () => ({ id: 'u1' }) } : { ok: false, json: async () => ({}) };
+      if (url.includes('booking_pages?select=user_id&slug')) return { ok: true, json: async () => opts.owner ? [{ user_id: opts.owner }] : [] };
+      if (url.includes('booking_pages?select')) return { ok: true, json: async () => (opts.noPage ? [] : [rowPage]) };
+      if (url.includes('bookings?select=start_at')) return { ok: true, json: async () => opts.taken ?? [] };
+      if (url.includes('bookings?select=id')) return { ok: true, json: async () => [] };
+      if (url.endsWith('/rest/v1/bookings') && init.method === 'POST') return { ok: !opts.conflict, status: opts.conflict ? 409 : 201, json: async () => ({}) };
+      return { ok: true, status: 201, json: async () => ({}) };
+    };
+    f.calls = calls;
+    return f;
+  };
+  const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's' };
+  const q = (o) => new URLSearchParams(o);
+  const req = (o) => ({ method: 'GET', op: '', token: '', ip: '9', query: q({}), body: null, now: fri, ...o });
+  ok((await K.handleBooking(req({ op: 'book-slots', query: q({ slug: 'sean' }) }), {}, db())).body.error === 'not_configured', 'off without the database');
+  const g = await K.handleBooking(req({ op: 'book-slots', query: q({ slug: 'sean' }) }), env, db());
+  ok(g.status === 200 && g.body.slots.length === 40 && g.body.name === 'Sean' && !('user_id' in g.body), 'public slots, no user id exposed');
+  ok((await K.handleBooking(req({ op: 'book-slots', query: q({ slug: 'nobody' }) }), env, db({ noPage: true }))).status === 404, 'closed or missing page is 404');
+  K.resetBookingLimits();
+  const good = { slug: 'sean', start: g.body.slots[0], name: 'Pat', email: 'pat@acme.example', phone: '', business: 'Acme', note: '', website: '' };
+  let f = db();
+  const b = await K.handleBooking(req({ method: 'POST', op: 'book', body: good }), env, f);
+  ok(b.status === 200 && b.body.ok && f.calls.some((c) => c.url.endsWith('/rest/v1/bookings') && c.init.method === 'POST' && JSON.parse(c.init.body).page_user === 'u1'), 'a shop owner books an open slot');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', body: { ...good, start: '2026-12-21T14:05:00Z' } }), env, db())).body.error === 'slot_taken', 'only real slots can be booked');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', body: good }), env, db({ taken: [{ start_at: good.start }] }))).body.error === 'slot_taken', 'a taken slot is refused');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', body: good }), env, db({ conflict: true }))).body.error === 'slot_taken', 'a race lost to the database rule is refused');
+  f = db();
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', body: { ...good, website: 'x' } }), env, f)).status === 200 && !f.calls.some((c) => c.url.endsWith('/rest/v1/bookings')), 'bots get ok and nothing is saved');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', body: { ...good, email: 'nope' } }), env, db())).body.error === 'bad_request', 'email required');
+  K.resetBookingLimits();
+  for (let i = 0; i < 5; i++) await K.handleBooking(req({ method: 'POST', op: 'book', ip: '7', body: good }), env, db());
+  ok((await K.handleBooking(req({ method: 'POST', op: 'book', ip: '7', body: good }), env, db())).body.error === 'rate_limited', '5 bookings per address per hour');
+  ok((await K.handleBooking(req({ op: 'booking', token: 'bad' }), env, db())).status === 401, 'operator side needs sign-in');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'booking-save', token: 'good', body: page }), env, db({ owner: 'u2' }))).body.error === 'slug_taken', "can't take someone else's link");
+  f = db();
+  ok((await K.handleBooking(req({ method: 'POST', op: 'booking-save', token: 'good', body: page }), env, f)).status === 200 && f.calls.some((c) => c.url.includes('booking_pages?on_conflict=user_id') && JSON.parse(c.init.body).user_id === 'u1'), 'operator saves their own page');
+  f = db();
+  await K.handleBooking(req({ method: 'POST', op: 'booking-cancel', token: 'good', body: { id: '0b6f2f7e-1c1a-4d1e-9a7b-2b2f7e1c1a4d' } }), env, f);
+  ok(f.calls.some((c) => c.init.method === 'PATCH' && c.url.includes('page_user=eq.u1')), 'cancel only touches your own bookings');
+  const app = read('../src/App.tsx');
+  ok(/path="book\/:slug"/.test(app) && /startsWith\('\/book\/'\)/.test(app), 'booking page is public');
+  ok(/BOOKING_OPS/.test(read('../api/leads.ts')), 'booking shares the leads function');
+  ok(/create table if not exists public\.bookings/.test(read('../supabase/schema.sql')) && /bookings_one_per_slot/.test(read('../supabase/schema.sql')), 'bookings table with one booking per slot');
+  ok(/<BookingSetup/.test(read('../src/pages/Shops.tsx')), 'booking setup is on the Shops page');
+}
+
 console.log(`pipeline: ${n} checks passed`);
