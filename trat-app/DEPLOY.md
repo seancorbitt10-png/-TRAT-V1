@@ -33,7 +33,7 @@ Mark each as sensitive. Never put them in a `VITE_` variable, because those are 
 | Variable | Turns on | Without it |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the hard daily allowance, account deletion, the "For shops" request form and the phone lines | in-memory limit only; the request form says "not set up yet" |
-| `GOOGLE_PLACES_API_KEY` | "Find shops for me" on the shop list. Set a quota and budget alert in Google Cloud | the action stays locked with a plain explanation |
+| `GOOGLE_PLACES_API_KEY` | "Find shops for me" on the Shops page, ranked by fit. Enable "Places API (New)" in Google Cloud, restrict the key to that API, and set a daily quota and a budget alert. Each search asks for rating, review count and hours, which Google bills at its Text Search Enterprise rate | the finder says it is off and shops are added by hand |
 | `CONNECTIONS_KEY` | the connections layer (MailerLite, parked with the Newsletter business) | not used by the live business |
 | `LEADS_PAUSED` | `1` stops new shop requests | |
 | `AGENT_RETRY_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`, `OPENAI_REASONING_EFFORT`, `OPENAI_RETRY_REASONING_EFFORT` | optional tuning | safe defaults |

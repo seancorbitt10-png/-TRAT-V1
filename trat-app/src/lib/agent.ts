@@ -142,11 +142,24 @@ export const removeConnection = (token: string, provider: string) => call('/api/
 /** The person's own kill switch on the server: blocks agent calls and approvals, cancels waiting actions. */
 export const setServerPause = (token: string, paused: boolean) => call('/api/pause', 'POST', token, { paused });
 
+export interface Prospect {
+  name: string;
+  website?: string;
+  phone?: string;
+  address?: string;
+  placeId?: string;
+  rating?: number;
+  reviews?: number;
+  hours?: string[];
+  fit?: number;
+  why?: string[];
+}
 export interface ProspectResult {
   source: string;
   terms: string;
+  fitNote?: string;
   reminders: string[];
-  prospects: { name: string; website?: string; phone?: string; address?: string }[];
+  prospects: Prospect[];
 }
 export async function prospectsEnabled(): Promise<boolean> {
   const r = await call('/api/prospects', 'GET', '');

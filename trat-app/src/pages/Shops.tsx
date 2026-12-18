@@ -7,6 +7,7 @@ import { AgentError, plainAgentError, textbackTest } from '../lib/agent';
 import { addNote, addShop, cleanShops, removeShop, setSetup, setStage, stageCounts, STAGE_LABEL, STAGES, type Shop, type Stage } from '../lib/shops';
 import { defaultGreeting, parseShop, SHOP_FIELDS, type ShopSetup } from '../lib/shopSetup';
 import { MCR_ID, useShopsHome } from '../lib/useShopsHome';
+import { ShopFinder } from '../components/ShopFinder';
 
 export { MCR_ID };
 const nowIso = () => new Date().toISOString();
@@ -54,6 +55,14 @@ export default function Shops() {
           ))}
         </div>
       </header>
+
+      <ShopFinder onAdd={(p, trade) => {
+        const why = p.fit !== undefined ? ` Fit ${p.fit}: ${(p.why ?? []).join(' ')}` : '';
+        const r = addShop(shops, { name: p.name, trade, phone: p.phone, website: p.website, note: `Found on Google Maps.${why}` }, nowIso());
+        if ('error' in r) return r.error === 'duplicate' ? 'Already on your list.' : 'Your list is full.';
+        change(() => r.shops);
+        return 'Added. It is in To contact below.';
+      }} />
 
       <AddShop onAdd={(input) => {
         const r = addShop(shops, input, nowIso());
