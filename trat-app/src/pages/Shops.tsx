@@ -9,6 +9,7 @@ import { defaultGreeting, parseShop, SHOP_FIELDS, type ShopSetup } from '../lib/
 import { MCR_ID, useShopsHome } from '../lib/useShopsHome';
 import { ShopFinder } from '../components/ShopFinder';
 import { SenderForm, ShopEmails } from '../components/Outreach';
+import { BookingSetup } from '../components/BookingSetup';
 import type { Outreach, Sender } from '../lib/outreach';
 
 export { MCR_ID };
@@ -68,7 +69,8 @@ export default function Shops() {
         </div>
       </header>
 
-      <SenderForm sender={state.sender} onSave={(sender) => set({ sender })} />
+      <SenderForm key={state.sender.booking} sender={state.sender} onSave={(sender) => set({ sender })} />
+      <BookingSetup onLink={(booking) => { if (!state.sender.booking) set({ sender: { ...state.sender, booking } }); }} />
 
       <ShopFinder onAdd={(p, trade) => {
         const why = p.fit !== undefined ? ` Fit ${p.fit}: ${(p.why ?? []).join(' ')}` : '';

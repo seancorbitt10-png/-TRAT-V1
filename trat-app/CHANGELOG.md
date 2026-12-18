@@ -2,6 +2,11 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (Booking page)
+- "Your booking page" on the Shops page: pick days, hours and a time zone, and shop owners book a 15-minute call at hellostrat.com/#/book/your-name with no account. Times show in your zone, with at least 12 hours' notice, two weeks ahead.
+- Saving the page puts its link into your email details, so cold emails carry it.
+- Booked calls are listed with the owner's name, shop, email and phone, and can be cancelled. Nothing is emailed automatically yet.
+
 ## Dec 18, 2026 (Cold email)
 - Each shop on the Shops page has a Cold email section. The AI writes a first email and two short follow-ups (day 3 and day 7) asking for a 15-minute call. It is told not to make up facts, results or prices, and any link except your booking link is removed.
 - "Your email details" at the top of Shops: your name, business, mailing address, reply-to and booking link. Every email ends with these and an unsubscribe line, added by code.
