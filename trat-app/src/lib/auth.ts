@@ -1,4 +1,5 @@
 // Sign-in and saved data through Supabase, using its plain web addresses so no extra library is needed.
+import { isExistingAccount, plainAuthError, readAuthReturn, type AuthReturn } from './authText';
 // The anon key is public by design; what protects data is the row-level security in supabase/schema.sql.
 const URL_ = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/+$/, '');
 const ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
@@ -22,8 +23,18 @@ export function loadSession(): Session | null {
     return null;
   }
 }
+const USED = 'trat.auth.used';
+/** True once anyone has signed in on this device, so the sign-in screen can open on Sign in instead of Create account. */
+export function signedInHereBefore(): boolean {
+  try {
+    return !!localStorage.getItem(USED) || !!localStorage.getItem(KEY);
+  } catch {
+    return false;
+  }
+}
 function saveSession(s: Session | null) {
   try {
+    if (s) localStorage.setItem(USED, '1');
     if (s) localStorage.setItem(KEY, JSON.stringify(s));
     else localStorage.removeItem(KEY);
   } catch {
@@ -34,38 +45,33 @@ function toSession(j: any): Session | null {
   if (!j?.access_token || !j?.refresh_token || !j?.user?.id) return null;
   return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at ?? Math.floor(Date.now() / 1000) + (j.expires_in ?? 3600), user: { id: j.user.id, email: j.user.email ?? '' } };
 }
-const plainError = (j: any, fallback: string) => {
-  const m = String(j?.msg || j?.error_description || j?.message || '').toLowerCase();
-  if (m.includes('invalid login')) return 'That email and password do not match.';
-  if (m.includes('already registered')) return 'That email already has an account. Try signing in.';
-  if (m.includes('password') && m.includes('characters')) return 'Use a longer password (at least 8 characters).';
-  if (m.includes('rate') || m.includes('too many')) return 'Too many tries. Wait a minute and try again.';
-  return fallback;
-};
+/** Where Supabase's email links bring people back to: this site. */
+const back = () => (typeof location !== 'undefined' ? '?redirect_to=' + encodeURIComponent(location.origin + '/') : '');
 
 export async function signUp(email: string, password: string): Promise<{ session?: Session; message?: string; error?: string }> {
-  const r = await fetch(URL_ + '/auth/v1/signup', { method: 'POST', headers: head(), body: JSON.stringify({ email, password }) });
+  const r = await fetch(URL_ + '/auth/v1/signup' + back(), { method: 'POST', headers: head(), body: JSON.stringify({ email, password }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) return { error: plainError(j, 'Could not create the account. Try again.') };
+  if (!r.ok) return { error: plainAuthError(j, 'Could not create the account. Try again.') };
   const s = toSession(j);
   if (s) {
     saveSession(s);
     return { session: s };
   }
-  return { message: 'Check your email and click the confirmation link, then sign in.' };
+  if (isExistingAccount(j?.user ?? j)) return { error: plainAuthError({ error_code: 'user_already_exists' }, '') };
+  return { message: `Almost done. We emailed a link to ${email}. Open it to confirm your account, then sign in here.` };
 }
 
 export async function signIn(email: string, password: string): Promise<{ session?: Session; error?: string }> {
   const r = await fetch(URL_ + '/auth/v1/token?grant_type=password', { method: 'POST', headers: head(), body: JSON.stringify({ email, password }) });
   const j = await r.json().catch(() => ({}));
   const s = r.ok ? toSession(j) : null;
-  if (!s) return { error: plainError(j, 'Could not sign in. Try again.') };
+  if (!s) return { error: plainAuthError(j, 'Could not sign in. Try again.') };
   saveSession(s);
   return { session: s };
 }
 
 export async function resetPassword(email: string): Promise<void> {
-  await fetch(URL_ + '/auth/v1/recover', { method: 'POST', headers: head(), body: JSON.stringify({ email }) }).catch(() => undefined);
+  await fetch(URL_ + '/auth/v1/recover' + back(), { method: 'POST', headers: head(), body: JSON.stringify({ email }) }).catch(() => undefined);
 }
 
 export async function signOut(s: Session | null): Promise<void> {
@@ -100,4 +106,33 @@ export async function saveRemote(s: Session, state: unknown): Promise<boolean> {
     body: JSON.stringify({ user_id: s.user.id, state, updated_at: new Date().toISOString() }),
   }).catch(() => null);
   return !!r && r.ok;
+}
+
+/**
+ * When someone opens a Supabase email link (confirm the account, reset the password), they land here with their sign-in after the #.
+ * takeEmailLink reads it and clears it from the address bar. Call it before the router starts, so the router never sees it.
+ */
+export function takeEmailLink(): AuthReturn {
+  if (!AUTH_ENABLED || typeof location === 'undefined') return null;
+  const ret = readAuthReturn(location.hash, Math.floor(Date.now() / 1000));
+  if (ret) {
+    try {
+      history.replaceState(null, '', location.pathname + location.search + '#/');
+    } catch {
+      /* ignore */
+    }
+  }
+  return ret;
+}
+
+/** Turns what takeEmailLink read into a saved session, or a plain message when the link didn't work. */
+export async function finishEmailLink(ret: AuthReturn): Promise<{ session?: Session; error?: string } | null> {
+  if (!ret) return null;
+  if (ret.kind === 'error') return { error: ret.message };
+  const r = await fetch(URL_ + '/auth/v1/user', { headers: head(ret.access_token) }).catch(() => null);
+  const u = r && r.ok ? await r.json().catch(() => null) : null;
+  const s = toSession({ ...ret, user: u });
+  if (!s) return { error: 'That email link did not work. Sign in, or ask for a new link.' };
+  saveSession(s);
+  return { session: s };
 }

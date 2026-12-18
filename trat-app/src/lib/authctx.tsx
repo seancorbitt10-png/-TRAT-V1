@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AUTH_ENABLED, freshSession, loadSession, signOut as doSignOut, type Session } from './auth';
+import { AUTH_ENABLED, finishEmailLink, freshSession, loadSession, signOut as doSignOut, takeEmailLink, type Session } from './auth';
+
+// Read a Supabase email link before the router starts, so the router never tries to open it as a page.
+const emailLink = takeEmailLink();
 
 interface Ctx {
   enabled: boolean;
@@ -8,11 +11,14 @@ interface Ctx {
   /** Valid access token for server calls, or '' when not signed in. */
   token: () => Promise<string>;
   signOut: () => Promise<void>;
+  /** A message for the sign-in screen after someone opened an email link, or ''. */
+  linkNote: string;
 }
 const AuthCtx = createContext<Ctx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => (AUTH_ENABLED ? loadSession() : null));
+  const [linkNote, setLinkNote] = useState(emailLink?.kind === 'tokens' ? 'Confirming your email…' : '');
   const token = useCallback(async () => {
     if (!session) return '';
     const s = await freshSession(session);
@@ -29,6 +35,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await doSignOut(s);
   }, [session]);
   useEffect(() => {
+    if (!emailLink) return;
+    void finishEmailLink(emailLink).then((r) => {
+      if (r?.session) {
+        setSession(r.session);
+        setLinkNote('');
+      } else setLinkNote(r?.error ?? '');
+    });
+  }, []);
+  useEffect(() => {
     if (!AUTH_ENABLED || !session) return;
     void freshSession(session).then((s) => {
       if (!s) setSession(null);
@@ -36,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // only on first load
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const value = useMemo(() => ({ enabled: AUTH_ENABLED, session, setSession, token, signOut }), [session, token, signOut]);
+  const value = useMemo(() => ({ enabled: AUTH_ENABLED, session, setSession, token, signOut, linkNote }), [session, token, signOut, linkNote]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 
