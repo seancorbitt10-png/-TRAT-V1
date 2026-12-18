@@ -2,6 +2,12 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (Cold email)
+- Each shop on the Shops page has a Cold email section. The AI writes a first email and two short follow-ups (day 3 and day 7) asking for a 15-minute call. It is told not to make up facts, results or prices, and any link except your booking link is removed.
+- "Your email details" at the top of Shops: your name, business, mailing address, reply-to and booking link. Every email ends with these and an unsubscribe line, added by code.
+- Sending from $TRAT is off until the site owner connects Resend and turns it on (DEPLOY.md 5b). Until then you copy each email, send it yourself and press "I sent it". When on, each email goes only on your click, in order and on time, with an unsubscribe link and one-click unsubscribe headers. Unsubscribed addresses are never emailed again.
+- They replied, Call booked and Not interested stop the follow-ups.
+
 ## Dec 18, 2026 (Find shops)
 - "Find shops for me" on the Shops page searches Google Maps for a trade and town and puts the best fits first. Fit (0 to 100) is a rough guess from the listing: size by review count, urgent trade, closed evenings or weekends, phone and website. Each shop shows why it scored what it did. Closed businesses are dropped.
 - Add to my shops puts a result straight into To contact with a note of where it came from.

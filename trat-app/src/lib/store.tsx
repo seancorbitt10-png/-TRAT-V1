@@ -3,6 +3,7 @@ import type { PlanId, Skill } from '../types';
 import { getBusiness } from './businesses';
 import type { Note } from './run';
 import { emptyWork, type Work } from './work';
+import { cleanSender, emptySender, type Sender } from './outreach';
 import { addInstance, clampInstances, migrateStarted, STATE_VERSION, type Instance } from './instances';
 
 export type Theme = 'dark' | 'light';
@@ -39,6 +40,8 @@ export interface AppState {
   notes: Note[];
   /** The chat thread. Never holds anything but what the user typed and what the helper answered. */
   chat: ChatMsg[];
+  /** Who cold emails come from: name, business, mailing address, reply-to and booking link. */
+  sender: Sender;
 }
 
 const KEY = 'trat.proto.v1';
@@ -60,6 +63,7 @@ const DEFAULT: AppState = {
   audit: [],
   notes: [],
   chat: [],
+  sender: emptySender(),
 };
 
 function load(): AppState {
@@ -77,6 +81,7 @@ function load(): AppState {
         v: STATE_VERSION,
         started: normalizeStarted(p.started),
         work: p.work && typeof p.work === 'object' ? p.work : {},
+        sender: cleanSender(p.sender),
       };
     }
   } catch {
@@ -172,7 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const replaceState = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p, v: STATE_VERSION, started: p.started ? normalizeStarted(p.started) : s.started })), []);
+  const replaceState = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p, v: STATE_VERSION, started: p.started ? normalizeStarted(p.started) : s.started, sender: 'sender' in p ? cleanSender(p.sender) : s.sender })), []);
 
   const markRead = useCallback(
     (ids?: string[]) =>

@@ -53,11 +53,34 @@ Limits built in: Twilio's signature is checked on every request; STOP, START and
 ## 5. Lead supply (shops asking for the service)
 Shops fill in the public page `hellostrat.com/#/for-shops`. Requests land in `shop_requests` (consent recorded, IP stored only as a hash, 5 per IP per hour, a hidden field drops bots). To hand one to an operator, set `assigned_to` to their user id and `status` to `assigned` in Supabase. It then shows on their Leads page, which they can read only for their own rows. There is no admin screen yet.
 
+## 5b. Cold email to shops (Resend), off until you turn it on
+The AI drafts a first email and two follow-ups (day 3 and day 7) for each shop; that works as soon as the AI and sign-in are set up. Until sending is on, the app has you copy each email and send it from your own inbox, then press "I sent it".
+
+To let $TRAT send, one email per click:
+1. Make a Resend account and verify a sending domain. Use a subdomain such as `mail.hellostrat.com`, not your main domain, so cold email can't hurt your other mail. Add the SPF, DKIM and DMARC records Resend gives you.
+2. Run `supabase/schema.sql` again in the SQL editor. It adds `outreach_messages` and `outreach_optouts` and changes nothing else.
+3. In Vercel (Production), add:
+
+| Variable | Value |
+|---|---|
+| `RESEND_API_KEY` | from Resend |
+| `OUTREACH_FROM` | e.g. `Sean at $TRAT <sean@mail.hellostrat.com>`, on the verified domain. Must be honest about who is writing |
+| `OUTREACH_ALLOWED_EMAILS` | the sign-in emails allowed to send, comma-separated. Nobody else can, even with sending on |
+| `OUTREACH_DAILY_MAX` | optional, default 40 per person per day, at most 200 |
+| `OUTREACH_SENDING` | `1` turns sending on. Remove it to turn sending off at once |
+
+4. Redeploy, then fill in "Your email details" on the Shops page, including a real mailing address.
+
+What the code enforces: every email ends with your name, business, mailing address, a line saying it is a business offer, and an unsubscribe link, plus one-click unsubscribe headers. Unsubscribes are kept as one-way hashes and apply to every sender; an unsubscribed address is never emailed again. Emails go in order, follow-ups wait their days, the same email never goes twice, and each send needs a click. Subjects can't start with Re: or Fwd: on a first email. Only the booking link survives in the AI's text. No cold texts and no AI calls.
+
+What the law still asks of you (CAN-SPAM, a lawyer should confirm): honor unsubscribe replies too, within 10 business days; don't buy lists; send only to business addresses you found on the shop's own public pages. Google's terms limit storing Places data, so check that with the lawyer before relying on saved shops.
+
 ## 6. Checks after a deploy
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.
 - `POST /api/agent` with no sign-in returns 503 `sign_in_not_set_up` until Supabase is set up.
 - `POST /api/leads` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio?event=voice` returns 404 until the lines are on.
+- `GET /api/leads?op=outreach-status` with no sign-in returns 401. `GET /api/leads?op=unsub&id=x` returns a "Link not recognized" page.
 - `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
 - Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
 

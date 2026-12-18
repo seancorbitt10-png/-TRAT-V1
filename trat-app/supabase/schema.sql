@@ -269,3 +269,24 @@ alter table public.recovery_messages enable row level security;
 drop policy if exists "own line messages read" on public.recovery_messages;
 create policy "own line messages read" on public.recovery_messages for select using (exists (select 1 from public.recovery_lines l where l.id = line_id and l.user_id = auth.uid()));
 create index if not exists recovery_messages_thread on public.recovery_messages (line_id, caller, created_at desc);
+
+-- Cold email to shops. The server writes one row per email it sends; the address is kept only as a one-way hash.
+create table if not exists public.outreach_messages (
+  id uuid primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid not null references auth.users on delete cascade,
+  email_hash text not null check (email_hash ~ '^[0-9a-f]{64}$'),
+  step smallint not null check (step between 0 and 2),
+  status text not null default 'sending' check (status in ('sending', 'sent', 'failed')),
+  provider_id text not null default ''
+);
+alter table public.outreach_messages enable row level security;
+create unique index if not exists outreach_one_per_step on public.outreach_messages (user_id, email_hash, step) where status <> 'failed';
+create index if not exists outreach_by_user on public.outreach_messages (user_id, created_at desc);
+
+-- Addresses that unsubscribed, as one-way hashes. Applies to every sender on $TRAT. Server only.
+create table if not exists public.outreach_optouts (
+  email_hash text primary key check (email_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now()
+);
+alter table public.outreach_optouts enable row level security;

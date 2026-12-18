@@ -180,3 +180,26 @@ export async function textbackTest(token: string, shop: import('./shopSetup').Sh
   const a = r.j.alert;
   return { reply: r.j.reply, alert: a && typeof a.summary === 'string' ? { urgent: !!a.urgent, summary: a.summary } : undefined };
 }
+
+/** Cold email drafts for one shop: a subject and three emails. Nothing is sent. */
+export async function draftOutreach(token: string, prospect: { name: string; trade: string; area: string; website: string; notes: string[] }, sender: import('./outreach').Sender): Promise<{ subject: string; emails: string[] }> {
+  const r = await call('/api/agent', 'POST', token, { mode: 'outreach', message: 'Write the emails.', prospect, sender: { name: sender.name, company: sender.company, booking: sender.booking } });
+  if (!r.ok || typeof r.j.subject !== 'string' || !Array.isArray(r.j.emails)) throw new AgentError(r.j.error || 'failed');
+  return { subject: r.j.subject, emails: r.j.emails.map(String) };
+}
+
+export interface OutreachStatus {
+  sending: boolean;
+  reason?: string;
+  dailyMax?: number;
+  unsubscribed: string[];
+}
+export async function outreachStatus(token: string): Promise<OutreachStatus | { error: string }> {
+  const r = await call('/api/leads?op=outreach-status', 'GET', token);
+  return r.ok ? { sending: r.j.sending === true, reason: r.j.reason, dailyMax: r.j.dailyMax, unsubscribed: Array.isArray(r.j.unsubscribed) ? r.j.unsubscribed : [] } : { error: String(r.j.error || 'failed') };
+}
+/** Sends one reviewed email. The server checks sign-in, order, timing, unsubscribes and the daily limit again. */
+export async function sendOutreach(token: string, input: { to: string; subject: string; body: string; step: number; sender: import('./outreach').Sender }): Promise<{ ok: true; sentAt: string } | { ok: false; error: string; dueAt?: string }> {
+  const r = await call('/api/leads?op=outreach-send', 'POST', token, input);
+  return r.ok && typeof r.j.sentAt === 'string' ? { ok: true, sentAt: r.j.sentAt } : { ok: false, error: String(r.j.error || 'failed'), dueAt: typeof r.j.dueAt === 'string' ? r.j.dueAt : undefined };
+}

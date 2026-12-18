@@ -8,6 +8,8 @@ import { connectionsEnabled, supabaseConnStore, type ConnStore } from './connect
 import { actionPrompt, parseActions, saveProposals } from './actions.ts';
 import type { SecretEnv } from './secretbox.ts';
 import { parseShop, RECOVERY_PROMPT, shopContext, splitAlert, type ShopSetup } from './recovery.ts';
+import { OUTREACH_PROMPT, outreachContext, parseProspect, type Prospect } from './outreach.ts';
+import { cleanSender, parseDrafts, type Sender } from '../src/lib/outreach.ts';
 
 export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & {
   AGENT_PAUSED?: string;
@@ -29,8 +31,11 @@ export interface AgentBody {
   plan: string[];
   saved: string[];
   /** textback: the AI plays the shop's text assistant answering a pretend missed caller. Nothing is sent to anyone. */
-  mode?: 'textback';
+  mode?: 'textback' | 'outreach';
   shop?: ShopSetup;
+  /** outreach: the AI drafts three cold emails to this shop. Nothing is sent from here. */
+  prospect?: Prospect;
+  sender?: Sender;
 }
 
 export const AL = { message: 1500, instruction: 1200, history: 6, historyText: 1500, field: 600, lines: 12, line: 240, answers: 8, answerText: 300, plan: 12, planLine: 300, saved: 20, savedLine: 80, reply: 7000, perIp: 30, perIpWindowMs: 10 * 60 * 1000 };
@@ -77,6 +82,11 @@ export function parseAgentBody(raw: unknown): AgentBody | string {
     const { shop, missing } = parseShop(b.shop);
     if (missing.includes('name')) return 'bad_request';
     return { message: b.message.trim(), history: hist, business: { name: shop.name, sells: '', how: [] }, answers: {}, plan: [], saved: [], mode: 'textback', shop };
+  }
+  if (b.mode === 'outreach') {
+    const prospect = parseProspect(b.prospect);
+    if (!prospect) return 'bad_request';
+    return { message: b.message.trim(), history: [], business: { name: prospect.name, sells: '', how: [] }, answers: {}, plan: [], saved: [], mode: 'outreach', prospect, sender: { ...cleanSender(b.sender), address: '', replyTo: '' } };
   }
   const biz = b.business && typeof b.business === 'object' ? b.business : null;
   if (!biz || typeof biz.name !== 'string' || !biz.name.trim()) return 'bad_request';
@@ -221,6 +231,7 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
   }
 
   if (parsed.mode === 'textback' && parsed.shop) return textback(parsed, parsed.shop, env, doFetch, deps, store, userId, now);
+  if (parsed.mode === 'outreach' && parsed.prospect) return outreachDraft(parsed.prospect, parsed.sender ?? cleanSender({}), env, doFetch, deps, store, userId, now);
 
   // Platforms this person connected. Only then may the agent propose actions, and only for those platforms.
   const conn = userId && connectionsEnabled(env) ? deps.conn ?? supabaseConnStore(env, doFetch) : null;
@@ -284,6 +295,32 @@ async function textback(p: AgentBody, shop: ShopSetup, env: AgentEnv, doFetch: F
       if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
       safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
       return { status: 200, body: alert ? { reply: text, alert } : { reply: text } };
+    }
+  } catch (e) {
+    code = e instanceof ProviderError ? e.code : 'upstream_error';
+  }
+  if (store && attempts.length) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
+  if (code !== 'not_configured') safeLog(log, usageLine(env, attempts, false, code, clock() - t0, user));
+  return { status: ERROR_STATUS[code] ?? 502, body: { error: code } };
+}
+
+/** Cold email drafts: a subject and three emails as JSON. Same sign-in, limits and logging as the agent. Sends nothing. */
+async function outreachDraft(p: Prospect, sender: Sender, env: AgentEnv, doFetch: Fetch, deps: AgentDeps, store: UsageStore | null, userId: string, now: number): Promise<Result> {
+  const system = OUTREACH_PROMPT + '\n\n--- Shop and sender ---\n' + outreachContext(p, sender);
+  const log = deps.log ?? defaultLog;
+  const clock = deps.now ?? Date.now;
+  const t0 = clock();
+  const attempts: Attempt[] = [];
+  const user = userId ? await hashUser(userId) : undefined;
+  let code: string | undefined;
+  try {
+    const out = await callProvider(env, system, [{ role: 'user', content: 'Write the three emails now.' }], doFetch, 1200, { onAttempt: (a) => attempts.push(a), now: clock });
+    const drafts = parseDrafts(scrubAgent(out.text), sender.booking);
+    if (!drafts) code = 'empty_reply';
+    else {
+      if (store) await store.record(userId, attempts.reduce((n, a) => n + a.inputTokens, 0), attempts.reduce((n, a) => n + a.outputTokens, 0), now);
+      safeLog(log, usageLine(env, attempts, true, undefined, clock() - t0, user));
+      return { status: 200, body: drafts };
     }
   } catch (e) {
     code = e instanceof ProviderError ? e.code : 'upstream_error';
