@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquare, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
-import { AgentError, plainAgentError, textbackTest } from '../lib/agent';
-import { addNote, addShop, cleanShops, removeShop, setSetup, setStage, stageCounts, STAGE_LABEL, STAGES, type Shop, type Stage } from '../lib/shops';
+import { AgentError, outreachStatus, plainAgentError, textbackTest, type OutreachStatus } from '../lib/agent';
+import { addNote, addShop, cleanShops, removeShop, setEmail, setOutreach, setSetup, setStage, stageCounts, STAGE_LABEL, STAGES, type Shop, type Stage } from '../lib/shops';
 import { defaultGreeting, parseShop, SHOP_FIELDS, type ShopSetup } from '../lib/shopSetup';
 import { MCR_ID, useShopsHome } from '../lib/useShopsHome';
 import { ShopFinder } from '../components/ShopFinder';
+import { SenderForm, ShopEmails } from '../components/Outreach';
+import type { Outreach, Sender } from '../lib/outreach';
 
 export { MCR_ID };
 const nowIso = () => new Date().toISOString();
@@ -15,8 +17,18 @@ const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-US', { 
 
 /** Every shop an operator works with, from first call to live, plus each shop's setup and the text-back test. */
 export default function Shops() {
-  const { state, patchWork } = useApp();
+  const { state, patchWork, set } = useApp();
+  const auth = useAuth();
   const home = useShopsHome();
+  const [mail, setMail] = useState<OutreachStatus | null>(null);
+  const signedIn = auth.enabled && !!auth.session;
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void auth.token().then(outreachStatus).then((r) => { if (live && !('error' in r)) setMail(r); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<Stage | 'all'>('all');
   const active = home.id;
@@ -55,6 +67,8 @@ export default function Shops() {
           ))}
         </div>
       </header>
+
+      <SenderForm sender={state.sender} onSave={(sender) => set({ sender })} />
 
       <ShopFinder onAdd={(p, trade) => {
         const why = p.fit !== undefined ? ` Fit ${p.fit}: ${(p.why ?? []).join(' ')}` : '';
@@ -98,6 +112,11 @@ export default function Shops() {
           shop={current}
           onNote={(t) => change((l) => addNote(l, current.id, t, nowIso()))}
           onSetup={(setup) => change((l) => setSetup(l, current.id, setup))}
+          sender={state.sender}
+          mail={mail}
+          onEmail={(e) => change((l) => setEmail(l, current.id, e))}
+          onOutreach={(o) => change((l) => setOutreach(l, current.id, o))}
+          onStage={(st) => change((l) => setStage(l, current.id, st, nowIso()))}
           onRemove={() => { change((l) => removeShop(l, current.id)); setOpen(null); }}
         />
       )}
@@ -135,7 +154,7 @@ function AddShop({ onAdd }: { onAdd: (i: { name: string; trade: string; phone: s
   );
 }
 
-function ShopPanel({ shop, onNote, onSetup, onRemove }: { shop: Shop; onNote: (t: string) => void; onSetup: (s: ShopSetup) => void; onRemove: () => void }) {
+function ShopPanel({ shop, onNote, onSetup, onRemove, sender, mail, onEmail, onOutreach, onStage }: { shop: Shop; onNote: (t: string) => void; onSetup: (s: ShopSetup) => void; onRemove: () => void; sender: Sender; mail: OutreachStatus | null; onEmail: (e: string) => void; onOutreach: (o: Outreach) => void; onStage: (s: Stage) => void }) {
   const [note, setNote] = useState('');
   const [setup, setLocal] = useState<ShopSetup>(() => ({ ...shop.setup, greeting: shop.setup.greeting || defaultGreeting(shop.setup.name || shop.name) }));
   const [saved, setSaved] = useState('');
@@ -168,6 +187,8 @@ function ShopPanel({ shop, onNote, onSetup, onRemove }: { shop: Shop; onNote: (t
           {shop.notes.map((n, i) => <li key={i}><span className="text-faint">{day(n.at)}</span> {n.text}</li>)}
         </ul>
       </div>
+
+      <ShopEmails shop={shop} sender={sender} status={mail} onEmail={onEmail} onOutreach={onOutreach} onStage={onStage} />
 
       <div>
         <h3 className="text-lg">Shop setup</h3>

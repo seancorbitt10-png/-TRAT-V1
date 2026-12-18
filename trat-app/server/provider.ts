@@ -16,7 +16,7 @@ export interface Env {
 }
 export interface Result {
   status: number;
-  body: { reply?: string; error?: string; actions?: unknown[]; alert?: { urgent: boolean; summary: string } };
+  body: { reply?: string; error?: string; actions?: unknown[]; alert?: { urgent: boolean; summary: string }; [extra: string]: unknown };
 }
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<any> }>;
 export type Turn = { role: 'user' | 'assistant'; content: string };
