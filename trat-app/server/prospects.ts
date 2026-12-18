@@ -11,6 +11,16 @@ export interface Prospect {
   website?: string;
   phone?: string;
   address?: string;
+  /** Google's id for the place, kept so the same shop isn't added twice. */
+  placeId?: string;
+  rating?: number;
+  reviews?: number;
+  /** The listing's opening hours, one line per day, as the source gives them. */
+  hours?: string[];
+  /** 0 to 100: how well the shop fits, guessed from the listing alone. */
+  fit?: number;
+  /** Why it got that score, in plain words. */
+  why?: string[];
 }
 export interface ProspectResult {
   source: string;
@@ -36,6 +46,47 @@ export const COMPLIANCE = [
 ];
 
 const MAX = 20;
+
+/** Trades where a missed call is usually an urgent job that goes to the next shop on the list. */
+const URGENT = /(hvac|heating|cooling|air condition|a\/c|furnace|plumb|drain|sewer|water heater|electric|roof|garage door|locksmith|water damage|restoration|pest|septic|towing|appliance repair)/i;
+export const FIT_NOTE = 'Fit is a rough guess from the public listing (size, hours, trade), not a prediction. Call or look at the shop before you rely on it.';
+
+/**
+ * Ranks a shop for missed-call recovery from its listing alone. Small-to-mid shops in urgent trades, with a phone number
+ * and limited hours, miss the most calls they can't afford to miss. Very large shops usually already have someone on the phones.
+ */
+export function fitScore(p: Prospect, category = ''): { fit: number; why: string[] } {
+  const why: string[] = [];
+  if (!p.phone) return { fit: 0, why: ['No phone number on the listing, so there are no calls to recover.'] };
+  let s = 15;
+  const r = p.reviews;
+  if (r === undefined) why.push('Size unknown: the listing shows no review count.');
+  else if (r < 10) (s += 10), why.push(`Very small or new (${r} reviews): fewer calls to recover.`);
+  else if (r < 50) (s += 25), why.push(`Small shop (${r} reviews): likely the owner answers the phone between jobs.`);
+  else if (r < 300) (s += 35), why.push(`Busy but small (${r} reviews): enough calls that some get missed.`);
+  else if (r < 1000) (s += 20), why.push(`Larger shop (${r} reviews): may already have someone on the phones.`);
+  else (s += 5), why.push(`Large company (${r} reviews): probably has a call center.`);
+  const text = `${category} ${p.name}`;
+  if (URGENT.test(text)) (s += 20), why.push('Urgent trade: a missed call is often a job that goes to the next shop.');
+  const h = (p.hours ?? []).join(' ').toLowerCase();
+  if (h) {
+    if (/open 24 hours/.test(h)) why.push('Open 24 hours: likely already answers at night.');
+    else {
+      const weekendClosed = /(saturday|sunday): closed/.test(h);
+      const earlyClose = /[1-5]:\d\d\s*(?:pm|p\.m\.)|1[2-7]:\d\d(?!\s*am)/.test(h);
+      if (weekendClosed || earlyClose) (s += 15), why.push('Closed evenings or weekends, when calls still come in.');
+    }
+  }
+  if (p.website) (s += 5), why.push('Has a website, so you can learn about them before you call.');
+  return { fit: Math.max(0, Math.min(100, s)), why };
+}
+
+/** Adds a fit score to each shop and puts the best fits first. Shops with no phone go last. */
+export function rankProspects(list: Prospect[], category = ''): Prospect[] {
+  return list
+    .map((p) => ({ ...p, ...fitScore(p, category) }))
+    .sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0));
+}
 const clean = (s: unknown, n: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : undefined) || undefined;
 const safeUrl = (s: unknown) => {
   const u = clean(s, 300);
@@ -60,7 +111,12 @@ export function googlePlacesSource(key: string): ProspectSource {
       try {
         const r = await doFetch('https://places.googleapis.com/v1/places:searchText', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': key, 'x-goog-fieldmask': 'places.displayName,places.websiteUri,places.nationalPhoneNumber,places.formattedAddress' },
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': key,
+            // Rating, review count and hours put each search in Google's higher-priced tier, and are what the fit score needs.
+            'x-goog-fieldmask': 'places.id,places.displayName,places.websiteUri,places.nationalPhoneNumber,places.formattedAddress,places.businessStatus,places.rating,places.userRatingCount,places.regularOpeningHours.weekdayDescriptions',
+          },
           body: JSON.stringify({ textQuery: `${q.category} in ${q.place}`, pageSize: MAX }),
           signal: AbortSignal.timeout(10_000),
         });
@@ -70,10 +126,25 @@ export function googlePlacesSource(key: string): ProspectSource {
         return {
           source: 'google_places',
           terms: 'From Google Maps. Shown to you, not stored by Strat. Google Maps Platform terms limit saving this data; copy only what you will use, and check the terms before keeping a list.',
-          prospects: places
-            .slice(0, MAX)
-            .map((p: any) => ({ name: clean(p?.displayName?.text, 120), website: safeUrl(p?.websiteUri), phone: clean(p?.nationalPhoneNumber, 40), address: clean(p?.formattedAddress, 200) }))
-            .filter((p: Prospect) => !!p.name),
+          prospects: rankProspects(
+            places
+              .slice(0, MAX)
+              .filter((p: any) => !p?.businessStatus || p.businessStatus === 'OPERATIONAL')
+              .map((p: any) => {
+                const reviews = Number.isFinite(p?.userRatingCount) ? Math.max(0, Math.floor(p.userRatingCount)) : undefined;
+                const rating = Number.isFinite(p?.rating) ? Math.round(p.rating * 10) / 10 : undefined;
+                const hours = Array.isArray(p?.regularOpeningHours?.weekdayDescriptions) ? p.regularOpeningHours.weekdayDescriptions.slice(0, 7).map((d: unknown) => clean(d, 80)).filter(Boolean) : undefined;
+                const out: Prospect = { name: clean(p?.displayName?.text, 120) as string, website: safeUrl(p?.websiteUri), phone: clean(p?.nationalPhoneNumber, 40), address: clean(p?.formattedAddress, 200) };
+                const id = clean(p?.id, 200);
+                if (id && /^[\w-]+$/.test(id)) out.placeId = id;
+                if (reviews !== undefined) out.reviews = reviews;
+                if (rating !== undefined) out.rating = rating;
+                if (hours?.length) out.hours = hours;
+                return out;
+              })
+              .filter((p: Prospect) => !!p.name),
+            q.category,
+          ),
         };
       } catch {
         return 'error';
@@ -120,5 +191,5 @@ export async function handleProspects(req: { method: string; token?: string; bod
 
   const out = await source.search({ category, place }, doFetch);
   if (out === 'error') return { status: 502, body: { error: 'source_error' } };
-  return { status: 200, body: { ...out, reminders: COMPLIANCE } };
+  return { status: 200, body: { ...out, fitNote: FIT_NOTE, reminders: COMPLIANCE } };
 }

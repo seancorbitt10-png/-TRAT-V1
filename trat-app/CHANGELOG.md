@@ -2,6 +2,11 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (Find shops)
+- "Find shops for me" on the Shops page searches Google Maps for a trade and town and puts the best fits first. Fit (0 to 100) is a rough guess from the listing: size by review count, urgent trade, closed evenings or weekends, phone and website. Each shop shows why it scored what it did. Closed businesses are dropped.
+- Add to my shops puts a result straight into To contact with a note of where it came from.
+- Off until a Google Places key is added; until then it says so.
+
 ## Dec 18, 2026 (Shops opens straight away)
 - Shops and Leads no longer ask you to start missed-call recovery first. The shop list is set up on the first visit; the old "Which copy" picker is gone.
 - The text-back test says plainly when sign-in is missing or which setup fields still need filling in, and its Send button stays off until sign-in works.
