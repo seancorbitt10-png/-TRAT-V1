@@ -2,6 +2,13 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (sign-up fix)
+- The sign-in screen opened on Sign in, with Create account as a small link at the bottom, so a new email got "That email and password do not match." It now shows Create account and Sign in side by side, and opens on Create account on a device that has never signed in.
+- Each Supabase answer gets its own plain message: no account yet, email not confirmed, account already exists, weak password, refused address, too many tries.
+- After Create account, the screen moves to Sign in and says to open the confirmation email. The email's link now brings people back to hellostrat.com and signs them in.
+- Show-password button, to catch typos.
+- DEPLOY.md section 2: set the Site URL and Redirect URLs in Supabase, and add a mail sender before other people sign up.
+
 ## Dec 17, 2026 (design pass, Sean)
 - Dashboard chart is back in its old format (big number, change, Line / Candles / Bar) with a stock-app style range bar under it (1D, 1W, 1M, 3M, YTD, ALL). It counts real activity from the shop list (shops added, contacted, demos set, live) and shows an empty state when there is nothing yet. No money or made-up numbers.
 - Background is a still image, a little stronger; the layer that rose and glowed under the cursor is gone.

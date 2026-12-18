@@ -1,0 +1,51 @@
+// Sign-up and sign-in: plain answers for each Supabase error, and reading the link Supabase emails people.
+import { readFileSync } from 'node:fs';
+import { isExistingAccount, plainAuthError, readAuthReturn } from '../src/lib/authText.ts';
+
+let n = 0;
+const ok = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } n++; };
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+
+// Supabase's real answers, as its auth server sends them.
+ok(/No account matches/.test(plainAuthError({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 'x')), 'wrong email or password');
+ok(/Create account/.test(plainAuthError({ error: 'invalid_grant', error_description: 'Invalid login credentials' }, 'x')), 'older answer shape points new people to Create account');
+ok(/Confirm your email/.test(plainAuthError({ error_code: 'email_not_confirmed', msg: 'Email not confirmed' }, 'x')), 'unconfirmed email says so, not "do not match"');
+ok(/Confirm your email/.test(plainAuthError({ error_description: 'Email not confirmed' }, 'x')), 'unconfirmed email, older shape');
+ok(/already has an account/.test(plainAuthError({ code: 422, error_code: 'user_already_exists', msg: 'User already registered' }, 'x')), 'existing account');
+ok(/too easy/.test(plainAuthError({ error_code: 'weak_password', msg: 'Password is known to be weak and easy to guess' }, 'x')), 'weak password');
+ok(/longer password/.test(plainAuthError({ msg: 'Password should be at least 8 characters.' }, 'x')), 'short password');
+ok(/switched off/.test(plainAuthError({ error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' }, 'x')), 'sign-ups off');
+ok(/refused/.test(plainAuthError({ error_code: 'email_address_invalid', msg: 'Email address "a@b.c" is invalid' }, 'x')), 'refused email');
+ok(/Too many/.test(plainAuthError({ error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, 'x')), 'rate limit');
+ok(/not set up/.test(plainAuthError({ message: 'Invalid API key' }, 'x')), 'bad key');
+ok(plainAuthError({}, 'fallback') === 'fallback', 'unknown answer uses the fallback');
+ok(!/do not match/.test(plainAuthError({ error_code: 'email_not_confirmed' }, '')), 'never "do not match" for an unconfirmed email');
+
+ok(isExistingAccount({ id: 'u', identities: [] }), 'confirmation on: existing email comes back with no identities');
+ok(!isExistingAccount({ id: 'u', identities: [{ id: 'i' }] }), 'new account has an identity');
+ok(!isExistingAccount({ id: 'u' }), 'no identities field is not a duplicate');
+
+// Coming back from the email link.
+const now = 1_800_000_000;
+const t = readAuthReturn('#access_token=aaa&expires_at=1800003600&expires_in=3600&refresh_token=rrr&token_type=bearer&type=signup', now);
+ok(t?.kind === 'tokens' && t.access_token === 'aaa' && t.refresh_token === 'rrr' && t.expires_at === 1800003600 && t.type === 'signup', 'confirm link read');
+const t2 = readAuthReturn('#access_token=aaa&expires_in=600&refresh_token=rrr', now);
+ok(t2?.kind === 'tokens' && t2.expires_at === now + 600, 'expiry from expires_in');
+const e = readAuthReturn('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', now);
+ok(e?.kind === 'error' && /expired/.test(e.message) && !/access_denied/.test(e.message), 'expired link gives a plain message');
+ok(readAuthReturn('#/shops', now) === null, 'a normal page is not an email link');
+ok(readAuthReturn('', now) === null, 'empty is not an email link');
+ok(readAuthReturn('#access_token=aaa', now) === null, 'no refresh token, not a sign-in');
+
+// The screen itself.
+const screen = read('../src/components/AuthScreen.tsx');
+ok(/role="tablist"/.test(screen) && /Create account/.test(screen) && /Sign in/.test(screen), 'Create account and Sign in are both in plain view');
+ok(/signedInHereBefore\(\)/.test(screen), 'a new device opens on Create account');
+ok(/setMode\('in'\)/.test(screen), 'after sign-up, the screen moves to Sign in');
+ok(/Show password/.test(screen), 'password can be shown to check for typos');
+const authFile = read('../src/lib/auth.ts');
+ok(/redirect_to=/.test(authFile), 'email links come back to this site');
+const ctx = read('../src/lib/authctx.tsx');
+ok(/^const emailLink = takeEmailLink\(\);/m.test(ctx), 'email link is read before the router starts');
+
+console.log(`auth: ${n} checks passed`);

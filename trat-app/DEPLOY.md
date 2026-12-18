@@ -24,7 +24,9 @@ Since Dec 17 the agent refuses every AI call with `sign_in_not_set_up` until sig
 ## 2. Sign-in and saved data (Supabase)
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor (run the whole file again after a PR that changes it; it is written to be re-run). Keep email confirmation on.
 2. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public-safe; security comes from row-level security in the schema). They are read at **build** time, so redeploy after adding them. The build also adds the Supabase origin to the Content-Security-Policy.
-3. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only.
+3. In Supabase, open Authentication, then URL Configuration. Set **Site URL** to `https://hellostrat.com` and add `https://hellostrat.com/**` under Redirect URLs. Without this, the confirmation email's link sends people to `localhost`.
+4. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only. New people choose **Create account**, open the confirmation email, and land back on the site signed in.
+5. Supabase's built-in email sender only delivers to the email addresses of your own Supabase team, a few per hour. Before anyone else signs up, add your own mail sender under Authentication, then Emails, then SMTP Settings.
 
 ## 3. Server-only keys
 Mark each as sensitive. Never put them in a `VITE_` variable, because those are sent to the browser.
