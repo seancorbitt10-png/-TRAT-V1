@@ -2,6 +2,10 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (Shops opens straight away)
+- Shops and Leads no longer ask you to start missed-call recovery first. The shop list is set up on the first visit; the old "Which copy" picker is gone.
+- The text-back test says plainly when sign-in is missing or which setup fields still need filling in, and its Send button stays off until sign-in works.
+
 ## Dec 18, 2026 (sign-up fix)
 - The sign-in screen opened on Sign in, with Create account as a small link at the bottom, so a new email got "That email and password do not match." It now shows Create account and Sign in side by side, and opens on Create account on a device that has never signed in.
 - Each Supabase answer gets its own plain message: no account yet, email not confirmed, account already exists, weak password, refused address, too many tries.

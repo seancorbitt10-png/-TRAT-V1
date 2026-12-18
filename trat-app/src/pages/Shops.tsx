@@ -6,29 +6,31 @@ import { useAuth } from '../lib/authctx';
 import { AgentError, plainAgentError, textbackTest } from '../lib/agent';
 import { addNote, addShop, cleanShops, removeShop, setSetup, setStage, stageCounts, STAGE_LABEL, STAGES, type Shop, type Stage } from '../lib/shops';
 import { defaultGreeting, parseShop, SHOP_FIELDS, type ShopSetup } from '../lib/shopSetup';
+import { MCR_ID, useShopsHome } from '../lib/useShopsHome';
 
-export const MCR_ID = 'missed-call-recovery';
+export { MCR_ID };
 const nowIso = () => new Date().toISOString();
 const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
 
 /** Every shop an operator works with, from first call to live, plus each shop's setup and the text-back test. */
 export default function Shops() {
   const { state, patchWork } = useApp();
-  const copies = Object.entries(state.started).filter(([, i]) => i.bizId === MCR_ID);
-  const [copyId, setCopyId] = useState(copies[0]?.[0] ?? '');
+  const home = useShopsHome();
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<Stage | 'all'>('all');
-  const active = copies.find(([id]) => id === copyId)?.[0] ?? copies[0]?.[0] ?? '';
+  const active = home.id;
   const shops = useMemo(() => cleanShops(state.work[active]?.shops), [state.work, active]);
   const counts = stageCounts(shops);
-  const change = (fn: (s: Shop[]) => Shop[]) => patchWork(active, (w) => ({ ...w, shops: fn(cleanShops(w.shops)) }));
+  const change = (fn: (s: Shop[]) => Shop[]) => active && patchWork(active, (w) => ({ ...w, shops: fn(cleanShops(w.shops)) }));
 
-  if (!copies.length) {
+  if (!active) {
     return (
-      <div className="glass p-8">
+      <div className="glass p-8" role="status">
         <h1 className="text-3xl">Shops</h1>
-        <p className="mt-2 max-w-prose text-muted">Start missed-call recovery first. Then every shop you talk to lives here, from first call to live, with its setup and a text-back test.</p>
-        <Link to={`/businesses/${MCR_ID}`} className="btn btn-primary mt-5">See missed-call recovery</Link>
+        <p className="mt-2 max-w-prose text-muted">
+          {home.failed ? 'Your account is still holding three businesses from the old setup, so there is no room for your shop list. Remove one under Businesses and come back.' : 'Getting your shop list ready…'}
+        </p>
+        {home.failed && <Link to="/businesses" className="btn btn-primary mt-5">Go to Businesses</Link>}
       </div>
     );
   }
@@ -44,14 +46,6 @@ export default function Shops() {
             <h1 className="text-[clamp(26px,3vw,38px)] leading-tight">Shops</h1>
             <p className="mt-1 text-muted">The shops you're talking to, from first call to live. Only you contact them.</p>
           </div>
-          {copies.length > 1 && (
-            <label className="text-sm">
-              <span className="mb-1 block font-semibold">Which copy</span>
-              <select className="field" value={active} onChange={(e) => { setCopyId(e.target.value); setOpen(null); }}>
-                {copies.map(([id, i]) => <option key={id} value={id}>{i.name}</option>)}
-              </select>
-            </label>
-          )}
         </div>
         <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter by stage">
           <button className={`btn ${filter === 'all' ? 'pill-on' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All {shops.length}</button>
@@ -69,7 +63,7 @@ export default function Shops() {
       }} />
 
       {shown.length === 0 ? (
-        <p className="glass p-6 text-muted">{shops.length ? 'No shops at this stage.' : 'No shops yet. Add the first one above, or ask the agent to help you build your list.'}</p>
+        <p className="glass p-6 text-muted">{shops.length ? 'No shops at this stage.' : 'No shops yet. Add the first one above.'}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {shown.map((s) => (
@@ -200,6 +194,7 @@ type Line = { role: 'user' | 'agent'; text: string };
 /** Plays a missed caller against the shop's setup. Nothing is sent to anyone. */
 function TextbackTest({ setup }: { setup: ShopSetup }) {
   const auth = useAuth();
+  const signInReady = auth.enabled && !!auth.session;
   const [lines, setLines] = useState<Line[]>([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -227,7 +222,17 @@ function TextbackTest({ setup }: { setup: ShopSetup }) {
   return (
     <div>
       <h3 className="flex items-center gap-2 text-lg"><MessageSquare size={18} aria-hidden /> Text-back test</h3>
-      <p className="m-0 mt-1 text-sm text-muted">Play a caller the shop missed. This is a test: nothing is texted to anyone. {missing.length ? 'Fill in the setup first for real answers.' : ''}</p>
+      <p className="m-0 mt-1 text-sm text-muted">Play a caller the shop missed. This is a test: nothing is texted to anyone.</p>
+      {!signInReady && (
+        <p className="m-0 mt-2 text-sm font-semibold" role="status">
+          {auth.enabled ? 'Sign in to run the test.' : 'The test needs sign-in, and sign-in is not set up on this site yet. Until then the AI stays off, so nothing will answer.'}
+        </p>
+      )}
+      {signInReady && missing.length > 0 && (
+        <p className="m-0 mt-2 text-sm font-semibold" role="status">
+          Fill in {missing.map((k) => SHOP_FIELDS.find((f) => f.key === k)?.label ?? k).join(', ')} in the shop setup above and save it, so the answers use this shop's real details.
+        </p>
+      )}
       <ol className="m-0 mt-3 flex list-none flex-col gap-2 rounded-2xl border border-line p-3" aria-live="polite">
         {thread.map((l, i) => (
           <li key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${l.role === 'agent' ? 'self-start bg-[var(--fill)]' : 'self-end bg-[var(--pill-bg)]'}`}>
@@ -244,7 +249,7 @@ function TextbackTest({ setup }: { setup: ShopSetup }) {
       {err && <p className="m-0 mt-2 text-sm" role="alert">{err}</p>}
       <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
         <input aria-label="Text as the caller" className="field flex-1" value={msg} maxLength={600} onChange={(e) => setMsg(e.target.value)} placeholder="My AC stopped working and it's 90 degrees…" />
-        <button className="btn btn-primary" disabled={busy || !msg.trim()}>Send</button>
+        <button className="btn btn-primary" disabled={busy || !msg.trim() || !signInReady}>Send</button>
         {lines.length > 0 && <button type="button" className="btn" onClick={() => { setLines([]); setAlert(null); setErr(''); }}>Start over</button>}
       </form>
     </div>
