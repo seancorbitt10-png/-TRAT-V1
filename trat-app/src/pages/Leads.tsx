@@ -5,7 +5,7 @@ import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
 import { getLeads, type Lead } from '../lib/leads';
 import { addShop, cleanShops } from '../lib/shops';
-import { MCR_ID } from './Shops';
+import { useShopsHome } from '../lib/useShopsHome';
 
 const ERR: Record<string, string> = {
   not_configured: 'Lead supply turns on once sign-in and the database are set up for $TRAT.',
@@ -20,7 +20,7 @@ export default function Leads() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [err, setErr] = useState('');
   const [added, setAdded] = useState<Record<string, string>>({});
-  const copy = Object.entries(state.started).find(([, i]) => i.bizId === MCR_ID)?.[0];
+  const copy = useShopsHome().id;
 
   useEffect(() => {
     if (!auth.enabled) return setErr(ERR.not_configured);
@@ -56,14 +56,10 @@ export default function Leads() {
                 {l.message && <p className="m-0 mt-2 whitespace-pre-wrap text-sm">{l.message}</p>}
                 <p className="m-0 mt-1 text-xs text-faint">Asked {new Date(l.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
               </div>
-              {copy ? (
-                <div className="flex flex-col items-end gap-1">
-                  <button className="btn" onClick={() => take(l)} disabled={!!added[l.id]}><Plus size={16} aria-hidden /> Add to my shops</button>
-                  {added[l.id] && <span className="text-xs text-muted" role="status">{added[l.id]}</span>}
-                </div>
-              ) : (
-                <Link to={`/businesses/${MCR_ID}`} className="btn">Start missed-call recovery first</Link>
-              )}
+              <div className="flex flex-col items-end gap-1">
+                <button className="btn" onClick={() => take(l)} disabled={!copy || !!added[l.id]}><Plus size={16} aria-hidden /> Add to my shops</button>
+                {added[l.id] && <span className="text-xs text-muted" role="status">{added[l.id]}</span>}
+              </div>
             </li>
           ))}
         </ul>
