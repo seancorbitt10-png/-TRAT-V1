@@ -326,3 +326,10 @@ alter table public.bookings enable row level security;
 drop policy if exists "own bookings read" on public.bookings;
 create policy "own bookings read" on public.bookings for select using (auth.uid() = page_user);
 create unique index if not exists bookings_one_per_slot on public.bookings (page_user, start_at) where status = 'booked';
+
+-- Billing (Stripe). Written only by the server from Stripe's signed webhook. Safe to run again.
+alter table public.profiles add column if not exists stripe_customer text;
+alter table public.profiles add column if not exists stripe_subscription text;
+alter table public.profiles add column if not exists billing_status text;
+alter table public.profiles add column if not exists billing_event_at timestamptz;
+create unique index if not exists profiles_stripe_customer on public.profiles (stripe_customer) where stripe_customer is not null;

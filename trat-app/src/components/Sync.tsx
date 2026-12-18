@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { freshSession, loadRemote, saveRemote } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
 import { normalizeStarted, useApp, type AppState } from '../lib/store';
+import { cleanSender } from '../lib/outreach';
 
 /** Keeps a signed-in person's data saved to their account and loads it on any device. Renders nothing. */
 const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -17,6 +18,7 @@ export function pick(r: unknown): Partial<AppState> {
   for (const k of ['demo', 'paused'] as const) if (typeof r[k] === 'boolean') (o as any)[k] = r[k];
   for (const k of ['budget', 'spendCap'] as const) if (typeof r[k] === 'number') (o as any)[k] = r[k];
   if (isObj(r.tiers)) o.tiers = r.tiers as AppState['tiers'];
+  if (isObj(r.sender)) o.sender = cleanSender(r.sender);
   return o;
 }
 

@@ -22,7 +22,7 @@ export function DeleteAccount() {
       const r = await deleteAccount(await token());
       if (!r.ok) {
         setBusy(false);
-        setMsg(r.j.error === 'not_available' ? 'Account deletion is not available yet. Nothing was deleted.' : 'That did not work, so nothing was deleted. Please try again.');
+        setMsg(r.j.error === 'not_available' ? 'Account deletion is not available yet. Nothing was deleted.' : r.j.error === 'billing_cancel_failed' ? "I couldn't cancel your paid plan with Stripe, so nothing was deleted and nothing changed. Try again in a few minutes." : 'That did not work, so nothing was deleted. Please try again.');
         return;
       }
       await signOut();

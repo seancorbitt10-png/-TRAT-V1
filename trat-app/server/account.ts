@@ -6,16 +6,21 @@
 import type { Fetch } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
 import { serviceConfig, type UsageEnv } from './usage.ts';
+import { cancelBeforeDelete, type BillingEnv } from './billing.ts';
 
 type Out = { status: number; body: Record<string, unknown> };
 
-export async function handleDeleteAccount(req: { method: string; token?: string; body: unknown }, env: AuthEnv & UsageEnv, doFetch: Fetch, log: (l: Record<string, unknown>) => void = (l) => console.log(JSON.stringify({ kind: 'trat_account', ...l }))): Promise<Out> {
+export async function handleDeleteAccount(req: { method: string; token?: string; body: unknown }, env: AuthEnv & UsageEnv & BillingEnv, doFetch: Fetch, log: (l: Record<string, unknown>) => void = (l) => console.log(JSON.stringify({ kind: 'trat_account', ...l }))): Promise<Out> {
   if (req.method !== 'DELETE') return { status: 405, body: { error: 'method_not_allowed' } };
   const svc = serviceConfig(env);
   if (!authConfig(env) || !svc) return { status: 503, body: { error: 'not_available' } };
   const user = await verifyUser(env, req.token ?? '', doFetch);
   if (!user) return { status: 401, body: { error: 'sign_in_required' } };
   if ((req.body as { confirm?: unknown } | null)?.confirm !== 'DELETE') return { status: 400, body: { error: 'confirm_required' } };
+  // Stop any paid plan first. If Stripe can't be reached, nothing is deleted, so nobody keeps paying for a gone account.
+  const billing = await cancelBeforeDelete(env, doFetch, user.id);
+  log({ op: 'cancel_plan', result: billing });
+  if (billing === 'failed') return { status: 502, body: { error: 'billing_cancel_failed' } };
   const head = { apikey: svc.key, authorization: 'Bearer ' + svc.key, 'content-type': 'application/json' };
   try {
     // The saved state is removed explicitly first, so it is gone even if the database was set up without the cascade.

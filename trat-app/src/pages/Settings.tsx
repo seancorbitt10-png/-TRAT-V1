@@ -1,12 +1,13 @@
 import { Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useApp } from '../lib/store';
-import { PLAN_LABEL, PLAN_ORDER, type Skill } from '../types';
+import type { Skill } from '../types';
 import { useAuth } from '../lib/authctx';
 import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
 import { usePause } from '../lib/usePause';
 import { DeleteAccount } from '../components/DeleteAccount';
+import { PlanBilling } from '../components/PlanBilling';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -68,14 +69,8 @@ export default function Settings() {
         </label>
       </Section>
 
-      <Section title="Plan" hint="Prototype only. Billing isn't connected, so this just changes which businesses unlock.">
-        <div className="tile flex w-fit flex-wrap p-1" role="group" aria-label="Plan">
-          {PLAN_ORDER.map((p) => (
-            <button key={p} className="chip !h-10 !px-5" aria-pressed={state.plan === p} onClick={() => set({ plan: p })}>
-              <span className="size-2 rounded-full" style={{ background: `var(--plan-${p})` }} /> {PLAN_LABEL[p]}
-            </button>
-          ))}
-        </div>
+      <Section title="Plan">
+        <PlanBilling />
       </Section>
 
       <Section title="Safety">
