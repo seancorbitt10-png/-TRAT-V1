@@ -203,3 +203,20 @@ export async function sendOutreach(token: string, input: { to: string; subject: 
   const r = await call('/api/leads?op=outreach-send', 'POST', token, input);
   return r.ok && typeof r.j.sentAt === 'string' ? { ok: true, sentAt: r.j.sentAt } : { ok: false, error: String(r.j.error || 'failed'), dueAt: typeof r.j.dueAt === 'string' ? r.j.dueAt : undefined };
 }
+
+export interface BillingInfo {
+  enabled: boolean;
+  plans?: string[];
+  plan?: string;
+  status?: string;
+  subscribed?: boolean;
+}
+export async function getBilling(token: string): Promise<BillingInfo | { error: string }> {
+  const r = await call('/api/account?op=billing', 'GET', token);
+  return r.ok ? (r.j as BillingInfo) : { error: String(r.j.error || 'failed') };
+}
+/** Opens Stripe's own page. Card details are typed only there, never in $TRAT. */
+export async function billingPage(token: string, op: 'checkout' | 'portal', plan?: string): Promise<{ url: string } | { error: string }> {
+  const r = await call('/api/account?op=' + op, 'POST', token, plan ? { plan } : {});
+  return r.ok && typeof r.j.url === 'string' ? { url: r.j.url } : { error: String(r.j.error || 'failed') };
+}

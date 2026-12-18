@@ -78,6 +78,16 @@ What the law still asks of you (CAN-SPAM, a lawyer should confirm): honor unsubs
 ## 5c. Booking the 15-minute call
 Run `supabase/schema.sql` again (adds `booking_pages` and `bookings`). Then on the Shops page open "Your booking page", pick a link name, days and hours, tick Open and save. Your link is `hellostrat.com/#/book/<link name>`; saving fills it into "Your email details" so the cold emails carry it. Shop owners need no account. Bookings show under "Your booking page"; nobody is emailed automatically, so confirm each call yourself. 5 bookings per address per hour, one booking per slot (a database rule), a hidden field drops bots. No new keys.
 
+## 5d. Plans and payment (Stripe), off until you add the keys
+Use Stripe's test mode first, then repeat with live keys.
+1. Run `supabase/schema.sql` again (adds `stripe_customer`, `stripe_subscription`, `billing_status`, `billing_event_at` to `profiles`).
+2. In Stripe, create one product per paid plan (Go, Plus, Pro) with a monthly recurring price. The app's prices in `src/lib/pricing.ts` are placeholders; Stripe charges what you set there, so decide real prices first.
+3. Stripe > Developers > Webhooks > Add endpoint: `https://hellostrat.com/api/account?op=stripe-webhook`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret.
+4. Stripe > Settings > Billing > Customer portal: turn it on and allow cancel, card updates and switching between your three prices.
+5. Vercel env vars (Production): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_GO`, `STRIPE_PRICE_PLUS`, `STRIPE_PRICE_PRO` (price ids, `price_...`; leave one out to hide that plan), and `PUBLIC_URL=https://hellostrat.com`. Redeploy.
+
+Billing stays off until the secret key, the webhook secret, the service-role key and at least one price are all set; until then Settings shows the prototype plan switch. Once on, a plan changes only from Stripe's signed webhook, never from the browser. People pay and manage cards on Stripe's own pages. Deleting an account cancels its subscription first, and nothing is deleted if Stripe can't be reached. Vercel Hobby doesn't allow charging anyone: move to Pro first. Refund terms in `docs/legal/` still need the lawyer.
+
 ## 6. Checks after a deploy
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.
@@ -85,6 +95,7 @@ Run `supabase/schema.sql` again (adds `booking_pages` and `bookings`). Then on t
 - `POST /api/leads` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio?event=voice` returns 404 until the lines are on.
 - `GET /api/leads?op=book-slots&slug=x` returns 404 (or 503 before the service key is set).
 - `GET /api/leads?op=outreach-status` with no sign-in returns 401. `GET /api/leads?op=unsub&id=x` returns a "Link not recognized" page.
+- `GET /api/account?op=billing` returns `{"enabled":false}` until Stripe is set up, then 401 without sign-in.
 - `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
 - Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
 

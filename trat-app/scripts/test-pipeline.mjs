@@ -231,4 +231,87 @@ ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops p
   ok(/<BookingSetup/.test(read('../src/pages/Shops.tsx')), 'booking setup is on the Shops page');
 }
 
+// Plans and payment through Stripe, off until the keys are added.
+{
+  const S = await import('../server/billing.ts');
+  const A = await import('../server/account.ts');
+  const { createHmac } = await import('node:crypto');
+  const U = '0b6f2f7e-1c1a-4d1e-9a7b-2b2f7e1c1a4d';
+  const base = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's' };
+  const env = { ...base, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_PRICE_GO: 'price_go', STRIPE_PRICE_PLUS: 'price_plus' };
+  const db = (opts = {}) => {
+    const calls = [];
+    const f = async (url, init) => {
+      calls.push({ url, init });
+      if (url.includes('/auth/v1/user')) return init.headers.authorization === 'Bearer good' ? { ok: true, json: async () => ({ id: U, email: 'Sean@Example.com', email_confirmed_at: 'x' }) } : { ok: false, json: async () => ({}) };
+      if (url.includes('profiles?select=plan')) return { ok: true, json: async () => [{ plan: 'free', stripe_customer: null, stripe_subscription: null, billing_status: null, ...(opts.profile || {}) }] };
+      if (url.includes('api.stripe.com/v1/checkout/sessions')) return { ok: true, json: async () => ({ url: opts.badUrl ? 'https://evil.example/pay' : 'https://checkout.stripe.com/c/pay/cs_test_1' }) };
+      if (url.includes('api.stripe.com/v1/billing_portal')) return { ok: true, json: async () => ({ url: 'https://billing.stripe.com/p/session/1' }) };
+      if (url.includes('api.stripe.com/v1/subscriptions/')) return opts.stripeDown ? { ok: false, json: async () => ({ error: { code: 'api_error' } }) } : { ok: true, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+    f.calls = calls;
+    return f;
+  };
+  const sign = (payload, t, secret = 'whsec_x') => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex')}`;
+  const now = 1_800_000_000;
+
+  ok(!S.billingOn(base) && !S.billingOn({ ...env, STRIPE_PRICE_GO: '', STRIPE_PRICE_PLUS: '' }) && S.billingOn(env), 'billing is off until the keys and a price are added');
+  ok((await S.handleBilling({ method: 'GET', op: 'billing', token: '', body: null }, base, db())).body.enabled === false, 'off: the app keeps the prototype plan switch');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'go' } }, base, db())).body.error === 'billing_off', 'off: no checkout');
+  const st = await S.handleBilling({ method: 'GET', op: 'billing', token: 'good', body: null }, env, db());
+  ok(st.body.enabled === true && st.body.plans.join() === 'go,plus' && st.body.plan === 'free', 'on: only plans with a Stripe price can be bought');
+
+  let f = db();
+  const co = await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'go' } }, env, f);
+  const sc = f.calls.find((c) => c.url.includes('checkout/sessions'));
+  ok(co.status === 200 && co.body.url.startsWith('https://checkout.stripe.com/'), 'checkout returns Stripe\'s own page');
+  ok(sc && /price%5D=price_go/.test(sc.init.body) && sc.init.body.includes('subscription_data%5Bmetadata%5D%5Buser_id%5D=' + U) && sc.init.headers['idempotency-key'], 'checkout carries the price, the user and a double-click guard');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'pro' } }, env, db())).body.error === 'bad_plan', 'a plan without a price is refused');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'free' } }, env, db())).body.error === 'bad_plan', 'free is not bought');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'bad', body: { plan: 'go' } }, env, db())).status === 401, 'checkout needs sign-in');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'plus' } }, env, db({ profile: { stripe_subscription: 'sub_1', billing_status: 'active' } }))).body.error === 'already_subscribed', 'no second subscription; changes go through the portal');
+  ok((await S.handleBilling({ method: 'POST', op: 'checkout', token: 'good', body: { plan: 'go' } }, env, db({ badUrl: true }))).body.error === 'stripe_error', 'only a checkout.stripe.com page is handed back');
+  ok((await S.handleBilling({ method: 'POST', op: 'portal', token: 'good', body: {} }, env, db())).body.error === 'no_customer', 'portal needs a Stripe customer');
+  ok((await S.handleBilling({ method: 'POST', op: 'portal', token: 'good', body: {} }, env, db({ profile: { stripe_customer: 'cus_1' } }))).body.url.startsWith('https://billing.stripe.com/'), 'portal returns Stripe\'s own page');
+
+  const payload = JSON.stringify({ type: 'customer.subscription.updated', created: now, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { id: 'price_plus' } }] } } } });
+  ok(await S.verifyStripe(payload, sign(payload, now), 'whsec_x', now), 'a real Stripe signature passes');
+  ok(!(await S.verifyStripe(payload, sign(payload, now, 'whsec_other'), 'whsec_x', now)), 'a wrong secret fails');
+  ok(!(await S.verifyStripe(payload, sign(payload, now - 600), 'whsec_x', now)), 'an old replayed notice fails');
+  ok(!(await S.verifyStripe(payload + ' ', sign(payload, now), 'whsec_x', now)), 'a changed body fails');
+  const quiet = () => {};
+  ok((await S.handleStripeWebhook({ payload, signature: 'nope', nowSec: now }, env, db(), quiet)).body.error === 'bad_signature', 'unsigned notices change nothing');
+  f = db();
+  ok((await S.handleStripeWebhook({ payload, signature: sign(payload, now), nowSec: now }, env, f, quiet)).body.ok, 'signed notice accepted');
+  const pt = f.calls.find((c) => c.init.method === 'PATCH');
+  ok(pt && JSON.parse(pt.init.body).plan === 'plus' && pt.url.includes('user_id=eq.' + U) && pt.url.includes('billing_event_at'), 'the price sets the plan, and older notices never overwrite newer ones');
+  const odd = JSON.stringify({ type: 'customer.subscription.updated', created: now, data: { object: { id: 'sub_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { id: 'price_unknown' } }] } } } });
+  f = db();
+  await S.handleStripeWebhook({ payload: odd, signature: sign(odd, now), nowSec: now }, env, f, quiet);
+  ok(!f.calls.some((c) => c.init.method === 'PATCH'), 'an unknown price never changes a plan');
+  const gone = JSON.stringify({ type: 'customer.subscription.deleted', created: now, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: {}, items: { data: [{ price: { id: 'price_plus' } }] } } } });
+  f = db();
+  await S.handleStripeWebhook({ payload: gone, signature: sign(gone, now), nowSec: now }, env, f, quiet);
+  const gp = f.calls.find((c) => c.init.method === 'PATCH');
+  ok(gp && JSON.parse(gp.init.body).plan === 'free' && gp.url.includes('stripe_customer=eq.cus_1') && decodeURIComponent(gp.url).includes('stripe_subscription.eq.sub_1'), 'a cancelled subscription drops to Free, only if it is the one on file');
+
+  f = db({ profile: { stripe_subscription: 'sub_1' } });
+  const del = await A.handleDeleteAccount({ method: 'DELETE', token: 'good', body: { confirm: 'DELETE' } }, env, f, quiet);
+  const iSub = f.calls.findIndex((c) => c.url.includes('/subscriptions/sub_1') && c.init.method === 'DELETE');
+  const iUser = f.calls.findIndex((c) => c.url.includes('/auth/v1/admin/users/'));
+  ok(del.status === 200 && iSub >= 0 && iSub < iUser, 'deleting an account cancels the paid plan first');
+  f = db({ profile: { stripe_subscription: 'sub_1' }, stripeDown: true });
+  const kept = await A.handleDeleteAccount({ method: 'DELETE', token: 'good', body: { confirm: 'DELETE' } }, env, f, quiet);
+  ok(kept.body.error === 'billing_cancel_failed' && !f.calls.some((c) => c.url.includes('/auth/v1/admin/users/')), 'if Stripe can\'t cancel, nothing is deleted');
+  ok(/billing_cancel_failed/.test(read('../src/components/DeleteAccount.tsx')), 'the delete screen explains a failed cancel');
+
+  const api = read('../api/account.ts');
+  ok(/request\.text\(\)/.test(api) && /stripe-webhook/.test(api) && /stripe-signature/.test(api), 'the webhook reads the exact bytes Stripe signed');
+  ok(/<PlanBilling \/>/.test(read('../src/pages/Settings.tsx')) && /window\.location\.assign/.test(read('../src/components/PlanBilling.tsx')), 'Settings sends people to Stripe to pay');
+  ok(/grant update \(paused, updated_at\) on public\.profiles to authenticated/.test(read('../supabase/schema.sql')), 'people still cannot write their own plan');
+  ok(/stripe_subscription/.test(read('../supabase/schema.sql')), 'billing columns in the schema');
+  ok(/o\.sender = cleanSender/.test(read('../src/components/Sync.tsx')), 'email details load on every device');
+}
+
 console.log(`pipeline: ${n} checks passed`);

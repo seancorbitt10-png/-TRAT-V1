@@ -2,6 +2,13 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 18, 2026 (Billing)
+- Settings > Plan can take payment through Stripe once the site owner adds the keys (DEPLOY.md 5d). People choose a plan, pay on Stripe's own page, and use Manage billing to change plan, update a card or cancel. Until then the prototype plan switch stays.
+- A plan changes only when Stripe's signed notice arrives. Out-of-order or replayed notices and unknown prices change nothing.
+- Deleting an account cancels its paid plan first; if Stripe can't be reached, nothing is deleted.
+- Prices shown are still placeholders, and the page says so.
+- Fixed: email details from the Shops page now load on every device you sign in on.
+
 ## Dec 18, 2026 (Booking page)
 - "Your booking page" on the Shops page: pick days, hours and a time zone, and shop owners book a 15-minute call at hellostrat.com/#/book/your-name with no account. Times show in your zone, with at least 12 hours' notice, two weeks ahead.
 - Saving the page puts its link into your email details, so cold emails carry it.
