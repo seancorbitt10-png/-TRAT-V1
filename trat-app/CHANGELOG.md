@@ -2,6 +2,10 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 21, 2026 (Password reset)
+- Opening a password reset link now shows "Choose a new password" and saves it. Before, the link only signed you in and never asked for a new password.
+- The reset email still needs Supabase's Site URL and Redirect URLs set to hellostrat.com, or its link goes to localhost (DEPLOY.md step 2).
+
 ## Dec 18, 2026 (Billing)
 - Settings > Plan can take payment through Stripe once the site owner adds the keys (DEPLOY.md 5d). People choose a plan, pay on Stripe's own page, and use Manage billing to change plan, update a card or cancel. Until then the prototype plan switch stays.
 - A plan changes only when Stripe's signed notice arrives. Out-of-order or replayed notices and unknown prices change nothing.

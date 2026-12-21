@@ -5,6 +5,7 @@ const Router = import.meta.env.VITE_MEMORY ? MemoryRouter : HashRouter;
 import { AppProvider } from './lib/store';
 import { AuthProvider, useAuth } from './lib/authctx';
 import { AuthScreen } from './components/AuthScreen';
+import { SetPassword } from './components/SetPassword';
 import { Sync } from './components/Sync';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
@@ -21,8 +22,9 @@ import Book from './pages/Book';
 
 /** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages, the public For shops page and booking pages are the exceptions. */
 function Gate({ children }: { children: React.ReactNode }) {
-  const { enabled, session } = useAuth();
+  const { enabled, session, recovery } = useAuth();
   const { pathname } = useLocation();
+  if (enabled && session && recovery) return <SetPassword />;
   return enabled && !session && !pathname.startsWith('/legal/') && !pathname.startsWith('/book/') && pathname !== '/for-shops' ? <AuthScreen /> : <>{children}</>;
 }
 

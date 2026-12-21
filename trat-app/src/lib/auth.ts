@@ -74,6 +74,14 @@ export async function resetPassword(email: string): Promise<void> {
   await fetch(URL_ + '/auth/v1/recover' + back(), { method: 'POST', headers: head(), body: JSON.stringify({ email }) }).catch(() => undefined);
 }
 
+/** Sets a new password for the signed-in person, as after opening a reset link. */
+export async function updatePassword(s: Session, password: string): Promise<{ ok: true } | { error: string }> {
+  const r = await fetch(URL_ + '/auth/v1/user', { method: 'PUT', headers: head(s.access_token), body: JSON.stringify({ password }) }).catch(() => null);
+  if (!r) return { error: 'Could not reach the sign-in service. Check your connection and try again.' };
+  if (r.ok) return { ok: true };
+  return { error: plainAuthError(await r.json().catch(() => ({})), 'Could not save the new password. Ask for a new reset link and try again.') };
+}
+
 export async function signOut(s: Session | null): Promise<void> {
   saveSession(null);
   if (s) await fetch(URL_ + '/auth/v1/logout', { method: 'POST', headers: head(s.access_token) }).catch(() => undefined);
