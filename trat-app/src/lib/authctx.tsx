@@ -13,12 +13,18 @@ interface Ctx {
   signOut: () => Promise<void>;
   /** A message for the sign-in screen after someone opened an email link, or ''. */
   linkNote: string;
+  /** True after someone opened a password reset link, until they set a new password. */
+  recovery: boolean;
+  endRecovery: () => void;
 }
 const AuthCtx = createContext<Ctx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => (AUTH_ENABLED ? loadSession() : null));
-  const [linkNote, setLinkNote] = useState(emailLink?.kind === 'tokens' ? 'Confirming your email…' : '');
+  const isReset = emailLink?.kind === 'tokens' && emailLink.type === 'recovery';
+  const [linkNote, setLinkNote] = useState(emailLink?.kind === 'tokens' ? (isReset ? 'Opening your reset link…' : 'Confirming your email…') : '');
+  const [recovery, setRecovery] = useState(false);
+  const endRecovery = useCallback(() => setRecovery(false), []);
   const token = useCallback(async () => {
     if (!session) return '';
     const s = await freshSession(session);
@@ -40,8 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (r?.session) {
         setSession(r.session);
         setLinkNote('');
+        if (isReset) setRecovery(true);
       } else setLinkNote(r?.error ?? '');
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!AUTH_ENABLED || !session) return;
@@ -51,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // only on first load
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const value = useMemo(() => ({ enabled: AUTH_ENABLED, session, setSession, token, signOut, linkNote }), [session, token, signOut, linkNote]);
+  const value = useMemo(() => ({ enabled: AUTH_ENABLED, session, setSession, token, signOut, linkNote, recovery, endRecovery }), [session, token, signOut, linkNote, recovery, endRecovery]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

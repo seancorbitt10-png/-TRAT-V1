@@ -48,4 +48,19 @@ ok(/redirect_to=/.test(authFile), 'email links come back to this site');
 const ctx = read('../src/lib/authctx.tsx');
 ok(/^const emailLink = takeEmailLink\(\);/m.test(ctx), 'email link is read before the router starts');
 
+// Password reset: the link lands on a page that asks for a new password.
+{
+  const r = readAuthReturn('#access_token=aaa&expires_in=3600&refresh_token=rrr&token_type=bearer&type=recovery', now);
+  ok(r && r.kind === 'tokens' && r.type === 'recovery', 'a reset link is read as a reset');
+  const { readFileSync } = await import('node:fs');
+  const rd = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const ctx = rd('../src/lib/authctx.tsx');
+  ok(/type === 'recovery'/.test(ctx) && /setRecovery\(true\)/.test(ctx), 'opening a reset link asks for a new password');
+  ok(/recovery\) return <SetPassword \/>/.test(rd('../src/App.tsx')), 'the new-password screen comes before the app');
+  const a = rd('../src/lib/auth.ts');
+  ok(/auth\/v1\/user', \{ method: 'PUT'/.test(a), 'the new password is saved to the signed-in account');
+  ok(/auth\/v1\/recover' \+ back\(\)/.test(a) && /redirect_to=/.test(a), 'reset emails point back to this site');
+  ok(plainAuthError({ error_code: 'same_password' }, 'x').includes('not used here before'), 'same password explained');
+}
+
 console.log(`auth: ${n} checks passed`);

@@ -10,6 +10,7 @@ export function plainAuthError(j: any, fallback: string): string {
   if (code === 'user_already_exists' || m.includes('already registered')) return 'That email already has an account. Choose Sign in instead.';
   if (code === 'weak_password' || m.includes('weak') || m.includes('pwned')) return 'That password is too easy to guess. Pick a stronger one.';
   if (m.includes('password') && m.includes('characters')) return 'Use a longer password (at least 8 characters).';
+  if (code === 'same_password' || m.includes('different from the old')) return 'Choose a password you have not used here before.';
   if (code === 'signup_disabled' || m.includes('signups not allowed')) return 'New accounts are switched off for this site right now.';
   if (code === 'email_address_invalid' || (m.includes('email') && m.includes('invalid'))) return 'That email address was refused. Use a real address you can open.';
   if (code.includes('rate_limit') || m.includes('rate') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
