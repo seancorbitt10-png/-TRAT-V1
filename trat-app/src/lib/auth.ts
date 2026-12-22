@@ -70,8 +70,12 @@ export async function signIn(email: string, password: string): Promise<{ session
   return { session: s };
 }
 
-export async function resetPassword(email: string): Promise<void> {
-  await fetch(URL_ + '/auth/v1/recover' + back(), { method: 'POST', headers: head(), body: JSON.stringify({ email }) }).catch(() => undefined);
+/** Asks Supabase to email a reset link. Says plainly when no email went out, instead of claiming one is on its way. */
+export async function resetPassword(email: string): Promise<{ ok: true } | { error: string }> {
+  const r = await fetch(URL_ + '/auth/v1/recover' + back(), { method: 'POST', headers: head(), body: JSON.stringify({ email }) }).catch(() => null);
+  if (!r) return { error: 'Could not reach the sign-in service, so no email went out. Check your connection and try again.' };
+  if (r.ok) return { ok: true };
+  return { error: plainAuthError(await r.json().catch(() => ({})), 'The reset email could not be sent. Try again in a few minutes.') };
 }
 
 /** Sets a new password for the signed-in person, as after opening a reset link. */

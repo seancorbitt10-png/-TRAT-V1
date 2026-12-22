@@ -16,7 +16,7 @@ ok(/too easy/.test(plainAuthError({ error_code: 'weak_password', msg: 'Password 
 ok(/longer password/.test(plainAuthError({ msg: 'Password should be at least 8 characters.' }, 'x')), 'short password');
 ok(/switched off/.test(plainAuthError({ error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' }, 'x')), 'sign-ups off');
 ok(/refused/.test(plainAuthError({ error_code: 'email_address_invalid', msg: 'Email address "a@b.c" is invalid' }, 'x')), 'refused email');
-ok(/Too many/.test(plainAuthError({ error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, 'x')), 'rate limit');
+ok(/Too many/.test(plainAuthError({ error_code: 'over_request_rate_limit_x', msg: 'too many requests' }, 'x')), 'rate limit');
 ok(/not set up/.test(plainAuthError({ message: 'Invalid API key' }, 'x')), 'bad key');
 ok(plainAuthError({}, 'fallback') === 'fallback', 'unknown answer uses the fallback');
 ok(!/do not match/.test(plainAuthError({ error_code: 'email_not_confirmed' }, '')), 'never "do not match" for an unconfirmed email');
@@ -61,6 +61,16 @@ ok(/^const emailLink = takeEmailLink\(\);/m.test(ctx), 'email link is read befor
   ok(/auth\/v1\/user', \{ method: 'PUT'/.test(a), 'the new password is saved to the signed-in account');
   ok(/auth\/v1\/recover' \+ back\(\)/.test(a) && /redirect_to=/.test(a), 'reset emails point back to this site');
   ok(plainAuthError({ error_code: 'same_password' }, 'x').includes('not used here before'), 'same password explained');
+}
+
+// A reset email that didn't go out is said plainly.
+{
+  ok(/limit of sign-in emails/.test(plainAuthError({ error_code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' }, 'x')), 'email limit explained');
+  ok(/Wait a minute/.test(plainAuthError({ code: 429, msg: 'For security purposes, you can only request this after 42 seconds.' }, 'x')), 'cooldown explained');
+  ok(/no email went out/.test(plainAuthError({ error_code: 'email_address_not_authorized', msg: 'Email address not authorized' }, 'x')), 'team-only sender explained');
+  const { readFileSync } = await import('node:fs');
+  const scr = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  ok(/'error' in r\) \{ setMsg\(''\); setErr\(r\.error\)/.test(scr), 'Forgot password shows the error instead of claiming an email was sent');
 }
 
 console.log(`auth: ${n} checks passed`);

@@ -25,8 +25,8 @@ Since Dec 17 the agent refuses every AI call with `sign_in_not_set_up` until sig
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor (run the whole file again after a PR that changes it; it is written to be re-run). Keep email confirmation on.
 2. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public-safe; security comes from row-level security in the schema). They are read at **build** time, so redeploy after adding them. The build also adds the Supabase origin to the Content-Security-Policy.
 3. In Supabase, open Authentication, then URL Configuration. Set **Site URL** to `https://hellostrat.com` and add `https://hellostrat.com/**` under Redirect URLs. Without this, the confirmation and password reset emails send people to `localhost:3000`.
-4. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only. New people choose **Create account**, open the confirmation email, and land back on the site signed in.
-5. Supabase's built-in email sender only delivers to the email addresses of your own Supabase team, a few per hour. Before anyone else signs up, add your own mail sender under Authentication, then Emails, then SMTP Settings.
+4. Sign-in emails (confirm account, reset password): Supabase's built-in sender sends only 2 emails an hour for the whole project, and only to members of your Supabase team. Before real users sign up, connect your own sender: Supabase > Authentication > Emails > SMTP Settings, turn on custom SMTP and enter a provider's SMTP details (Resend works: host `smtp.resend.com`, port 465, user `resend`, password your Resend API key, sender on your verified domain). Then raise the email rate limit under Authentication > Rate Limits.
+5. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only. New people choose **Create account**, open the confirmation email, and land back on the site signed in.
 
 ## 3. Server-only keys
 Mark each as sensitive. Never put them in a `VITE_` variable, because those are sent to the browser.

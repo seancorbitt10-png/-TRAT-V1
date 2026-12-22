@@ -80,7 +80,7 @@ export function AuthScreen() {
         <button className="btn btn-primary mt-5 w-full" disabled={busy}>{busy ? 'One moment...' : mode === 'in' ? 'Sign in' : 'Create account'}</button>
         {mode === 'in' && (
           <div className="mt-4 text-sm">
-            <button type="button" className="underline" onClick={() => { const e = email.trim(); if (!e) return setErr('Type your email first.'); void resetPassword(e).then(() => setMsg('If that email has an account, a reset link is on its way.')); }}>Forgot password?</button>
+            <button type="button" className="underline" onClick={() => { const e = email.trim(); if (!e) return setErr('Type your email first.'); setErr(''); setMsg('Sending…'); void resetPassword(e).then((r) => { if ('error' in r) { setMsg(''); setErr(r.error); } else setMsg('If that email has an account, a reset link is on its way. It can take a few minutes, and Gmail may add it to an earlier reset email in the same conversation.'); }); }}>Forgot password?</button>
           </div>
         )}
         <LegalLinks className="mt-5 border-t border-line pt-4 text-muted" />
