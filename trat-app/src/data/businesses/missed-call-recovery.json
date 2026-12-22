@@ -1,7 +1,7 @@
 {
   "id": "missed-call-recovery",
-  "name": "Missed-call recovery",
-  "tagline": "When a home-service shop misses a call, an AI texts the caller back within a minute, answers their questions and books the job request for the shop.",
+  "name": "Home-service recovery suite",
+  "tagline": "An AI-run service you own and sell to home-service shops. It starts with missed-call recovery: when a shop misses a call, the AI texts the caller back within a minute, answers their questions and passes the job request to the shop.",
   "icon": "phone-missed",
   "plan": "go",
   "category": "Home services",
@@ -20,7 +20,7 @@
     "label": "Where are the shops you want to serve?",
     "placeholder": "For example: HVAC and plumbing shops around Woodstock, GA"
   },
-  "whatYouSell": "A missed-call text-back service for HVAC, plumbing, electrical, roofing and other home-service shops. You set up each shop, check on it every month and keep the owner happy. $TRAT runs the AI that texts callers back. You set your own price.",
+  "whatYouSell": "A recovery service for HVAC, plumbing, electrical, roofing and other home-service shops. Today it is missed-call text-back. Estimate recovery, maintenance plans and review requests are planned for the same shops and are not built yet. You set up each shop, keep the owner happy and set your own price. $TRAT runs the AI that does the work.",
   "whatCustomerGets": "Callers the shop could not answer get a text from the shop within a minute. The AI answers simple questions from the shop's own details, collects the job details and passes a booking request to the owner, so fewer callers move on to the next shop on the list.",
   "howItMakesMoney": [
     "Shops pay you a monthly fee for the service. You set the price and the terms with each shop.",

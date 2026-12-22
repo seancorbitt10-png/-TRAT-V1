@@ -8,6 +8,8 @@ import { useAgent } from '../lib/useAgent';
 import { PlanBadge } from '../components/Badges';
 import { iconFor } from '../components/icons';
 import { MAX_BUSINESSES, canStart } from '../lib/instances';
+import { SuiteParts } from './Businesses';
+import catalog from '../data/catalog.json';
 
 export default function BusinessDetail() {
   const { id = '' } = useParams();
@@ -63,6 +65,20 @@ export default function BusinessDetail() {
           <div>
             <h2 className="text-xl">What it is</h2>
             <p className="mt-2 max-w-[70ch] text-muted">{b.tagline} {b.whatCustomerGets}</p>
+          </div>
+          {b.id in catalog.suites && (
+            <div>
+              <h2 className="text-xl">What's in it</h2>
+              <p className="mt-2 max-w-[70ch] text-muted">One business, built in parts for the same shops. Only the part marked running now works today. The others are planned and are not built yet.</p>
+              <div className="mt-3"><SuiteParts bizId={b.id} detailed /></div>
+            </div>
+          )}
+          <div>
+            <h2 className="text-xl">Who does what</h2>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="tile p-4"><h3 className="text-base">You</h3><ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">{catalog.youDo.map((t) => <li key={t}>{t}</li>)}</ul></div>
+              <div className="tile p-4"><h3 className="text-base">The AI</h3><ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">{catalog.aiDoes.map((t) => <li key={t}>{t}</li>)}</ul></div>
+            </div>
           </div>
           <div>
             <h2 className="text-xl">How it works</h2>

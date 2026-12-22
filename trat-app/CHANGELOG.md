@@ -2,6 +2,13 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 22, 2026 (Platform of AI-run businesses)
+- The product now reads as "launch and own an AI-run service business". The sign-in screen is a front page: what $TRAT is, how it works (you set it up, the AI runs it, you own it), which business is open and which are coming, then the sign-in form.
+- The one open business is renamed Home-service recovery suite. Missed-call recovery is its running part; estimate recovery, maintenance plans and review requests are listed as planned and are not built.
+- Coming soon now lists the six other businesses that passed the fully-AI screen: fast replies for med spas, commercial roofing follow-up, cleaning contract follow-up, maintenance contract follow-up, collision estimate follow-up and the paid-lead reply desk. Each opens only after a real customer has paid for it.
+- Business pages say who does what: you create accounts, handle billing and approve what goes out in your name; the AI does the rest of the daily work.
+- No income claims were added. Nothing that sends or charges was switched on.
+
 ## Dec 22, 2026 (Reset email errors)
 - Forgot password now says when no email went out (the sign-in service's hourly email limit, a one-minute wait between requests, or an address it won't send to) instead of always saying a link is on its way.
 - DEPLOY.md step 2 explains Supabase's built-in sender (2 emails an hour) and how to connect your own.

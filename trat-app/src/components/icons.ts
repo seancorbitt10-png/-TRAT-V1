@@ -1,5 +1,5 @@
 import {
-  Calculator, Clapperboard, Shirt, Mail, Store, Globe, MapPin, Megaphone, Tv, MessageSquare, Box, Star, PhoneMissed, Newspaper, Layers, PhoneCall, type LucideIcon,
+  Calculator, Clapperboard, Shirt, Mail, Store, Globe, MapPin, Megaphone, Tv, MessageSquare, Box, Star, PhoneMissed, Newspaper, Layers, PhoneCall, Building2, Sparkles, Wrench, Car, type LucideIcon,
 } from 'lucide-react';
 
 const MAP: Record<string, LucideIcon> = {
@@ -18,5 +18,9 @@ const MAP: Record<string, LucideIcon> = {
   newspaper: Newspaper,
   layers: Layers,
   'phone-call': PhoneCall,
+  building: Building2,
+  sparkles: Sparkles,
+  wrench: Wrench,
+  car: Car,
 };
 export const iconFor = (name: string): LucideIcon => MAP[name] ?? Box;

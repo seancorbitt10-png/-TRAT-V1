@@ -1,8 +1,51 @@
 import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bot, Clock, Eye, EyeOff, KeyRound, Rocket } from 'lucide-react';
 import { resetPassword, signedInHereBefore, signIn, signUp } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
 import { LegalLinks } from '../pages/Legal';
+import { Logo } from './Logo';
+import { TopoBackground } from './TopoBackground';
+import catalog from '../data/catalog.json';
+
+const HOW = [
+  { Icon: KeyRound, title: 'You set it up', text: 'Pick a business, create its accounts and set up billing. Anything that goes out in your name waits for your approval.' },
+  { Icon: Bot, title: 'The AI runs it', text: 'The AI finds local businesses that fit, drafts the outreach, sets up each client and does the daily work.' },
+  { Icon: Rocket, title: 'You own it', text: 'The clients, the price and the business are yours. You can pause the AI at any time.' },
+];
+
+/** The public front page: what $TRAT is, which businesses are open, and the sign-in form. */
+function Pitch() {
+  return (
+    <section className="flex flex-col gap-5" aria-labelledby="pitch">
+      <Logo size={36} />
+      <div>
+        <h1 id="pitch" className="text-[clamp(32px,4.6vw,56px)] leading-[1.05] tracking-[-0.03em]">Launch and own an <span className="gold-text">AI-run service business.</span></h1>
+        <p className="mt-4 max-w-[58ch] text-lg text-muted">$TRAT gives you a business an AI runs for local companies. You do the setup once. The AI does the work after that.</p>
+      </div>
+      <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
+        {HOW.map(({ Icon, title, text }, i) => (
+          <li key={title} className="glass !rounded-[22px] p-4">
+            <Icon size={20} aria-hidden className="text-gold" />
+            <h2 className="mt-2 text-base"><span className="sr-only">Step {i + 1}: </span>{title}</h2>
+            <p className="m-0 mt-1 text-sm text-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="glass !rounded-[22px] p-5">
+        <h2 className="text-lg">Open now: <span className="gold-text">Home-service recovery suite</span></h2>
+        <p className="m-0 mt-1 text-sm text-muted">For HVAC, plumbing, electrical and roofing shops. It starts with missed-call recovery: the AI texts back callers a shop couldn't answer and passes the job to the owner. Estimate recovery, maintenance plans and review requests are planned next.</p>
+        <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-muted"><Clock size={14} aria-hidden /> Coming soon</h2>
+        <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+          {catalog.comingSoon.map((c) => <li key={c.id} className="tile !rounded-full px-3 py-1.5 text-sm">{c.name}</li>)}
+        </ul>
+        <p className="m-0 mt-3 text-xs text-faint">{catalog.openRule}</p>
+      </div>
+      <p className="m-0 max-w-[62ch] text-sm text-muted"><span className="font-semibold text-fg">No income promises.</span> A business still needs clients who decide to pay, and most new businesses earn little or nothing at first. $TRAT does the work. It can't promise results.</p>
+      <p className="m-0 text-sm text-muted">Run a home-service shop? <Link to="/for-shops" className="underline">See the missed-call service</Link>.</p>
+    </section>
+  );
+}
 
 type Mode = 'in' | 'up';
 
@@ -51,9 +94,12 @@ export function AuthScreen() {
 
   const note = msg || linkNote;
   return (
-    <div className="grid min-h-full place-items-center p-4">
-      <form className="glass w-full max-w-[420px] p-7" onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
-        <h1 className="text-3xl font-black tracking-[-0.04em]">$TRAT</h1>
+    <div className="relative min-h-full">
+      <TopoBackground />
+      <div className="relative mx-auto grid max-w-6xl items-start gap-8 px-5 py-10 lg:grid-cols-[1fr_420px] lg:py-16">
+      <Pitch />
+      <form className="glass w-full max-w-[420px] justify-self-center p-7 lg:sticky lg:top-10" onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
+        <h2 className="text-3xl font-black tracking-[-0.04em]">{mode === 'in' ? 'Welcome back' : 'Get started'}</h2>
         <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-line p-1" role="tablist" aria-label="Create an account or sign in">
           {(['up', 'in'] as Mode[]).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} className={`btn !rounded-full ${mode === m ? 'pill-on' : ''}`} onClick={() => switchTo(m)}>
@@ -61,7 +107,7 @@ export function AuthScreen() {
             </button>
           ))}
         </div>
-        <p className="mt-4 text-muted">{mode === 'in' ? 'Sign in to pick up where you left off.' : 'New here? Make your account. Your shops and chats are saved to it.'}</p>
+        <p className="mt-4 text-muted">{mode === 'in' ? 'Sign in to pick up where you left off.' : 'Make your account to launch your first business. Your shops and chats are saved to it.'}</p>
         <label className="mt-4 block"><span className="mb-1 block text-sm font-semibold">Email</span><input className="field w-full" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="mt-3 block">
           <span className="mb-1 block text-sm font-semibold">{mode === 'up' ? 'Choose a password (8 or more characters)' : 'Password'}</span>
@@ -85,6 +131,7 @@ export function AuthScreen() {
         )}
         <LegalLinks className="mt-5 border-t border-line pt-4 text-muted" />
       </form>
+      </div>
     </div>
   );
 }
