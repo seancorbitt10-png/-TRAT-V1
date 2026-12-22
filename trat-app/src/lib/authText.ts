@@ -13,6 +13,9 @@ export function plainAuthError(j: any, fallback: string): string {
   if (code === 'same_password' || m.includes('different from the old')) return 'Choose a password you have not used here before.';
   if (code === 'signup_disabled' || m.includes('signups not allowed')) return 'New accounts are switched off for this site right now.';
   if (code === 'email_address_invalid' || (m.includes('email') && m.includes('invalid'))) return 'That email address was refused. Use a real address you can open.';
+  if (code === 'email_address_not_authorized' || m.includes('not authorized')) return 'This site can only send sign-in emails to its own team until a mail sender is set up, so no email went out.';
+  if (code === 'over_email_send_rate_limit' || (m.includes('email') && m.includes('rate limit'))) return 'The site has sent its limit of sign-in emails for now, so no email went out. Try again in an hour.';
+  if (code === 'over_request_rate_limit' || m.includes('only request this after')) return 'A reset email was just requested. Wait a minute, then try again.';
   if (code.includes('rate_limit') || m.includes('rate') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
   if (m.includes('invalid api key') || m.includes('no api key')) return 'Sign-in is not set up correctly on this site yet.';
   return fallback;

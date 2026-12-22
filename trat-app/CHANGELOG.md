@@ -2,6 +2,10 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 22, 2026 (Reset email errors)
+- Forgot password now says when no email went out (the sign-in service's hourly email limit, a one-minute wait between requests, or an address it won't send to) instead of always saying a link is on its way.
+- DEPLOY.md step 2 explains Supabase's built-in sender (2 emails an hour) and how to connect your own.
+
 ## Dec 21, 2026 (Password reset)
 - Opening a password reset link now shows "Choose a new password" and saves it. Before, the link only signed you in and never asked for a new password.
 - The reset email still needs Supabase's Site URL and Redirect URLs set to hellostrat.com, or its link goes to localhost (DEPLOY.md step 2).
