@@ -20,7 +20,7 @@ function Pitch() {
     <section className="flex flex-col gap-5" aria-labelledby="pitch">
       <Logo size={36} />
       <div>
-        <h1 id="pitch" className="text-[clamp(32px,4.6vw,56px)] leading-[1.05] tracking-[-0.03em]">Launch and own an <span className="gold-text">AI-run service business.</span></h1>
+        <h1 id="pitch" className="text-[clamp(32px,4.6vw,56px)] leading-[1.05] tracking-[-0.03em]">Launch and own an <span className="gold-text">AI‑run service business.</span></h1>
         <p className="mt-4 max-w-[58ch] text-lg text-muted">$TRAT gives you a business an AI runs for local companies. You do the setup once. The AI does the work after that.</p>
       </div>
       <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
