@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import { CircleCheck, Clock } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { BUSINESSES, range } from '../lib/businesses';
 import { MAX_BUSINESSES } from '../lib/instances';
@@ -28,6 +28,7 @@ function Card({ b }: { b: Business }) {
         <p className="mt-1 text-muted">{b.tagline}</p>
       </div>
       <StatusBadges b={b} />
+      <SuiteParts bizId={b.id} />
       <dl className="m-0 mt-auto grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4">
         <div><dt className="text-xs text-faint">Cost to start</dt><dd className="m-0 font-bold tabular-nums">{range(b.setupCost)}</dd></div>
         <div><dt className="text-xs text-faint">Running cost per month</dt><dd className="m-0 font-bold tabular-nums">{range(b.monthlyRunCost)}</dd></div>
@@ -36,14 +37,39 @@ function Card({ b }: { b: Business }) {
   );
 }
 
-/** The live module(s) people can start, then the industries that may come next. */
+type Part = { id: string; name: string; state: string; what: string };
+const SUITES = catalog.suites as Record<string, { name: string; parts: Part[] }>;
+
+/** What a business is made of: the parts that run today and the ones still planned. */
+export function SuiteParts({ bizId, detailed = false }: { bizId: string; detailed?: boolean }) {
+  const suite = SUITES[bizId];
+  if (!suite) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`What is in the ${suite.name}`}>
+      {suite.parts.map((p) => (
+        <li key={p.id} className="flex items-start gap-2 text-sm">
+          {p.state === 'live'
+            ? <CircleCheck size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden />
+            : <Clock size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden />}
+          <span>
+            <span className="font-semibold">{p.name}</span>{' '}
+            <span className="text-muted">{p.state === 'live' ? '(running now)' : '(planned, not built yet)'}</span>
+            {detailed && <span className="block text-muted">{p.what}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The AI-run businesses: the one people can start, then the ones that open after a paying customer. */
 export default function Businesses() {
   const { state } = useApp();
   return (
     <div className="flex flex-col gap-4">
       <header className="glass px-7 py-6 sm:px-9">
-        <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">Businesses</h1>
-        <p className="mt-3 max-w-[64ch] text-muted">One business is open today: missed-call recovery for home-service shops. Each comes with a blueprint: what you do, what $TRAT does, and what it costs. Costs are estimates, not promises.</p>
+        <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">AI-run businesses</h1>
+        <p className="mt-3 max-w-[64ch] text-muted">Each business here is a service that an AI runs for local businesses once you set it up. You own it: you create the accounts, handle billing and approve what goes out in your name, and the AI does the daily work. One is open today. Costs are estimates, not promises.</p>
         <p className="mt-2 text-sm font-semibold">{Object.keys(state.started).length} of {MAX_BUSINESSES} businesses in use</p>
       </header>
 
@@ -53,7 +79,7 @@ export default function Businesses() {
 
       <section aria-labelledby="soon" className="mt-2">
         <h2 id="soon" className="px-2 text-xl">Coming soon</h2>
-        <p className="mt-1 px-2 text-sm text-muted">Other industries $TRAT may open next, on the same tools. They can't be started yet.</p>
+        <p className="mt-1 px-2 text-sm text-muted">These run on the same AI and tools. They can't be started yet. {catalog.openRule}</p>
         <ul className="m-0 mt-3 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
           {catalog.comingSoon.map((c) => {
             const Icon = iconFor(c.icon);

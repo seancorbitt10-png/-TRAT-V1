@@ -1,11 +1,33 @@
 {
-  "note": "Industries $TRAT may add next, each as its own module on the shared core. Shown as Coming soon; none can be started yet. Nothing here is a promise or a date.",
+  "note": "The AI-run businesses on $TRAT. One is open. The rest passed the fully-AI screen in the Dec 22 catalog and stay Coming soon until a real customer has paid for each. Nothing here is a promise or a date.",
+  "openRule": "A Coming soon business opens only after a real customer has paid for it, so every business here has been tried with a paying customer first.",
+  "youDo": [
+    "Create the accounts the business needs, in your name.",
+    "Set up billing, and handle anything that involves money.",
+    "Approve anything that goes out in your name before it is sent."
+  ],
+  "aiDoes": [
+    "Finds and researches the local businesses that fit.",
+    "Writes the outreach and follow-ups for you to approve.",
+    "Sets up each client and runs the service day to day."
+  ],
+  "suites": {
+    "missed-call-recovery": {
+      "name": "Home-service recovery suite",
+      "parts": [
+        { "id": "missed-calls", "name": "Missed-call recovery", "state": "live", "what": "Texts back callers the shop missed, answers from the shop's details and passes the job request to the owner." },
+        { "id": "estimates", "name": "Estimate recovery", "state": "planned", "what": "Follows up on estimates that homeowners never answered." },
+        { "id": "plans", "name": "Maintenance plans", "state": "planned", "what": "Offers the shop's yearly service plan to past customers." },
+        { "id": "reviews", "name": "Review requests", "state": "planned", "what": "Asks happy customers for a review after the job is done." }
+      ]
+    }
+  },
   "comingSoon": [
-    { "id": "estimate-follow-up", "name": "Estimate follow-up", "industry": "Contractors and remodelers", "icon": "message-square", "tagline": "Texts homeowners who got an estimate and never answered, so the owner hears back." },
-    { "id": "restoration-response", "name": "Emergency lead response", "industry": "Water and fire restoration", "icon": "phone-call", "tagline": "Answers urgent calls and web requests at any hour and alerts the on-call crew." },
-    { "id": "auto-repair-follow-up", "name": "Repair estimate follow-up", "industry": "Auto repair and collision", "icon": "message-square", "tagline": "Follows up on declined repairs and estimates by text." },
-    { "id": "consult-follow-up", "name": "Consult request follow-up", "industry": "Med spas and clinics", "icon": "phone-missed", "tagline": "Replies to missed calls and consult requests and books them in." },
-    { "id": "new-patient-calls", "name": "New-patient missed calls", "industry": "Dental offices", "icon": "phone-missed", "tagline": "Texts back new-patient calls the front desk could not take." },
-    { "id": "care-inquiries", "name": "Care inquiry response", "industry": "Home care agencies", "icon": "phone-call", "tagline": "Answers families' first calls quickly and passes them to the intake lead." }
+    { "id": "med-spa-replies", "name": "Fast replies for med spas", "industry": "Med spas", "icon": "message-square", "tagline": "Answers DMs, ad forms and missed calls within minutes and books consults for the front desk." },
+    { "id": "commercial-roofing", "name": "Commercial roofing follow-up", "industry": "Commercial roofers", "icon": "building", "tagline": "Follows up on inspections and bids with property managers so fewer jobs go quiet." },
+    { "id": "commercial-cleaning", "name": "Cleaning contract follow-up", "industry": "Commercial cleaning companies", "icon": "sparkles", "tagline": "Replies to quote requests and follows up on walk-throughs until the contract is signed or declined." },
+    { "id": "commercial-maintenance", "name": "Maintenance contract follow-up", "industry": "Commercial HVAC and plumbing", "icon": "wrench", "tagline": "Follows up on service agreements and renewals with the buildings a shop already serves." },
+    { "id": "collision-follow-up", "name": "Collision estimate follow-up", "industry": "Collision and body shops", "icon": "car", "tagline": "Follows up on estimates and keeps drivers updated so the repair stays with the shop." },
+    { "id": "paid-lead-replies", "name": "Paid-lead reply desk", "industry": "Shops buying leads from Angi, Thumbtack and Google", "icon": "phone-call", "tagline": "Answers every paid lead within minutes, before the next shop on the list does." }
   ]
 }

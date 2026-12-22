@@ -1,14 +1,15 @@
 # $TRAT feature status
 
-Living file. Last updated Dec 17, 2026. States: **live** (on hellostrat.com), **built** (code on main, waiting on a setup step), **blocked** (waiting on the named thing), **not built**.
+Living file. Last updated Dec 22, 2026. States: **live** (on hellostrat.com), **built** (code on main, waiting on a setup step), **blocked** (waiting on the named thing), **not built**.
 
-Since Dec 17 the product is one business, missed-call recovery for home-service shops, on a shared core that later industries reuse.
+Since Dec 22 $TRAT is presented as a platform of AI-run service businesses that an operator sets up and owns. One is open: the home-service recovery suite, whose running part is missed-call recovery (estimate recovery, maintenance plans and review requests are planned, not built). Six more are listed as Coming soon and open only after a real customer has paid for each. All share one core.
 
 | Feature | State | Tested by | What blocks it |
 |---|---|---|---|
 | Brand: gold sampled from the logo, favicon and app icons | live | test-contrast | |
 | Missed-call recovery business page, steps, Start | live | validate, test-run, test-honesty | |
-| Businesses page with "Coming soon" industries | live | test-a11y | |
+| Businesses page: recovery suite with its parts, six Coming soon businesses | live | test-a11y | |
+| Public front page on the sign-in screen (how it works, open and coming businesses) | live | test-auth, test-legal | |
 | Shops list: stages, notes, per-shop setup, remove | live (this device; synced once sign-in is on) | test-recovery | |
 | Text-back test (play a missed caller against a shop's setup) | built | test-recovery, test-agent | sign-in (every AI call needs it) |
 | Owner alerts in the test and on real lines | built | test-recovery | as above |

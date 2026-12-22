@@ -87,11 +87,14 @@ function SetupPhase() {
   if (ids.length === 0) {
     return (
       <section className="glass p-8 text-center">
-        <h2 className="text-3xl">Start missed-call recovery</h2>
+        <h2 className="text-3xl">Launch your first AI-run business</h2>
         <p className="mx-auto mt-3 max-w-[56ch] text-muted">
-          Home-service shops miss calls while they're on jobs. You offer them a text-back service, and your agent does the research, scripts and setup with you.
+          The one open today is the home-service recovery suite. It starts with missed-call recovery: home-service shops miss calls while they're on jobs, and the AI texts those callers back for them. You set it up and own it. Your agent does the research, outreach drafts and setup with you.
         </p>
-        <Link to={`/businesses/${MCR_ID}`} className="btn btn-primary mt-6">See how it works</Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Link to={`/businesses/${MCR_ID}`} className="btn btn-primary">See how it works</Link>
+          <Link to="/businesses" className="btn">All businesses</Link>
+        </div>
       </section>
     );
   }
