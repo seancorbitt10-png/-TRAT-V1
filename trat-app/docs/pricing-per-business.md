@@ -46,6 +46,24 @@ Only option A's caps are in the code today. Picking B or C means changing `BUSIN
 - **B.** A lower door price, and $TRAT shares in what operators collect. It only works if client payments run through $TRAT (Stripe Connect), which is **not built**. It adds a monthly Connect cost, onboarding (identity checks) for every operator, and payout handling. The fee still covers the worst case on its own, so the cut is extra.
 - **C.** For operators who want more clients per copy. Same margin as A, fewer copies to manage. Could sit next to A later as a bigger size.
 
+## Sean's pick: 75% margin on the fee plus a 10% cut (Dec 23)
+Proposed prices, one per business. Not in the code yet; `BUSINESS_FEE` is still the $39 placeholder until a price is chosen.
+
+Rule used: worst-case cost (every cap hit, Stripe 3.6% + $0.30 on the fee, Stripe Connect $2.50, a share of the $65 fixed costs assuming only 10 paid copies) stays at or under 25% of the fee.
+
+Workload per copy: 5 clients. Each lead takes about 5.5 AI messages (read it, first reply, the follow-ups, half a back-and-forth) plus 10% for sorting replies. Operator side is the same for every business: 8 agent calls a day, 30 cold emails a day, 60 searches a month ($8.67).
+
+| Business | Leads per client a month | Desk AI cap per copy | Worst-case cost | Lowest fee at 75% | Proposed fee | Fee margin |
+|---|---|---|---|---|---|---|
+| Med spa replies | 60 | 1,850 | $38.06 | $179 | $179 | 75% |
+| Commercial roofing | 15 | 550 | $23.71 | $112 | $119 | 77% |
+| Cleaning contracts | 20 | 750 | $25.89 | $122 | $129 | 76% |
+| Commercial maintenance | 15 | 550 | $23.71 | $112 | $119 | 77% |
+| Collision follow-up | 40 | 1,250 | $31.43 | $148 | $149 | 75% |
+| Paid-lead desk | 80 | 2,450 | $44.69 | $210 | $199 or lower the cap | 74% at $199 |
+
+The 10% cut is on top and needs Stripe Connect, which is not built. On the prices these businesses were simulated at, one client would add roughly: med spa $125, roofing $150, cleaning $155, maintenance $150, collision $120, paid-lead $70 a month. These are planning figures for $TRAT only, never shown to operators.
+
 ## Two copies of the same business in one area
 Built now:
 - **One operator per company, per business.** When an operator approves a cold email sequence, the company (by website or email domain) is claimed for that business for 60 days, and for as long as it stays their client. Other operators running the same business see it marked "Taken by another operator" in search and cannot email it. A different business may still contact the same company.
