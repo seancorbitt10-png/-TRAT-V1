@@ -6,10 +6,10 @@
 import { callProvider, ProviderError, type Env as AiEnv, type Fetch, type Result } from './provider.ts';
 import { verifyUser, type AuthEnv } from './auth.ts';
 import { serviceConfig, type UsageEnv } from './usage.ts';
-import { entitlement, type BillingEnv } from './billing.ts';
+import { entitlement, entitlementByBusiness, type BillingEnv } from './billing.ts';
 import { mayOperatorSend, sendOne, sendingState, type OutreachEnv } from './outreach.ts';
 import { DESK_PROFILES, deskProfile, EMAIL_RE, FACT_FIELDS, followsUp, newToken, nextFollowUp, parseFacts, parseLead, STOP_WORDS, TOKEN_RE, type ClientFacts, type DeskProfile, type LeadIn } from '../src/lib/desk.ts';
-import { BUSINESS_CAPS } from '../src/lib/pricing.ts';
+import { BUSINESS_CAPS, DESK_CAPS, deskCapFor } from '../src/lib/pricing.ts';
 import { cleanSender, emailHash, FOLLOW_DAYS, type Sender } from '../src/lib/outreach.ts';
 import { looksLikeSecret } from '../src/lib/secrets.ts';
 import { CLAIM_DAYS, prospectKey } from './claims.ts';
@@ -80,11 +80,24 @@ async function countSince(db: Db, table: string, filter: string, since: string, 
 }
 /** Desk AI messages left this month for this operator, or null if it could not be checked (then nothing runs). */
 export async function deskAiLeft(db: Db, env: DeskEnv, doFetch: Fetch, userId: string, now: number): Promise<number | null> {
-  const owned = await entitlement(env, doFetch, userId);
-  if (owned === null) return null;
-  const cap = owned * BUSINESS_CAPS.deskAiPerMonth;
+  const cap = await deskAiCap(env, doFetch, userId);
+  if (cap === null) return null;
   const used = await countSince(db, 'usage_events', `user_id=eq.${userId}&kind=eq.desk_ai`, monthStart(now), cap);
   return used === null ? null : Math.max(0, cap - used);
+}
+/** Desk AI messages a month for this operator: each paid copy adds its own business's allowance. */
+export async function deskAiCap(env: DeskEnv, doFetch: Fetch, userId: string): Promise<number | null> {
+  const e = await entitlementByBusiness(env, doFetch, userId);
+  if (e === null) return null;
+  if (e.byBiz === null) return e.total * BUSINESS_CAPS.deskAiPerMonth;
+  return Object.entries(e.byBiz).reduce((a, [b, n]) => a + n * deskCapFor(b), 0);
+}
+/** False once this client has had its business's monthly lead limit (where one is set). Null if it could not be checked. */
+async function underLeadCap(db: Db, client: ClientRow, now: number): Promise<boolean | null> {
+  const max = DESK_CAPS[client.business_id]?.leadsPerClientPerMonth;
+  if (!max) return true;
+  const n = await countSince(db, 'desk_leads', `client_id=eq.${client.id}`, monthStart(now), max);
+  return n === null ? null : n <= max;
 }
 const recordUse = (db: Db, userId: string, kind: string) => db.post('usage_events', { user_id: userId, kind });
 
@@ -199,7 +212,8 @@ export async function takeLead(env: DeskEnv, doFetch: Fetch, w: ReturnType<typeo
   const ok = await db.post('desk_leads', { id, client_id: client.id, user_id: client.user_id, status: optedOut ? 'opted_out' : 'open', name: lead.name, email: lead.email, phone: lead.phone, message: lead.message, source: lead.source, unsub });
   if (!ok) return 'save_failed';
   let draft: Draft | null = null;
-  const left = await deskAiLeft(db, env, doFetch, client.user_id, w.now);
+  const room = await underLeadCap(db, client, w.now);
+  const left = room ? await deskAiLeft(db, env, doFetch, client.user_id, w.now) : 0;
   if (left && left > 0) {
     await recordUse(db, client.user_id, 'desk_ai');
     const text = await w.ai(deskPrompt(p, client.facts, 'reply'), `<data>\nName: ${asData(lead.name)}\nTheir message: ${asData(lead.message)}\n</data>\nWrite the first reply now.`, 700);
@@ -222,7 +236,7 @@ export async function takeLead(env: DeskEnv, doFetch: Fetch, w: ReturnType<typeo
       '',
       `Name: ${lead.name || '(not given)'}`, `Email: ${lead.email || '(not given)'}`, `Phone: ${lead.phone || '(not given)'}`, `Source: ${lead.source}`,
       '', 'Their message:', lead.message || '(empty)', '',
-      replied ? 'The assistant replied with:' : opts.replyInApp ? 'This platform wants replies inside its own app, so the assistant did not email them. Please reply there.' : optedOut ? 'This person unsubscribed earlier, so the assistant did not email them.' : !lead.email ? 'No email address came with this lead, so the assistant could not reply. Please call them.' : 'The assistant did not send a reply.',
+      replied ? 'The assistant replied with:' : opts.replyInApp ? 'This platform wants replies inside its own app, so the assistant did not email them. Please reply there.' : optedOut ? 'This person unsubscribed earlier, so the assistant did not email them.' : !lead.email ? 'No email address came with this lead, so the assistant could not reply. Please call them.' : room === false ? 'This client reached this month\'s lead limit for the assistant, so it did not reply. Please answer them yourself.' : 'The assistant did not send a reply.',
       ...(replied && draft ? ['', draft.body] : []),
       '', 'Reply to this email to answer the customer directly.',
     ];
@@ -490,7 +504,7 @@ export async function handleDesk(req: { method: string; op: string; token: strin
     if (!clients || !leads || !msgs || !replies || !signups || owned === null) return { status: 503, body: { error: 'read_failed' } };
     return { status: 200, body: {
       sending: deskSending(env), inbound: !!(env.RESEND_WEBHOOK_SECRET && deskDomain(env)), autoReply: env.OUTREACH_AUTOREPLY === '1',
-      owned, caps: { clients: owned * BUSINESS_CAPS.clients, deskAiPerMonth: owned * BUSINESS_CAPS.deskAiPerMonth, deskAiLeft: left },
+      owned, caps: { clients: owned * BUSINESS_CAPS.clients, deskAiPerMonth: (await deskAiCap(env, doFetch, u.id)) ?? 0, deskAiLeft: left },
       clients: clients.map((c) => pub(c, env)), leads, messages: msgs, replies,
       signupLinks: Object.fromEntries(signups.map((s) => [s.instance_id, `${base(env)}/#/start/${s.token}`])),
       replyAddress: replyAddress(env, u.id),

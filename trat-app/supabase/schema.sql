@@ -340,6 +340,8 @@ create unique index if not exists profiles_stripe_customer on public.profiles (s
 -- Only the server (service role) reads and writes these tables. None has grants for browsers.
 -- ===========================================================================================
 alter table public.profiles add column if not exists paid_businesses integer not null default 0;
+-- Paid copies of each business, written only by Stripe's webhook: {"commercial-roofing": 2, ...}.
+alter table public.profiles add column if not exists paid_by_business jsonb not null default '{}'::jsonb;
 -- Older copies of this file allowed step 0-2 only and kept one row per step; answers to replies use step 3.
 alter table public.outreach_messages drop constraint if exists outreach_messages_step_check;
 alter table public.outreach_messages add constraint outreach_messages_step_check check (step between 0 and 3);

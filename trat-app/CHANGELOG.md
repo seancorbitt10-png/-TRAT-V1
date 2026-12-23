@@ -7,7 +7,7 @@ Newest first. "Open PR" means built and tested on a branch but not merged or liv
 - Each open business runs on one AI desk: a client forwards leads to its own address (or a webhook), the AI answers within minutes from the client's own details, alerts the owner, and follows up on a schedule until the person books, says no or unsubscribes.
 - Prospects page (was Shops): per business, Google Maps search for that kind of company, AI-written cold email, and "Approve and let $TRAT send them": the first email goes at once, follow-ups on day 3 and 7, and any reply or unsubscribe stops it. Replies are sorted by the AI with an answer for the operator to approve.
 - Clients page: sign-up link for new clients, client details, putting a client live, lead addresses, a test lead, and every lead with what the AI sent.
-- Pricing: browsing is free; each business copy is billed monthly (placeholder $39), with hard caps per copy so a copy can never cost more than its fee. Up to 25 copies, including several of the same business. Options in docs/pricing-per-business.md.
+- Pricing: browsing is free; each business copy is billed monthly at its own price (roofing $60, maintenance $60, cleaning $65, collision $79, med spa $95, paid-lead desk $105), set at a 60% margin floor on each copy's worst-case cost, with hard caps per copy. The paid-lead desk stops AI replies past 50 leads a client a month. A 10% cut of client payments is planned and needs Stripe Connect. Up to 25 copies, including several of the same business. Options in docs/pricing-per-business.md.
 - One operator per company per business: emailing a company claims it for 60 days.
 - Everything that sends or charges stays off until the keys in DEPLOY.md section 5e are added.
 

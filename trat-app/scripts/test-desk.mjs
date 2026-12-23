@@ -2,7 +2,7 @@
 // a fake AI and a fake mailer. Nothing leaves this process. Run: node scripts/test-desk.mjs
 import { DESK_PROFILES, OPEN_BUSINESSES, parseFacts, parseLead, nextFollowUp, newToken, TOKEN_RE, STOP_WORDS } from '../src/lib/desk.ts';
 import { handleDesk, inbound, tick, verifySvix, cleanDraft, deskPrompt, newPart, prospectKey, deskUnsubscribe, takeLead } from '../server/desk.ts';
-import { BUSINESS_CAPS, BUSINESS_FEE, worstMonthlyCost } from '../src/lib/pricing.ts';
+import { BUSINESS_CAPS, BUSINESS_FEES, DESK_CAPS, worstMonthlyCost } from '../src/lib/pricing.ts';
 import { readdirSync } from 'node:fs';
 
 let n = 0;
@@ -100,9 +100,13 @@ ok(newPart('Yes please\n\nOn Mon, Dec 22, 2026 at 9:00 AM Sam <s@x.example> wrot
 ok(prospectKey({ website: 'https://www.Acme.example/about' }) === 'w:acme.example' && prospectKey({ email: 'bob@acme.example' }) === 'w:acme.example' && prospectKey({ email: 'bob@gmail.com' }) === 'e:bob@gmail.com', 'one key per company; free mail stays per address');
 
 // ---- pricing: the fee covers the worst case at the caps ----
-const worst = worstMonthlyCost();
-ok(worst.total < BUSINESS_FEE, `option A fee ($${BUSINESS_FEE}) covers the worst case ($${worst.total.toFixed(2)})`);
-ok(worst.total / BUSINESS_FEE <= 0.4 + 1e-9, 'worst case is at most 40% of the fee (60% margin floor)');
+for (const bizId of Object.keys(DESK_PROFILES)) {
+  const fee = BUSINESS_FEES[bizId];
+  ok(fee > 0 && DESK_CAPS[bizId]?.deskAiPerMonth > 0, `${bizId} has a price and a desk cap`);
+  const worst = worstMonthlyCost(bizId);
+  ok(worst.total / fee <= 0.4 + 1e-9, `${bizId}: worst case $${worst.total.toFixed(2)} is at most 40% of $${fee} (60% margin floor)`);
+}
+ok(DESK_CAPS['paid-lead-replies'].leadsPerClientPerMonth === 50, 'paid-lead desk stops AI replies past 50 leads a client a month');
 ok(BUSINESS_CAPS.clients >= 1 && BUSINESS_CAPS.deskAiPerMonth > 0, 'caps set');
 
 // ---- a client, a lead, a reply ----
@@ -237,28 +241,43 @@ ok(r.status === 200 && r.body.clients.length === 2 && r.body.owned === 3 && r.bo
 ok(!JSON.stringify(r.body).includes('intake_token') && !JSON.stringify(r.body).includes('svc'), 'no raw tokens or keys in the operator view');
 r = await handleDesk({ method: 'GET', op: 'desk', token: '', body: null, query: new URLSearchParams() }, env, async () => ({ ok: false, status: 401, json: async () => ({}) }), deps);
 ok(r.status === 401, 'operator view needs sign-in');
+{
+  // Paid-lead desk: past 50 leads for one client this month, the lead is kept and the owner told, but the AI is not called.
+  const d2 = fakeDb();
+  const pl = { ...client, id: 'pl1', business_id: 'paid-lead-replies', status: 'live' };
+  d2.t.desk_leads = Array.from({ length: 50 }, (_, i) => ({ id: 'old' + i, client_id: 'pl1', user_id: client.user_id, created_at: new Date(NOW - 60_000).toISOString() }));
+  const b4 = aiCalls;
+  const sentB4 = sent.length;
+  const res = await takeLead(env, authFetch, { ...deps, db: d2, ai, mail }, pl, { name: 'Lee', email: 'lee@x.example', phone: '', message: 'Need a quote', source: 'Angi' });
+  ok(typeof res === 'object' && res.replied === false && aiCalls === b4 && d2.t.desk_leads.length === 51, 'lead 51 of the month: saved, no AI reply');
+  ok(sent.slice(sentB4).some((m) => /lead limit/.test(m.text || '')), 'owner told the monthly lead limit was reached');
+}
 ok((await takeLead(env, authFetch, { ...deps, db, ai, mail }, { ...client, business_id: 'nope' }, { name: 'a', email: 'a@b.example', phone: '', message: 'x', source: 'form' })) === 'unknown_business', 'unknown business refused');
 
 // ---- per-business billing: Stripe's webhook sets how many businesses are paid for; allowances follow ----
 {
-  const { handleStripeWebhook, entitlement } = await import('../server/billing.ts');
+  const { handleStripeWebhook, entitlement, entitlementByBusiness } = await import('../server/billing.ts');
+  const { deskAiCap } = await import('../server/desk.ts');
   const { dailyCap } = await import('../server/usage.ts');
   ok(dailyCap({}, 'go', 2) === 10 + 2 * BUSINESS_CAPS.agentCallsPerDay, 'each paid business adds its own daily agent allowance');
   ok(dailyCap({ AGENT_USER_DAILY_CAP: '5' }, 'free', 0) === 5, 'plan accounts keep the env ceiling');
-  const benv = { STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_PRICE_BUSINESS: 'price_biz', SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
+  const benv = { STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_PRICE_ROOFING: 'price_roof', STRIPE_PRICE_PAID_LEAD: 'price_paid', SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
   const patches = [];
-  const f = async (url, init) => { if (init.method === 'PATCH') patches.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => [{ paid_businesses: 4 }] }; };
+  const f = async (url, init) => { if (init.method === 'PATCH') patches.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => [{ paid_businesses: 4, paid_by_business: { 'commercial-roofing': 3, 'paid-lead-replies': 1, bogus: 9 } }] }; };
   const { createHmac } = await import('node:crypto');
-  const payload = JSON.stringify({ type: 'customer.subscription.updated', created: 1797980000, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: USER }, items: { data: [{ price: { id: 'price_biz' }, quantity: 4 }] } } } });
+  const payload = JSON.stringify({ type: 'customer.subscription.updated', created: 1797980000, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: USER }, items: { data: [{ price: { id: 'price_roof' }, quantity: 3 }, { price: { id: 'price_paid' }, quantity: 1 }] } } } });
   const t = Math.floor(Date.now() / 1000);
   const sig = createHmac('sha256', 'whsec_x').update(`${t}.${payload}`).digest('hex');
   const w = await handleStripeWebhook({ payload, signature: `t=${t},v1=${sig}` }, benv, f, () => {});
-  ok(w.status === 200 && patches[0]?.paid_businesses === 4 && patches[0]?.plan === 'go', 'webhook records four paid businesses');
-  const gone = JSON.stringify({ type: 'customer.subscription.deleted', created: 1797990000, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { user_id: USER }, items: { data: [{ price: { id: 'price_biz' }, quantity: 4 }] } } } });
+  ok(w.status === 200 && patches[0]?.paid_businesses === 4 && patches[0]?.paid_by_business?.['commercial-roofing'] === 3 && patches[0]?.paid_by_business?.['paid-lead-replies'] === 1 && patches[0]?.plan === 'go', 'webhook records paid copies of each business');
+  const gone = JSON.stringify({ type: 'customer.subscription.deleted', created: 1797990000, data: { object: { id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { user_id: USER }, items: { data: [{ price: { id: 'price_roof' }, quantity: 3 }] } } } });
   const sig2 = createHmac('sha256', 'whsec_x').update(`${t}.${gone}`).digest('hex');
   await handleStripeWebhook({ payload: gone, signature: `t=${t},v1=${sig2}` }, benv, f, () => {});
-  ok(patches[1]?.paid_businesses === 0 && patches[1]?.plan === 'free', 'cancelled subscription pays for nothing');
+  ok(patches[1]?.paid_businesses === 0 && JSON.stringify(patches[1]?.paid_by_business) === '{}' && patches[1]?.plan === 'free', 'cancelled subscription pays for nothing');
   ok((await entitlement(benv, f, USER)) === 4 && (await entitlement({}, f, USER)) === 3, 'entitlement: paid count with billing on, preview allowance without');
+  const by = await entitlementByBusiness(benv, f, USER);
+  ok(by?.byBiz?.['commercial-roofing'] === 3 && !('bogus' in (by?.byBiz ?? {})), 'paid copies per business read back, unknown names dropped');
+  ok((await deskAiCap(benv, f, USER)) === 3 * DESK_CAPS['commercial-roofing'].deskAiPerMonth + DESK_CAPS['paid-lead-replies'].deskAiPerMonth, 'desk AI allowance adds each copy\'s own business cap');
 }
 
 if (fails.length) { console.error(fails.map((m) => '  x ' + m).join('\n')); console.error(`\n${fails.length} desk problem(s)`); process.exit(1); }

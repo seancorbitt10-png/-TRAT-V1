@@ -210,8 +210,12 @@ export interface BillingInfo {
   enabled: boolean;
   /** True when each business is billed on its own. */
   perBusiness?: boolean;
-  /** Business copies paid for. */
+  /** Business copies paid for, in all. */
   owned?: number;
+  /** Paid copies of each business. */
+  ownedByBusiness?: Record<string, number>;
+  /** Businesses that can be bought now. */
+  buyable?: string[];
   plans?: string[];
   plan?: string;
   status?: string;
@@ -228,8 +232,8 @@ export async function billingPage(token: string, op: 'checkout' | 'portal', plan
 }
 
 /** One more business copy (or one fewer). With no subscription yet, the answer is a Stripe Checkout page. */
-export async function changeBusinesses(token: string, op: 'buy' | 'release'): Promise<{ url: string } | { ok: true; quantity: number } | { error: string }> {
-  const r = await call('/api/account?op=' + op, 'POST', token, {});
+export async function changeBusinesses(token: string, op: 'buy' | 'release', bizId: string): Promise<{ url: string } | { ok: true; quantity: number } | { error: string }> {
+  const r = await call('/api/account?op=' + op, 'POST', token, { bizId });
   if (r.ok && typeof r.j.url === 'string') return { url: r.j.url };
   if (r.ok && typeof r.j.quantity === 'number') return { ok: true, quantity: r.j.quantity };
   return { error: String(r.j.error || 'failed') };

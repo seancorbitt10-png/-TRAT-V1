@@ -35,21 +35,49 @@ export const WORST_CALL_USD = 0.022;
 export const MARGIN_FLOOR = 0.6;
 
 // ===========================================================================================
-// Price per business (Dec 23, 2026). Browsing is free. Each business an operator owns is billed monthly, and an
-// operator can own as many as they like, including several copies of the same one. The rule: the fee must cover
-// the worst case of what one business can cost $TRAT, so every copy has hard caps (BUSINESS_CAPS) and the server
-// enforces them. Three options are written up in docs/pricing-per-business.md. The fee below is option A and is
-// a PLACEHOLDER until Sean picks; Stripe charges whatever price is set there.
+// Price per business (set by Sean, Dec 23, 2026). Browsing is free. Each business an operator owns is billed monthly,
+// and an operator can own as many as they like, including several copies of the same one. Every business has its own
+// price: at least a 60% margin on the worst case one copy can cost $TRAT, with every cap below hit. A 10% cut of what
+// operators' clients pay is planned on top and needs Stripe Connect, which is not built. Math in
+// docs/pricing-per-business.md. Stripe charges whatever price is set there, so keep these in step with Stripe.
 // ===========================================================================================
-export const BUSINESS_FEE_IS_PLACEHOLDER = true;
-/** Monthly fee per business copy, in US dollars (option A). */
-export const BUSINESS_FEE = 39;
+export const BUSINESS_FEE_IS_PLACEHOLDER = false;
+/** Monthly fee per business copy, in US dollars. */
+export const BUSINESS_FEES: Record<string, number> = {
+  'commercial-roofing': 60,
+  'commercial-maintenance': 60,
+  'commercial-cleaning': 65,
+  'collision-follow-up': 79,
+  'med-spa-replies': 95,
+  'paid-lead-replies': 105,
+};
+/** The lowest fee, for copy that talks about all businesses at once. */
+export const LOWEST_BUSINESS_FEE = Math.min(...Object.values(BUSINESS_FEES));
+/** Fee for one business, or null if it has no price (not for sale). */
+export const businessFee = (bizId: string): number | null => (Object.prototype.hasOwnProperty.call(BUSINESS_FEES, bizId) ? BUSINESS_FEES[bizId] : null);
+/** Planned share of what operators' clients pay. Not collected until Stripe Connect is built. */
+export const PLANNED_CUT = 0.1;
+
+/**
+ * Per-business limits per copy. deskAiPerMonth follows each business's lead volume (5 clients, about 5.5 AI messages
+ * per lead plus 10% for sorting replies). leadsPerClientPerMonth, where set, stops AI replies for one client past
+ * that many new leads in a month (the lead still reaches the owner).
+ */
+export const DESK_CAPS: Record<string, { deskAiPerMonth: number; leadsPerClientPerMonth?: number }> = {
+  'commercial-roofing': { deskAiPerMonth: 550 },
+  'commercial-maintenance': { deskAiPerMonth: 550 },
+  'commercial-cleaning': { deskAiPerMonth: 750 },
+  'collision-follow-up': { deskAiPerMonth: 1250 },
+  'med-spa-replies': { deskAiPerMonth: 1850 },
+  'paid-lead-replies': { deskAiPerMonth: 1550, leadsPerClientPerMonth: 50 },
+};
+export const deskCapFor = (bizId: string) => DESK_CAPS[bizId]?.deskAiPerMonth ?? BUSINESS_CAPS.deskAiPerMonth;
 
 /** Hard limits per business copy. Every one is checked on the server before the cost happens. */
 export const BUSINESS_CAPS = {
   /** Agent chat and drafting calls per day, per copy owned. */
   agentCallsPerDay: 8,
-  /** AI-written desk messages per month, per copy: lead replies, follow-ups and reply sorting. */
+  /** AI-written desk messages per month, per copy, while billing is off (preview). Paid copies use DESK_CAPS. */
   deskAiPerMonth: 400,
   /** Cold emails per day, per copy. */
   coldEmailsPerDay: 30,
@@ -75,7 +103,8 @@ export const UNIT_COST = {
 };
 
 /** Worst-case monthly cost of one business copy run to every cap, including Stripe's fee on the business fee. */
-export function worstMonthlyCost(fee = BUSINESS_FEE, caps = BUSINESS_CAPS): { parts: Record<string, number>; total: number } {
+export function worstMonthlyCost(bizId: string, fee = businessFee(bizId) ?? 0): { parts: Record<string, number>; total: number } {
+  const caps = { ...BUSINESS_CAPS, deskAiPerMonth: deskCapFor(bizId) };
   const emails = caps.coldEmailsPerDay * 30 + caps.deskAiPerMonth * 2 + 300; // cold email, desk replies and alerts, inbound mail
   const parts = {
     agent: caps.agentCallsPerDay * 30 * UNIT_COST.agentCall,

@@ -11,7 +11,7 @@ import { MAX_BUSINESSES, canStart } from '../lib/instances';
 import { useAuth } from '../lib/authctx';
 import { changeBusinesses, getBilling, type BillingInfo } from '../lib/agent';
 import { DESK_PROFILES } from '../lib/desk';
-import { BUSINESS_FEE, BUSINESS_FEE_IS_PLACEHOLDER, PREVIEW_BUSINESSES } from '../lib/pricing';
+import { businessFee, PREVIEW_BUSINESSES } from '../lib/pricing';
 import { SuiteParts } from './Businesses';
 import catalog from '../data/catalog.json';
 
@@ -47,22 +47,25 @@ export default function BusinessDetail() {
   const ready = !!getPlaybook(b.id) && !b.placeholder;
   const inUse = Object.keys(state.started).length;
   const lawyer = DESK_PROFILES[b.id]?.needsLawyer;
-  // With per-business billing on, each running copy needs a paid one. Without it, a small preview allowance.
+  const fee = businessFee(b.id);
+  const copies = Object.entries(state.started).filter(([, i]) => i.bizId === b.id).sort((x, y) => x[1].at.localeCompare(y[1].at));
+  // With per-business billing on, each running copy of this business needs a paid copy of it. Without it, a small preview allowance in all.
   const perBiz = !!(bill?.enabled && bill.perBusiness);
-  const allowed = perBiz ? Number(bill?.owned ?? 0) : PREVIEW_BUSINESSES;
-  const room = canStart(state.started) && inUse < allowed;
-  const mustBuy = perBiz && inUse >= allowed;
+  const allowed = perBiz ? Number(bill?.ownedByBusiness?.[b.id] ?? 0) : PREVIEW_BUSINESSES;
+  const used = perBiz ? copies.length : inUse;
+  const room = canStart(state.started) && used < allowed;
+  const mustBuy = perBiz && used >= allowed;
+  const forSale = fee !== null && (!perBiz || !!bill?.buyable?.includes(b.id));
   const buy = async () => {
     setBuying(true);
     setBuyMsg('');
-    const r = await changeBusinesses(await auth.token(), 'buy');
+    const r = await changeBusinesses(await auth.token(), 'buy', b.id);
     if ('url' in r) { window.location.assign(r.url); return; }
     setBuying(false);
     setConfirm(false);
     if ('ok' in r) { setBuyMsg('Paid. Your new business unlocks as soon as Stripe confirms, usually within a minute.'); setTimeout(() => void loadBill(), 4000); }
     else setBuyMsg(r.error === 'payment_failed' ? 'Stripe could not charge your card, so nothing changed. Update it under Settings > Manage billing.' : 'Stripe could not be reached, so nothing changed. Please try again.');
   };
-  const copies = Object.entries(state.started).filter(([, i]) => i.bizId === b.id).sort((x, y) => x[1].at.localeCompare(y[1].at));
 
   const begin = () => {
     const niche = focus.trim() || undefined;
@@ -133,9 +136,9 @@ export default function BusinessDetail() {
             </div>
           )}
           <p className="m-0 text-sm text-muted" aria-live="polite">
-            {perBiz ? `${inUse} running, ${allowed} paid for.` : `${inUse} of ${Math.min(allowed, MAX_BUSINESSES)} businesses in use while billing is off.`} You can run the same business more than once, each in its own area.
+            {perBiz ? `${used} of this business running, ${allowed} paid for.` : `${inUse} of ${Math.min(allowed, MAX_BUSINESSES)} businesses in use while billing is off.`} You can run the same business more than once, each in its own area.
           </p>
-          <p className="m-0 text-sm"><strong>${BUSINESS_FEE} a month</strong> for each copy you run{BUSINESS_FEE_IS_PLACEHOLDER ? ' (placeholder price, not final)' : ''}. Cancel any time from Settings. Nothing here promises income: you still need clients who decide to pay you.</p>
+          <p className="m-0 text-sm">{fee !== null ? <><strong>${fee} a month</strong> for each copy you run.</> : 'Not for sale yet.'} Cancel any time from Settings. Nothing here promises income: you still need clients who decide to pay you.</p>
           {lawyer && <p className="m-0 text-sm" role="note"><strong>Not for sale yet.</strong> {lawyer}</p>}
           {b.startQuestion && ready && room && (
             <label className="block">
@@ -146,11 +149,11 @@ export default function BusinessDetail() {
           {mustBuy ? (
             confirm ? (
               <div className="tile flex flex-col gap-2 p-3">
-                <p className="m-0 text-sm">{bill?.subscribed ? `This adds $${BUSINESS_FEE} a month to your $TRAT bill. Stripe charges your saved card now for the rest of this month.` : `You'll pay $${BUSINESS_FEE} a month on Stripe's own page.`}</p>
-                <div className="flex gap-2"><button className="btn btn-primary" disabled={buying} onClick={() => void buy()}>{buying ? 'Working…' : bill?.subscribed ? `Yes, add it for $${BUSINESS_FEE}/month` : 'Continue to Stripe'}</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button></div>
+                <p className="m-0 text-sm">{bill?.subscribed ? `This adds $${fee} a month to your $TRAT bill. Stripe charges your saved card now for the rest of this month.` : `You'll pay $${fee} a month on Stripe's own page.`}</p>
+                <div className="flex gap-2"><button className="btn btn-primary" disabled={buying} onClick={() => void buy()}>{buying ? 'Working…' : bill?.subscribed ? `Yes, add it for $${fee}/month` : 'Continue to Stripe'}</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button></div>
               </div>
             ) : (
-              <button className="btn btn-primary" disabled={!ready || !!lawyer || buying} onClick={() => setConfirm(true)}>{lawyer ? 'Waiting on legal review' : `Buy this business, $${BUSINESS_FEE}/month`}</button>
+              <button className="btn btn-primary" disabled={!ready || !!lawyer || !forSale || buying} onClick={() => setConfirm(true)}>{lawyer ? 'Waiting on legal review' : !forSale ? 'Not for sale yet' : `Buy this business, $${fee}/month`}</button>
             )
           ) : (
             <button className="btn btn-primary" disabled={!ready || !room} aria-describedby={!room ? 'cap-note' : undefined} onClick={begin}>

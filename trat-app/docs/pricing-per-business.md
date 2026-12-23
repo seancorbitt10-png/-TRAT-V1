@@ -1,6 +1,6 @@
 # Price per business: three options for Sean
 
-Status: **decision needed.** The code uses option A ($39 a month for each business copy) as a placeholder (`src/lib/pricing.ts`, `BUSINESS_FEE_IS_PLACEHOLDER = true`). Stripe bills whatever price is set there.
+Status: **decided by Sean, Dec 23, 2026: a 60% margin floor per business, plus a planned 10% cut.** Prices are in `src/lib/pricing.ts` (`BUSINESS_FEES`, `DESK_CAPS`). The options and the 75% table below are kept as history.
 
 ## The rule
 Browsing is free. Each business copy an operator runs is billed monthly, and an operator can run as many as they like. The fee must cover the worst case of what one copy can cost $TRAT, so every copy has hard caps, checked on the server before the cost happens:
@@ -13,7 +13,7 @@ Browsing is free. Each business copy an operator runs is billed monthly, and an 
 | Google Maps searches a month | 60 | 40 | 120 |
 | Clients served at once | 5 | 3 | 12 |
 
-Only option A's caps are in the code today. Picking B or C means changing `BUSINESS_FEE` and `BUSINESS_CAPS` together.
+The shared caps (agent calls, cold email, searches, clients) are in `BUSINESS_CAPS`; desk AI caps differ by business (`DESK_CAPS`).
 
 ## Unit costs (worst case, checked Dec 23, 2026)
 | Item | Cost | Source |
@@ -46,8 +46,22 @@ Only option A's caps are in the code today. Picking B or C means changing `BUSIN
 - **B.** A lower door price, and $TRAT shares in what operators collect. It only works if client payments run through $TRAT (Stripe Connect), which is **not built**. It adds a monthly Connect cost, onboarding (identity checks) for every operator, and payout handling. The fee still covers the worst case on its own, so the cut is extra.
 - **C.** For operators who want more clients per copy. Same margin as A, fewer copies to manage. Could sit next to A later as a bigger size.
 
-## Sean's pick: 75% margin on the fee plus a 10% cut (Dec 23)
-Proposed prices, one per business. Not in the code yet; `BUSINESS_FEE` is still the $39 placeholder until a price is chosen.
+## In the code: 60% margin floor per business (Sean, Dec 23)
+| Business | Fee a month per copy | Desk AI cap per copy | Worst-case cost per copy (caps hit, Stripe included) | Margin before fixed costs |
+|---|---|---|---|---|
+| Commercial roofing | $60 | 550 | $17.89 | 70% |
+| Commercial maintenance | $60 | 550 | $17.89 | 70% |
+| Cleaning contracts | $65 | 750 | $20.43 | 69% |
+| Collision follow-up | $79 | 1,250 | $26.83 | 66% |
+| Med spa replies (not for sale until legal review) | $95 | 1,850 | $34.49 | 64% |
+| Paid-lead desk (AI replies stop past 50 leads a client a month) | $105 | 1,550 | $31.31 | 70% |
+
+`scripts/test-desk.mjs` fails the build if any business's worst case goes above 40% of its fee. The shared $65 a month (Vercel Pro, Supabase Pro, Resend Pro) is not in these figures; at 10 paid copies it takes about $6.50 a copy, so the thinnest one (med spa) would sit near 57% until there are more copies. Stripe Connect for the cut (about $2.50 per operator a month) is not built and not in the figures either.
+
+The 10% cut is planned on top. On the prices the businesses were simulated at, one client would bring roughly $70 to $155 a month. That is where most of $TRAT's income would come from, so Stripe Connect is the next thing to build.
+
+## Earlier proposal: 75% margin on the fee plus a 10% cut (Dec 23)
+Proposal only; Sean chose the 60% prices below instead.
 
 Rule used: worst-case cost (every cap hit, Stripe 3.6% + $0.30 on the fee, Stripe Connect $2.50, a share of the $65 fixed costs assuming only 10 paid copies) stays at or under 25% of the fee.
 

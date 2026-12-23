@@ -32,7 +32,7 @@ Since Dec 23 six AI desks are open (med spa replies, commercial roofing, cleanin
 | Newsletter business and the eight other online businesses | parked | validate-playbooks | |
 | AI desk: leads in, AI replies, owner alerts, follow-ups, unsubscribes | built, off | test-desk | DESK_DOMAIN, Resend receiving, DESK_SENDING, schema |
 | Scheduled cold email and AI-sorted prospect replies | built, off | test-desk | OUTREACH_SENDING, Resend, CRON_SECRET |
-| Price per business (Stripe quantity), caps per copy | built, off | test-desk | STRIPE_PRICE_BUSINESS, Sean's price pick |
+| Price per business (one Stripe price each, bought in quantity), caps per copy | built, off | test-desk | STRIPE_PRICE_ROOFING and the five others (DEPLOY 5e step 6) |
 | Prospect claims (one operator per company per business) | built | test-desk | schema |
 | Revenue share on clients' payments | not built | | needs Stripe Connect; see docs/pricing-per-business.md |
 | Admin screen to assign leads | not built | | assign in Supabase for now |

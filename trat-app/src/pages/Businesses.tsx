@@ -7,7 +7,7 @@ import { PlanBadge, StatusBadges } from '../components/Badges';
 import { iconFor } from '../components/icons';
 import catalog from '../data/catalog.json';
 import { DESK_PROFILES } from '../lib/desk';
-import { BUSINESS_FEE, BUSINESS_FEE_IS_PLACEHOLDER } from '../lib/pricing';
+import { businessFee } from '../lib/pricing';
 
 function Card({ b }: { b: Business }) {
   const Icon = iconFor(b.icon);
@@ -32,7 +32,7 @@ function Card({ b }: { b: Business }) {
       <SuiteParts bizId={b.id} />
       {DESK_PROFILES[b.id]?.needsLawyer && <p className="m-0 text-xs font-semibold" style={{ color: 'var(--plan-pro)' }}>Waiting on legal review before it can be bought</p>}
       <dl className="m-0 mt-auto grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4">
-        <div><dt className="text-xs text-faint">$TRAT fee per copy</dt><dd className="m-0 font-bold tabular-nums">${BUSINESS_FEE}/month{BUSINESS_FEE_IS_PLACEHOLDER ? '*' : ''}</dd></div>
+        <div><dt className="text-xs text-faint">$TRAT fee per copy</dt><dd className="m-0 font-bold tabular-nums">{businessFee(b.id) !== null ? `$${businessFee(b.id)}/month` : 'Not priced yet'}</dd></div>
         <div><dt className="text-xs text-faint">Other costs to start</dt><dd className="m-0 font-bold tabular-nums">{range(b.setupCost)}</dd></div>
       </dl>
     </Link>
@@ -72,7 +72,7 @@ export default function Businesses() {
       <header className="glass px-7 py-6 sm:px-9">
         <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">AI-run businesses</h1>
         <p className="mt-3 max-w-[64ch] text-muted">Each business here is an AI desk you sell to one kind of local company. Once you set it up, the AI finds prospects, sends your approved emails, answers replies and runs each client's desk. You own it: you create the accounts, handle billing and approve what goes out in your name. Browsing is free; you pay per business you run, and you can run as many as you like, including more than one of the same in different areas.</p>
-        <p className="mt-2 text-sm text-muted">{Object.keys(state.started).length} running.{BUSINESS_FEE_IS_PLACEHOLDER ? ' * Placeholder price, not final.' : ''} No business here promises income.</p>
+        <p className="mt-2 text-sm text-muted">{Object.keys(state.started).length} running. No business here promises income.</p>
       </header>
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
