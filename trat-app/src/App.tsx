@@ -19,13 +19,16 @@ import Shops from './pages/Shops';
 import Leads from './pages/Leads';
 import ForShops from './pages/ForShops';
 import Book from './pages/Book';
+import Clients from './pages/Clients';
+import Start from './pages/Start';
+import { Navigate } from 'react-router-dom';
 
-/** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages, the public For shops page and booking pages are the exceptions. */
+/** When sign-in is turned on, nothing in the app shows until someone is signed in. The legal pages, the public For shops page, booking pages and client sign-up forms are the exceptions. */
 function Gate({ children }: { children: React.ReactNode }) {
   const { enabled, session, recovery } = useAuth();
   const { pathname } = useLocation();
   if (enabled && session && recovery) return <SetPassword />;
-  return enabled && !session && !pathname.startsWith('/legal/') && !pathname.startsWith('/book/') && pathname !== '/for-shops' ? <AuthScreen /> : <>{children}</>;
+  return enabled && !session && !pathname.startsWith('/legal/') && !pathname.startsWith('/book/') && !pathname.startsWith('/start/') && pathname !== '/for-shops' ? <AuthScreen /> : <>{children}</>;
 }
 
 export default function App() {
@@ -39,12 +42,15 @@ export default function App() {
           <Route path="legal/:page" element={<Legal />} />
           <Route path="for-shops" element={<ForShops />} />
           <Route path="book/:slug" element={<Book />} />
+          <Route path="start/:token" element={<Start />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="businesses" element={<Businesses />} />
             <Route path="businesses/:id" element={<BusinessDetail />} />
             <Route path="run/:instanceId" element={<Run />} />
-            <Route path="shops" element={<Shops />} />
+            <Route path="prospects" element={<Shops />} />
+            <Route path="shops" element={<Navigate to="/prospects" replace />} />
+            <Route path="clients" element={<Clients />} />
             <Route path="leads" element={<Leads />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<ComingSoon title="Page not found" blurb="That page doesn't exist. Use the menu to find your way back." />} />

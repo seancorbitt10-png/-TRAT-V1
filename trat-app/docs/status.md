@@ -1,8 +1,8 @@
 # $TRAT feature status
 
-Living file. Last updated Dec 22, 2026. States: **live** (on hellostrat.com), **built** (code on main, waiting on a setup step), **blocked** (waiting on the named thing), **not built**.
+Living file. Last updated Dec 23, 2026. States: **live** (on hellostrat.com), **built** (code on main, waiting on a setup step), **blocked** (waiting on the named thing), **not built**.
 
-Since Dec 22 $TRAT is presented as a platform of AI-run service businesses that an operator sets up and owns. One is open: the home-service recovery suite, whose running part is missed-call recovery (estimate recovery, maintenance plans and review requests are planned, not built). Six more are listed as Coming soon and open only after a real customer has paid for each. All share one core.
+Since Dec 23 six AI desks are open (med spa replies, commercial roofing, cleaning contracts, commercial maintenance, collision, paid-lead desk), billed per business copy. The recovery suite and missed-call recovery are parked as Coming soon. Sending, receiving, search and billing are built and off until the keys in DEPLOY.md 5e are added.
 
 | Feature | State | Tested by | What blocks it |
 |---|---|---|---|
@@ -30,5 +30,9 @@ Since Dec 22 $TRAT is presented as a platform of AI-run service businesses that 
 | Security headers, secret scan, fuzz tests | live | test-secrets, test-fuzz | |
 | End-to-end browser tests | specs only | not run | `npx playwright install chromium && npm run test:e2e` on a machine with a browser |
 | Newsletter business and the eight other online businesses | parked | validate-playbooks | |
-| Billing, revenue share, payouts | not built | | Sean's pricing, LLC, Stripe, lawyer |
+| AI desk: leads in, AI replies, owner alerts, follow-ups, unsubscribes | built, off | test-desk | DESK_DOMAIN, Resend receiving, DESK_SENDING, schema |
+| Scheduled cold email and AI-sorted prospect replies | built, off | test-desk | OUTREACH_SENDING, Resend, CRON_SECRET |
+| Price per business (one Stripe price each, bought in quantity), caps per copy | built, off | test-desk | STRIPE_PRICE_ROOFING and the five others (DEPLOY 5e step 6) |
+| Prospect claims (one operator per company per business) | built | test-desk | schema |
+| Revenue share on clients' payments | not built | | needs Stripe Connect; see docs/pricing-per-business.md |
 | Admin screen to assign leads | not built | | assign in Supabase for now |

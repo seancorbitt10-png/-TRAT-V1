@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
 import { billingPage, getBilling, type BillingInfo } from '../lib/agent';
-import { PLAN_FEE, PRICES_ARE_PLACEHOLDERS } from '../lib/pricing';
+import { BUSINESS_FEES, LOWEST_BUSINESS_FEE, PLAN_FEE, PREVIEW_BUSINESSES, PRICES_ARE_PLACEHOLDERS } from '../lib/pricing';
 import { PLAN_LABEL, PLAN_ORDER, type PlanId } from '../types';
 
 const isPlan = (p: unknown): p is PlanId => typeof p === 'string' && (PLAN_ORDER as string[]).includes(p);
@@ -44,15 +44,23 @@ export function PlanBilling() {
 
   if (!info?.enabled) {
     return (
+      <p className="m-0 max-w-[64ch] text-muted">Billing isn't connected yet. Once it is, each business you run has its own monthly price, from ${LOWEST_BUSINESS_FEE} a month, and browsing stays free. Until then you can run up to {PREVIEW_BUSINESSES} businesses to try the site.</p>
+    );
+  }
+  if (info.perBusiness) {
+    return (
       <>
-        <p className="m-0 max-w-[64ch] text-muted">Prototype only. Billing isn't connected yet, so this just changes which businesses unlock.</p>
-        <div className="tile flex w-fit flex-wrap p-1" role="group" aria-label="Plan">
-          {PLAN_ORDER.map((p) => (
-            <button key={p} className="chip !h-10 !px-5" aria-pressed={state.plan === p} onClick={() => set({ plan: p })}>
-              <span className="size-2 rounded-full" style={{ background: `var(--plan-${p})` }} /> {PLAN_LABEL[p]}
-            </button>
-          ))}
-        </div>
+        <p className="m-0">You pay for <strong>{info.owned ?? 0}</strong> business{info.owned === 1 ? '' : 'es'}{info.owned ? `, $${Object.entries(info.ownedByBusiness ?? {}).reduce((a, [k, n]) => a + (BUSINESS_FEES[k] ?? 0) * n, 0)} a month in all` : ''}. Each business has its own price, shown on its page.</p>
+        {back === 'done' && <p className="m-0 text-sm" role="status">Thanks. Your business unlocks as soon as Stripe confirms the payment, usually within a minute.</p>}
+        {back === 'cancelled' && <p className="m-0 text-sm" role="status">Checkout was cancelled, so nothing was charged.</p>}
+        {info.subscribed && (
+          <div>
+            <button className="btn" disabled={!!busy} onClick={() => void go('portal')}>{busy ? 'Opening Stripe…' : 'Manage billing'}</button>
+            <p className="mt-2 text-sm text-muted">Change how many businesses you pay for, update your card, see invoices or cancel on Stripe's page.</p>
+          </div>
+        )}
+        <p className="m-0 text-sm text-muted">Buy a business from its page under Businesses. You pay on Stripe's own page; $TRAT never sees your card.</p>
+        {msg && <p className="m-0 text-sm" role="alert">{msg}</p>}
       </>
     );
   }

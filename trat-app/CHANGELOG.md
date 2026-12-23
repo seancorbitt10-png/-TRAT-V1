@@ -2,6 +2,15 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 23, 2026 (Six AI desks, price per business, automation)
+- The six businesses that passed the fully-AI screen are open: fast replies for med spas, commercial roofing follow-up, cleaning contract follow-up, maintenance contract follow-up, collision estimate follow-up and the paid-lead reply desk. The home-service recovery suite and missed-call recovery moved to Coming soon, with four other ideas.
+- Each open business runs on one AI desk: a client forwards leads to its own address (or a webhook), the AI answers within minutes from the client's own details, alerts the owner, and follows up on a schedule until the person books, says no or unsubscribes.
+- Prospects page (was Shops): per business, Google Maps search for that kind of company, AI-written cold email, and "Approve and let $TRAT send them": the first email goes at once, follow-ups on day 3 and 7, and any reply or unsubscribe stops it. Replies are sorted by the AI with an answer for the operator to approve.
+- Clients page: sign-up link for new clients, client details, putting a client live, lead addresses, a test lead, and every lead with what the AI sent.
+- Pricing: browsing is free; each business copy is billed monthly at its own price (roofing $60, maintenance $60, cleaning $65, collision $79, med spa $95, paid-lead desk $105), set at a 60% margin floor on each copy's worst-case cost, with hard caps per copy. The paid-lead desk stops AI replies past 50 leads a client a month. A 10% cut of client payments is planned and needs Stripe Connect. Up to 25 copies, including several of the same business. Options in docs/pricing-per-business.md.
+- One operator per company per business: emailing a company claims it for 60 days.
+- Everything that sends or charges stays off until the keys in DEPLOY.md section 5e are added.
+
 ## Dec 22, 2026 (Platform of AI-run businesses)
 - The product now reads as "launch and own an AI-run service business". The sign-in screen is a front page: what $TRAT is, how it works (you set it up, the AI runs it, you own it), which business is open and which are coming, then the sign-in form.
 - The one open business is renamed Home-service recovery suite. Missed-call recovery is its running part; estimate recovery, maintenance plans and review requests are listed as planned and are not built.

@@ -4,7 +4,29 @@
 // and makes no network call without it. Erasable TypeScript only.
 import type { Fetch } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
-import { dailyCap, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
+import { dailyCap, serviceConfig, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
+import { entitlement, type BillingEnv } from './billing.ts';
+import { BUSINESS_CAPS } from '../src/lib/pricing.ts';
+import { CLAIM_DAYS, prospectKey } from './claims.ts';
+
+type Svc = { url: string; key: string };
+async function svcRows<T>(doFetch: Fetch, s: Svc, path: string): Promise<T[] | null> {
+  try {
+    const r = await doFetch(s.url + '/rest/v1/' + path, { method: 'GET', headers: { apikey: s.key, authorization: 'Bearer ' + s.key }, body: undefined as never });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j) ? (j as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+async function svcPost(doFetch: Fetch, s: Svc, table: string, row: Record<string, unknown>): Promise<void> {
+  try {
+    await doFetch(s.url + '/rest/v1/' + table, { method: 'POST', headers: { apikey: s.key, authorization: 'Bearer ' + s.key, 'content-type': 'application/json', prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  } catch {
+    /* counted best effort; the cap check above already ran */
+  }
+}
 
 export interface Prospect {
   name: string;
@@ -21,6 +43,8 @@ export interface Prospect {
   fit?: number;
   /** Why it got that score, in plain words. */
   why?: string[];
+  /** Another operator of the same business is already working this one. */
+  taken?: boolean;
 }
 export interface ProspectResult {
   source: string;
@@ -32,7 +56,7 @@ export interface ProspectSource {
   id: string;
   search(q: { category: string; place: string }, doFetch: Fetch): Promise<ProspectResult | 'error'>;
 }
-export interface ProspectEnv extends AuthEnv, UsageEnv {
+export interface ProspectEnv extends AuthEnv, UsageEnv, BillingEnv {
   GOOGLE_PLACES_API_KEY?: string;
   AGENT_PAUSED?: string;
 }
@@ -172,24 +196,48 @@ export async function handleProspects(req: { method: string; token?: string; bod
   if (!authConfig(env)) return { status: 503, body: { error: 'sign_in_not_configured' } };
   const user = await verifyUser(env, req.token ?? '', doFetch);
   if (!user) return { status: 401, body: { error: 'sign_in_required' } };
-  const b = req.body as { category?: unknown; place?: unknown } | null;
+  const b = req.body as { category?: unknown; place?: unknown; bizId?: unknown } | null;
   const category = clean(b?.category, 80);
   const place = clean(b?.place, 80);
   if (!category || !place) return { status: 400, body: { error: 'bad_request' } };
 
   const store = deps.usage ?? usageStore(env, doFetch);
   let plan = null;
+  let paid = 0;
   if (store.kind === 'supabase') {
     const prof = await store.profile(user.id);
     if (!prof) return { status: 503, body: { error: 'limit_check_failed' } };
     if (prof.paused) return { status: 403, body: { error: 'user_paused' } };
     plan = prof.plan;
+    paid = prof.paid ?? 0;
   }
-  const res = await store.reserve(user.id, dailyCap(env, plan), req.now ?? Date.now());
+  const res = await store.reserve(user.id, dailyCap(env, plan, paid), req.now ?? Date.now());
   if (res === 'denied') return { status: 429, body: { error: 'daily_limit' } };
   if (res === 'error') return { status: 503, body: { error: 'limit_check_failed' } };
 
+  // Each search is a paid Google call, so it also counts against the monthly allowance per business owned.
+  const svc = serviceConfig(env);
+  if (svc && store.kind === 'supabase') {
+    const owned = (await entitlement(env, doFetch, user.id)) ?? 0;
+    const cap = owned * BUSINESS_CAPS.searchesPerMonth;
+    const d = new Date(req.now ?? Date.now());
+    const since = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
+    const used = await svcRows<{ id: string }>(doFetch, svc, `usage_events?select=id&user_id=eq.${user.id}&kind=eq.search&created_at=gte.${encodeURIComponent(since)}&limit=${cap + 1}`);
+    if (!used) return { status: 503, body: { error: 'limit_check_failed' } };
+    if (used.length >= cap) return { status: 429, body: { error: 'monthly_limit' } };
+    await svcPost(doFetch, svc, 'usage_events', { user_id: user.id, kind: 'search' });
+  }
+
   const out = await source.search({ category, place }, doFetch);
   if (out === 'error') return { status: 502, body: { error: 'source_error' } };
+  // Businesses another operator of the same business is already working are marked, so nobody emails them twice.
+  const bizId = clean(b?.bizId, 80);
+  if (svc && bizId && out.prospects.length) {
+    const keys = out.prospects.map((p) => prospectKey({ website: p.website }));
+    const since = new Date((req.now ?? Date.now()) - CLAIM_DAYS * 86_400_000).toISOString();
+    const held = await svcRows<{ prospect_key: string }>(doFetch, svc, `prospect_claims?select=prospect_key&business_id=eq.${encodeURIComponent(bizId)}&user_id=neq.${user.id}&claimed_at=gte.${encodeURIComponent(since)}&prospect_key=in.(${keys.filter((k) => k.startsWith('w:')).map((k) => '"' + k.replace(/"/g, '') + '"').join(',') || '""'})`);
+    const taken = new Set((held ?? []).map((r) => r.prospect_key));
+    out.prospects = out.prospects.map((p, i) => (taken.has(keys[i]) ? { ...p, taken: true } : p));
+  }
   return { status: 200, body: { ...out, fitNote: FIT_NOTE, reminders: COMPLIANCE } };
 }

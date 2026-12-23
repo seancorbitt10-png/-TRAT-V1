@@ -1,9 +1,9 @@
-// Business instances: a person can run up to MAX_BUSINESSES copies of businesses, including two of the same one
+// Business instances: a person can run up to MAX_BUSINESSES copies of businesses (each paid copy is billed on its own), including two of the same one
 // (for example two areas or trades). Each copy has its own id, chat, drafts and progress.
 // Pure functions only, so the server, the tests and the browser share them. Erasable TypeScript only.
 
 /** How many businesses one person can run at once. Shared by the UI, the sync and the server. */
-export const MAX_BUSINESSES = 3;
+export const MAX_BUSINESSES = 25;
 /** Saved-state format. 1 = keyed by business id (one copy each). 2 = keyed by instance id. */
 export const STATE_VERSION = 2;
 

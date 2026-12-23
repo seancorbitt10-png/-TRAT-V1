@@ -21,7 +21,7 @@ const runValidator = (mutate) => {
   const L = join(tmp, 'live'), P = join(tmp, 'parked');
   cpSync(live, L, { recursive: true });
   cpSync(parked, P, { recursive: true });
-  const f = join(L, 'missed-call-recovery.json');
+  const f = join(L, readdirSync(L).filter((x) => x.endsWith('.json')).sort()[0]);
   const b = JSON.parse(readFileSync(f, 'utf8'));
   mutate(b);
   writeFileSync(f, JSON.stringify(b, null, 2));

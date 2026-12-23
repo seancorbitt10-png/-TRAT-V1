@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, Mail, Send, Sparkles } from 'lucide-react';
 import { useAuth } from '../lib/authctx';
 import { AgentError, draftOutreach, plainAgentError, sendOutreach, type OutreachStatus } from '../lib/agent';
+import { approveSequence, deskError } from '../lib/deskApi';
 import { cleanOutreach, emailHash, FOLLOW_DAYS, footer, nextStep, senderMissing, STEP_LABEL, STOP_LABEL, type Outreach, type Sender, type StopReason } from '../lib/outreach';
 import type { Shop, Stage } from '../lib/shops';
 
@@ -26,6 +27,9 @@ export function SenderForm({ sender, onSave }: { sender: Sender; onSave: (s: Sen
         <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Mailing address</span><input className="field w-full" value={f.address} onChange={set('address')} maxLength={300} placeholder="Street address, PO box or registered mailbox" autoComplete="street-address" /></label>
         <label className="text-sm"><span className="mb-1 block font-semibold">Reply-to email</span><input className="field w-full" type="email" value={f.replyTo} onChange={set('replyTo')} maxLength={200} autoComplete="email" /></label>
         <label className="text-sm"><span className="mb-1 block font-semibold">Booking link (optional)</span><input className="field w-full" value={f.booking} onChange={set('booking')} maxLength={300} placeholder="https://…" /></label>
+        <label className="text-sm"><span className="mb-1 block font-semibold">Your Stripe payment link (optional)</span><input className="field w-full" value={f.payment} onChange={set('payment')} maxLength={300} placeholder="https://buy.stripe.com/…" /></label>
+        <label className="text-sm"><span className="mb-1 block font-semibold">Client sign-up link (optional)</span><input className="field w-full" value={f.signup} onChange={set('signup')} maxLength={300} placeholder="Copy it from the Clients page" /></label>
+        <p className="m-0 text-xs text-muted sm:col-span-2">When a prospect is ready to start, the AI's answer may include your payment link and sign-up link. No other links are ever added to your emails.</p>
         <div className="flex items-center gap-3 sm:col-span-2">
           <button className="btn btn-primary">Save</button>
           <span className="text-sm text-muted" role="status">{msg}</span>
@@ -62,7 +66,7 @@ const SEND_ERR: Record<string, string> = {
 };
 
 /** Cold email for one shop: AI drafts, the operator edits, and each email goes only on the operator's click. */
-export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage }: { shop: Shop; sender: Sender; status: OutreachStatus | null; onEmail: (e: string) => void; onOutreach: (o: Outreach) => void; onStage: (s: Stage) => void }) {
+export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage, bizId }: { shop: Shop; sender: Sender; status: OutreachStatus | null; onEmail: (e: string) => void; onOutreach: (o: Outreach) => void; onStage: (s: Stage) => void; bizId?: string }) {
   const auth = useAuth();
   const signedIn = auth.enabled && !!auth.session;
   const [email, setEmail] = useState(shop.email);
@@ -88,7 +92,7 @@ export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage 
     setMsg('');
     try {
       const notes = shop.notes.map((n) => n.text).filter((t) => !/^Moved to /.test(t)).slice(0, 3);
-      const d = await draftOutreach(await auth.token(), { name: shop.name, trade: shop.trade, area: shop.setup.area, website: shop.website, notes }, sender);
+      const d = await draftOutreach(await auth.token(), { name: shop.name, trade: shop.trade, area: shop.setup.area, website: shop.website, notes }, sender, bizId);
       save({ subject: d.subject, emails: d.emails, sent: ['', '', ''] });
       setMsg('Drafted. Read each email and change anything that is not right before it goes out.');
     } catch (e) {
@@ -116,6 +120,21 @@ export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage 
       setMsg((SEND_ERR[r.error] ?? 'Nothing was sent. Try again in a moment.') + (r.dueAt ? ` It is due ${when(r.dueAt)}.` : ''));
     }
     setBusy(false);
+  };
+
+  // Approving hands the whole sequence to $TRAT: the first email goes now (when sending is on), the follow-ups on
+  // their days, and any reply or unsubscribe stops it. The server checks claims, opt-outs and limits again.
+  const schedule = async () => {
+    if (!o || !bizId) return;
+    setBusy(true);
+    setMsg('');
+    const r = await approveSequence(await auth.token(), { bizId, to: shop.email, subject: o.subject, emails: o.emails, sender, website: shop.website });
+    setBusy(false);
+    if (!r.ok) return setMsg(deskError(r.error));
+    const now = new Date().toISOString();
+    save({ ...o, queued: now, ...(r.j.sentFirst ? { sent: [now, '', ''] } : {}) });
+    if (shop.stage === 'new') onStage('contacted');
+    setMsg(r.j.sentFirst ? `Approved. The first email went to ${shop.email}; the follow-ups go on day 3 and day 7 unless they reply.` : 'Approved and saved. It goes out as soon as sending is switched on for this site, then the follow-ups on day 3 and day 7.');
   };
 
   const copy = async (step: number) => {
@@ -153,10 +172,16 @@ export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage 
       {!signedIn && <p className="m-0 mt-2 text-sm font-semibold" role="status">{auth.enabled ? 'Sign in to have the AI write these emails.' : 'Writing these needs sign-in, and sign-in is not set up on this site yet.'}</p>}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <button className="btn btn-primary" disabled={busy || !signedIn || started} onClick={() => void write()}>
+        <button className="btn btn-primary" disabled={busy || !signedIn || started || !!o?.queued} onClick={() => void write()}>
           <Sparkles size={16} aria-hidden /> {o ? 'Write them again' : 'Write the emails'}
         </button>
+        {o && bizId && !o.queued && !started && !o.stop && (
+          <button className="btn" disabled={busy || !signedIn || !!missing.length || !shop.email} onClick={() => void schedule()} title={!shop.email ? "Add the owner's email first" : undefined}>
+            <Send size={16} aria-hidden /> Approve and let $TRAT send them
+          </button>
+        )}
       </div>
+      {o?.queued && <p className="m-0 mt-2 text-sm font-semibold" role="status">Approved {when(o.queued)}. $TRAT sends this sequence on schedule and stops it if they reply or unsubscribe.</p>}
 
       {o && (
         <div className="mt-4 flex flex-col gap-4">
@@ -181,7 +206,7 @@ export function ShopEmails({ shop, sender, status, onEmail, onOutreach, onStage 
                   <textarea className="field min-h-32 w-full" value={body} maxLength={3000} disabled={!!sentAt} onChange={(e) => save({ ...o, emails: o.emails.map((x, j) => (j === i ? e.target.value : x)) })} />
                 </label>
                 <pre className="m-0 mt-1 whitespace-pre-wrap text-xs text-faint">{footer(sender, status?.sending ? '[unsubscribe link]' : undefined)}</pre>
-                {isNext && !o.stop && (
+                {isNext && !o.stop && !o.queued && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {status?.sending ? (
                       <button className="btn btn-primary" disabled={busy || !ready} onClick={() => void sendNow(i)}><Send size={16} aria-hidden /> Send to {shop.email || 'the shop'}</button>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Bot, Clock, Eye, EyeOff, KeyRound, Rocket } from 'lucide-react';
 import { resetPassword, signedInHereBefore, signIn, signUp } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
@@ -7,10 +6,11 @@ import { LegalLinks } from '../pages/Legal';
 import { Logo } from './Logo';
 import { TopoBackground } from './TopoBackground';
 import catalog from '../data/catalog.json';
+import { BUSINESSES } from '../lib/businesses';
 
 const HOW = [
   { Icon: KeyRound, title: 'You set it up', text: 'Pick a business, create its accounts and set up billing. Anything that goes out in your name waits for your approval.' },
-  { Icon: Bot, title: 'The AI runs it', text: 'The AI finds local businesses that fit, drafts the outreach, sets up each client and does the daily work.' },
+  { Icon: Bot, title: 'The AI runs it', text: 'The AI finds local businesses that fit, sends the emails you approved, answers replies, sets up each client and does the daily work.' },
   { Icon: Rocket, title: 'You own it', text: 'The clients, the price and the business are yours. You can pause the AI at any time.' },
 ];
 
@@ -33,8 +33,11 @@ function Pitch() {
         ))}
       </ol>
       <div className="glass !rounded-[22px] p-5">
-        <h2 className="text-lg">Open now: <span className="gold-text">Home-service recovery suite</span></h2>
-        <p className="m-0 mt-1 text-sm text-muted">For HVAC, plumbing, electrical and roofing shops. It starts with missed-call recovery: the AI texts back callers a shop couldn't answer and passes the job to the owner. Estimate recovery, maintenance plans and review requests are planned next.</p>
+        <h2 className="text-lg">Open now: <span className="gold-text">six AI desks for local businesses</span></h2>
+        <p className="m-0 mt-1 text-sm text-muted">Each one answers a kind of business's leads within minutes and follows up until the customer books or says no.</p>
+        <ul className="m-0 mt-2 grid list-none gap-x-4 gap-y-1 p-0 text-sm sm:grid-cols-2">
+          {BUSINESSES.map((b) => <li key={b.id} className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[var(--gold)]" aria-hidden />{b.name}</li>)}
+        </ul>
         <h2 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-muted"><Clock size={14} aria-hidden /> Coming soon</h2>
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
           {catalog.comingSoon.map((c) => <li key={c.id} className="tile !rounded-full px-3 py-1.5 text-sm">{c.name}</li>)}
@@ -42,7 +45,7 @@ function Pitch() {
         <p className="m-0 mt-3 text-xs text-faint">{catalog.openRule}</p>
       </div>
       <p className="m-0 max-w-[62ch] text-sm text-muted"><span className="font-semibold text-fg">No income promises.</span> A business still needs clients who decide to pay, and most new businesses earn little or nothing at first. $TRAT does the work. It can't promise results.</p>
-      <p className="m-0 text-sm text-muted">Run a home-service shop? <Link to="/for-shops" className="underline">See the missed-call service</Link>.</p>
+      <p className="m-0 text-sm text-muted">Browsing is free. You pay for each business you run, and you can run as many as you like.</p>
     </section>
   );
 }

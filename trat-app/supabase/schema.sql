@@ -114,7 +114,7 @@ create or replace function public.app_state_max_businesses() returns trigger
 language plpgsql as $$
 begin
   if jsonb_typeof(new.state -> 'started') = 'object'
-     and (select count(*) from jsonb_object_keys(new.state -> 'started')) > 3 then
+     and (select count(*) from jsonb_object_keys(new.state -> 'started')) > 25 then
     raise exception 'too_many_businesses' using errcode = 'check_violation';
   end if;
   return new;
@@ -276,12 +276,12 @@ create table if not exists public.outreach_messages (
   created_at timestamptz not null default now(),
   user_id uuid not null references auth.users on delete cascade,
   email_hash text not null check (email_hash ~ '^[0-9a-f]{64}$'),
-  step smallint not null check (step between 0 and 2),
+  step smallint not null check (step between 0 and 3),
   status text not null default 'sending' check (status in ('sending', 'sent', 'failed')),
   provider_id text not null default ''
 );
 alter table public.outreach_messages enable row level security;
-create unique index if not exists outreach_one_per_step on public.outreach_messages (user_id, email_hash, step) where status <> 'failed';
+create unique index if not exists outreach_one_per_step on public.outreach_messages (user_id, email_hash, step) where status <> 'failed' and step < 3;
 create index if not exists outreach_by_user on public.outreach_messages (user_id, created_at desc);
 
 -- Addresses that unsubscribed, as one-way hashes. Applies to every sender on $TRAT. Server only.
@@ -333,3 +333,143 @@ alter table public.profiles add column if not exists stripe_subscription text;
 alter table public.profiles add column if not exists billing_status text;
 alter table public.profiles add column if not exists billing_event_at timestamptz;
 create unique index if not exists profiles_stripe_customer on public.profiles (stripe_customer) where stripe_customer is not null;
+
+-- ===========================================================================================
+-- Added Dec 23, 2026: price per business, the AI desk, scheduled cold email, prospect claims.
+-- Run this whole file again in the Supabase SQL editor; every statement is safe to repeat.
+-- Only the server (service role) reads and writes these tables. None has grants for browsers.
+-- ===========================================================================================
+alter table public.profiles add column if not exists paid_businesses integer not null default 0;
+-- Paid copies of each business, written only by Stripe's webhook: {"commercial-roofing": 2, ...}.
+alter table public.profiles add column if not exists paid_by_business jsonb not null default '{}'::jsonb;
+-- Older copies of this file allowed step 0-2 only and kept one row per step; answers to replies use step 3.
+alter table public.outreach_messages drop constraint if exists outreach_messages_step_check;
+alter table public.outreach_messages add constraint outreach_messages_step_check check (step between 0 and 3);
+drop index if exists public.outreach_one_per_step;
+create unique index if not exists outreach_one_per_step on public.outreach_messages (user_id, email_hash, step) where status <> 'failed' and step < 3;
+
+-- Counted uses with a monthly cap: desk AI messages and Google Maps searches.
+create table if not exists public.usage_events (
+  id bigserial primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  kind text not null check (kind in ('desk_ai', 'search')),
+  created_at timestamptz not null default now()
+);
+alter table public.usage_events enable row level security;
+create index if not exists usage_events_by_user on public.usage_events (user_id, kind, created_at desc);
+
+-- A client of an operator: one local business whose leads the desk answers.
+create table if not exists public.desk_clients (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  business_id text not null,
+  instance_id text not null,
+  status text not null default 'draft' check (status in ('draft', 'ready', 'live', 'paused')),
+  facts jsonb not null default '{}'::jsonb check (pg_column_size(facts) < 20000),
+  lead_token text not null unique,
+  intake_token text not null unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.desk_clients enable row level security;
+create index if not exists desk_clients_by_user on public.desk_clients (user_id);
+
+create table if not exists public.desk_leads (
+  id uuid primary key,
+  client_id uuid not null references public.desk_clients on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  status text not null default 'open' check (status in ('open', 'booked', 'won', 'lost', 'stopped', 'opted_out')),
+  name text not null default '',
+  email text not null default '',
+  phone text not null default '',
+  message text not null default '',
+  source text not null default '',
+  unsub text not null unique,
+  first_reply_at timestamptz,
+  followups smallint not null default 0,
+  next_at timestamptz,
+  urgent boolean not null default false,
+  summary text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.desk_leads enable row level security;
+create index if not exists desk_leads_due on public.desk_leads (next_at) where status = 'open' and next_at is not null;
+create index if not exists desk_leads_by_client on public.desk_leads (client_id, created_at desc);
+
+create table if not exists public.desk_messages (
+  id uuid primary key default gen_random_uuid(),
+  lead_id uuid not null references public.desk_leads on delete cascade,
+  client_id uuid not null references public.desk_clients on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  kind text not null check (kind in ('reply', 'followup', 'draft')),
+  subject text not null default '',
+  body text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.desk_messages enable row level security;
+create index if not exists desk_messages_by_user on public.desk_messages (user_id, created_at desc);
+
+-- People who asked one client's assistant to stop, as one-way hashes.
+create table if not exists public.desk_optouts (
+  client_id uuid not null references public.desk_clients on delete cascade,
+  email_hash text not null check (email_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  primary key (client_id, email_hash)
+);
+alter table public.desk_optouts enable row level security;
+
+-- One public sign-up link per business copy, for new clients to enter their details.
+create table if not exists public.desk_signups (
+  token text primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  business_id text not null,
+  instance_id text not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, instance_id)
+);
+alter table public.desk_signups enable row level security;
+
+-- Approved cold email sequences waiting for their next email. The address is kept only while emails are left.
+create table if not exists public.outreach_queue (
+  id uuid primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  business_id text not null,
+  email_hash text not null check (email_hash ~ '^[0-9a-f]{64}$'),
+  to_email text not null default '',
+  subject text not null,
+  bodies jsonb not null,
+  sender jsonb not null,
+  step smallint not null default 0,
+  status text not null default 'queued' check (status in ('queued', 'done', 'stopped')),
+  next_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.outreach_queue enable row level security;
+create index if not exists outreach_queue_due on public.outreach_queue (next_at) where status = 'queued';
+
+-- Replies from prospects to cold email, sorted by the AI, with a suggested answer for the operator.
+create table if not exists public.outreach_replies (
+  id uuid primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  business_id text not null default '',
+  from_email text not null,
+  subject text not null default '',
+  text text not null default '',
+  kind text not null default 'other',
+  summary text not null default '',
+  draft text not null default '',
+  status text not null default 'new' check (status in ('new', 'sent', 'closed')),
+  created_at timestamptz not null default now()
+);
+alter table public.outreach_replies enable row level security;
+create index if not exists outreach_replies_by_user on public.outreach_replies (user_id, created_at desc);
+
+-- One operator per company per business: whoever emails it first holds it for 60 days.
+create table if not exists public.prospect_claims (
+  business_id text not null,
+  prospect_key text not null,
+  user_id uuid not null references auth.users on delete cascade,
+  claimed_at timestamptz not null default now(),
+  primary key (business_id, prospect_key)
+);
+alter table public.prospect_claims enable row level security;
