@@ -19,8 +19,12 @@ export interface Sender {
   replyTo: string;
   /** Your booking link for the 15-minute call. Optional. */
   booking: string;
+  /** Your own Stripe payment link, sent to prospects who are ready to start. Optional. */
+  payment: string;
+  /** The sign-up form link for new clients ($TRAT makes it). Optional. */
+  signup: string;
 }
-export const emptySender = (): Sender => ({ name: '', company: '', address: '', replyTo: '', booking: '' });
+export const emptySender = (): Sender => ({ name: '', company: '', address: '', replyTo: '', booking: '', payment: '', signup: '' });
 
 export type StopReason = 'replied' | 'booked' | 'no' | 'unsubscribed';
 export const STOP_LABEL: Record<StopReason, string> = { replied: 'They replied', booked: 'Call booked', no: 'Not interested', unsubscribed: 'Unsubscribed' };
@@ -31,6 +35,8 @@ export interface Outreach {
   /** When each email went out, as an ISO date, or '' if not yet. */
   sent: string[];
   stop?: StopReason;
+  /** When the operator approved the sequence for $TRAT to send on schedule (ISO). */
+  queued?: string;
 }
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, n) : '');
@@ -57,6 +63,8 @@ export function cleanSender(raw: unknown): Sender {
     address: clip(o.address, OL.address).replace(/\s*\n\s*/g, ', '),
     replyTo: EMAIL_RE.test(replyTo) ? replyTo : '',
     booking: safeLink(o.booking),
+    payment: safeLink(o.payment),
+    signup: safeLink(o.signup),
   };
 }
 
@@ -125,7 +133,8 @@ export function cleanOutreach(raw: unknown): Outreach | undefined {
   const sent = (Array.isArray(o.sent) ? o.sent : []).slice(0, FOLLOW_DAYS.length).map((e) => clip(e, 40));
   while (sent.length < FOLLOW_DAYS.length) sent.push('');
   const stop = typeof o.stop === 'string' && o.stop in STOP_LABEL ? (o.stop as StopReason) : undefined;
-  return { subject: honestSubject(typeof o.subject === 'string' ? o.subject : ''), emails, sent, ...(stop ? { stop } : {}) };
+  const queued = clip(o.queued, 40);
+  return { subject: honestSubject(typeof o.subject === 'string' ? o.subject : ''), emails, sent, ...(stop ? { stop } : {}), ...(queued ? { queued } : {}) };
 }
 
 const DAY = 86_400_000;

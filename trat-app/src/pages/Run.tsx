@@ -8,6 +8,7 @@ import { PlanBadge } from '../components/Badges';
 import { iconFor } from '../components/icons';
 import { BusinessChat } from '../components/BusinessChat';
 import { ProspectFinder } from '../components/ProspectFinder';
+import { DESK_PROFILES } from '../lib/desk';
 
 /** One running copy of a business: its own chat, drafts and progress. */
 export default function Run() {
@@ -50,7 +51,8 @@ export default function Run() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {b.id === 'missed-call-recovery' && <Link to="/shops" className="btn btn-primary">Open shops</Link>}
+            {b.id in DESK_PROFILES && <Link to={`/prospects?copy=${instanceId}`} className="btn btn-primary">Prospects</Link>}
+            {b.id in DESK_PROFILES && <Link to={`/clients?copy=${instanceId}`} className="btn">Clients</Link>}
             {sure ? (
               <>
                 <span className="text-sm text-muted" id="remove-warning">This deletes this copy's chat and drafts.</span>

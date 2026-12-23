@@ -1,0 +1,305 @@
+{
+  "id": "commercial-maintenance",
+  "name": "Maintenance contract follow-up",
+  "tagline": "An AI follow-up service you own and sell to commercial HVAC and plumbing shops. It answers maintenance agreement inquiries, reminds buildings before renewals and checks in on open proposals.",
+  "icon": "wrench",
+  "plan": "go",
+  "category": "Commercial HVAC and plumbing",
+  "status": "planned",
+  "setupCost": {
+    "min": 0,
+    "max": 20
+  },
+  "monthlyRunCost": {
+    "min": 0,
+    "max": 10
+  },
+  "setupHours": 2,
+  "skill": "novice",
+  "startQuestion": {
+    "label": "Where are the commercial HVAC and plumbing companies you want to serve?",
+    "placeholder": "For example: around Woodstock, GA"
+  },
+  "whatYouSell": "An AI that follows up on maintenance agreements for commercial HVAC and plumbing shops: quick replies to new inquiries, reminders before an agreement runs out, and check-ins on open proposals with the buildings the shop already serves. It never quotes prices or terms the shop did not list. You find the shops, set the price and keep the owner happy; $TRAT runs the AI.",
+  "whatCustomerGets": "Building contacts get timely reminders and answers, so fewer agreements lapse and fewer proposals go quiet. The owner gets an alert for every reply and a monthly summary.",
+  "howItMakesMoney": [
+    "Commercial HVAC and plumbing companies pay you a monthly fee you set, through your own Stripe payment link.",
+    "$TRAT's fee for running the business is on your $TRAT bill, separate from what your clients pay you.",
+    "The AI finds prospects, writes and sends your cold email once sending is on, answers replies and runs the service. You approve what goes out in your name."
+  ],
+  "risks": [
+    "Cold email gets few replies. Expect to contact many businesses for each one that signs up, and some areas may not work at all.",
+    "Email sending, Google Maps search and the AI each need keys on $TRAT's side. Until they are added, the agent drafts and you send.",
+    "Shops already using ServiceTitan or similar software may have renewal reminders built in. Lead with follow-through and replies, not the reminder itself.",
+    "The shop has to share its list of agreements and renewal dates for renewal reminders to work.",
+    "The AI can get things wrong. It only uses the client's own details, never invents prices, and passes anything urgent or unclear to the owner."
+  ],
+  "steps": [
+    {
+      "id": "area",
+      "title": "Pick your area and niche",
+      "who": "trat",
+      "minutes": 15,
+      "automation": "api",
+      "instructions": [
+        "Asks where you want to work and which kinds of commercial HVAC and plumbing companies to start with.",
+        "Suggests one area and why it fits.",
+        "Saves the area so every later step uses it."
+      ],
+      "doneWhen": "You have one area to start in."
+    },
+    {
+      "id": "list",
+      "title": "Find commercial HVAC and plumbing companies to contact",
+      "who": "trat",
+      "minutes": 20,
+      "automation": "partial",
+      "instructions": [
+        "Searches Google Maps for commercial HVAC and plumbing companies in your area and ranks them by fit.",
+        "Skips businesses another $TRAT operator is already talking to for this business.",
+        "Adds the ones you pick to your Prospects list. Nobody is contacted yet."
+      ],
+      "doneWhen": "At least twenty prospects are on your list.",
+      "note": "Needs the Google Places key on $TRAT's side. Until then the agent gives you search phrases and organizes what you find."
+    },
+    {
+      "id": "sender",
+      "title": "Add your sender details",
+      "who": "you",
+      "minutes": 10,
+      "automation": "manual",
+      "gate": "info",
+      "why": "Cold email must name the real sender and a physical mailing address, and only you know yours.",
+      "instructions": [
+        "Open Prospects and fill in Your email details.",
+        "Add your name, business name and a mailing address you can receive mail at.",
+        "Add your payment link and sign-up link once you have them."
+      ],
+      "doneWhen": "Your email details are saved."
+    },
+    {
+      "id": "reach",
+      "title": "Approve your email sequence",
+      "who": "you",
+      "minutes": 20,
+      "automation": "manual",
+      "gate": "approval",
+      "why": "Every email goes out in your name to real business owners, so you approve the words before anything is sent.",
+      "instructions": [
+        "Read the first email and the two follow-ups the AI wrote for each prospect.",
+        "Edit anything that does not sound like you.",
+        "Approve the sequence. Once sending is on, emails go out on schedule with an unsubscribe link.",
+        "Only business addresses are emailed, never personal ones."
+      ],
+      "doneWhen": "Your first sequence is approved.",
+      "faq": [
+        {
+          "q": "What if an owner asks me to stop?",
+          "a": "Their address is unsubscribed at once and nobody using $TRAT emails them about this business again."
+        },
+        {
+          "q": "Do I have to send the emails myself?",
+          "a": "Not once sending is on. Until then, copy each email, send it from your own inbox and press I sent it."
+        }
+      ]
+    },
+    {
+      "id": "replies",
+      "title": "Answer replies",
+      "who": "trat",
+      "minutes": 10,
+      "automation": "api",
+      "instructions": [
+        "Sorts every reply: interested, question, not interested or unsubscribe.",
+        "Unsubscribes are honored at once and the follow-ups stop.",
+        "Writes an answer to each question and sends interested owners your payment link and sign-up form, after you approve it."
+      ],
+      "doneWhen": "Every reply has an answer or a closed status."
+    },
+    {
+      "id": "payment",
+      "title": "Make your payment link",
+      "who": "you",
+      "minutes": 20,
+      "automation": "manual",
+      "gate": "billing",
+      "why": "Clients pay you directly through your own Stripe account, and only you can set your price and open that account.",
+      "instructions": [
+        "Open Stripe and create a Payment Link for your monthly price.",
+        "Copy the link.",
+        "Paste it into Your email details on the Prospects page."
+      ],
+      "link": {
+        "label": "Stripe Payment Links",
+        "url": "https://dashboard.stripe.com/payment-links"
+      },
+      "doneWhen": "Your payment link is saved."
+    },
+    {
+      "id": "onboard",
+      "title": "Set up each new client",
+      "who": "trat",
+      "minutes": 15,
+      "automation": "api",
+      "instructions": [
+        "Sends the commercial HVAC or plumbing company a short sign-up form for their business details.",
+        "Builds their desk from those details only.",
+        "Gives them their lead forwarding address and runs a test lead with them."
+      ],
+      "doneWhen": "The client's desk answered a test lead."
+    },
+    {
+      "id": "connect",
+      "title": "Connect the client's agreement inquiries and renewals",
+      "who": "trat",
+      "minutes": 15,
+      "automation": "partial",
+      "instructions": [
+        "Sends the commercial HVAC or plumbing company plain steps to forward their agreement inquiries and renewals to the desk.",
+        "Checks that the first real one arrived and was answered.",
+        "Tells you if nothing has arrived after two days."
+      ],
+      "doneWhen": "A real lead was answered."
+    }
+  ],
+  "whatItTakes": {
+    "needs": [
+      "Approving your email sequences and the AI's answers to interested owners.",
+      "A Stripe account and payment link for your clients.",
+      "A short check-in with each commercial HVAC or plumbing company every month.",
+      "Following email rules: real sender details, a working unsubscribe, and opt-outs honored at once."
+    ]
+  },
+  "ongoing": [
+    {
+      "task": "Answer each new agreement inquiry or renewal within minutes and follow up on a schedule",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Alert the client about every lead and anything urgent",
+      "who": "trat",
+      "automation": "api"
+    },
+    {
+      "task": "Find new prospects and send approved cold email",
+      "who": "trat",
+      "automation": "partial",
+      "note": "Sending turns on once $TRAT's email key is added."
+    },
+    {
+      "task": "Answer prospect replies",
+      "who": "both",
+      "automation": "partial"
+    },
+    {
+      "task": "Monthly check-in with each client",
+      "who": "you",
+      "automation": "manual"
+    }
+  ],
+  "userHoursPerWeek": {
+    "min": 1,
+    "max": 4
+  },
+  "selling": {
+    "channel": "outreach",
+    "summary": "Cold email to commercial HVAC and plumbing companies, then a live demo: send a test renewal question to the shop's own address and show the owner the reply."
+  },
+  "apis": [
+    {
+      "platform": "OpenAI",
+      "access": "open",
+      "what": "Writes replies, follow-ups and cold email from the client's own details. Run by $TRAT.",
+      "url": "https://platform.openai.com/docs/"
+    },
+    {
+      "platform": "Resend (email)",
+      "access": "open",
+      "what": "Sends and receives the desk's email and your cold email. Run by $TRAT.",
+      "url": "https://resend.com/docs/introduction"
+    },
+    {
+      "platform": "Google Places",
+      "access": "open",
+      "what": "Finds commercial HVAC and plumbing companies in your area for your prospect list. Run by $TRAT.",
+      "url": "https://developers.google.com/maps/documentation/places/web-service/text-search"
+    },
+    {
+      "platform": "Stripe (your own account)",
+      "access": "open",
+      "what": "Your clients pay you through your own payment link.",
+      "url": "https://dashboard.stripe.com/payment-links"
+    }
+  ],
+  "approvals": [
+    "Your cold email sequence before it is sent",
+    "The AI's answers to interested owners",
+    "Each client's details before their desk goes live"
+  ],
+  "compliance": [
+    {
+      "rule": "CAN-SPAM for cold email",
+      "how": "Every email names you, has your mailing address and a working unsubscribe, and opt-outs stop all email at once.",
+      "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+      "verified": false
+    },
+    {
+      "rule": "Replies only to people who asked",
+      "how": "The desk only writes to people who contacted the client first, and every desk email has an unsubscribe line.",
+      "url": "https://www.ftc.gov/business-guidance/resources/CAN-SPAM-act-compliance-guide-business",
+      "verified": false
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Commercial service agreements on ServiceTitan renewed at 37% overall; 29.8% with fully manual workflows and 49.1% with auto-renew plus email reminders.",
+      "source": "ServiceTitan State of the Trades (May 2026)",
+      "url": "https://www.servicetitan.com/toolbox/state-of-the-trades/trends/commercial-service-agreement-renewal-automation",
+      "kind": "vendor"
+    }
+  ],
+  "evidenceStrength": "mixed",
+  "milestones": [
+    {
+      "id": "area",
+      "label": "Area chosen",
+      "hint": "You know where you work.",
+      "kind": "setup",
+      "typical": "Day 1",
+      "afterStep": "area"
+    },
+    {
+      "id": "list",
+      "label": "First prospects listed",
+      "hint": "Twenty prospects on your list.",
+      "kind": "setup",
+      "typical": "Day 1",
+      "afterStep": "list"
+    },
+    {
+      "id": "emails",
+      "label": "First sequence approved",
+      "hint": "Your cold email is ready to go.",
+      "kind": "launch",
+      "afterStep": "reach"
+    },
+    {
+      "id": "client",
+      "label": "First client live",
+      "hint": "A client's desk answered a lead.",
+      "kind": "traction",
+      "afterStep": "onboard"
+    },
+    {
+      "id": "paid",
+      "label": "First payment from a client",
+      "hint": "A client paid you.",
+      "kind": "revenue"
+    }
+  ],
+  "slotRule": "Each prospect can be worked by one $TRAT operator per business at a time. Once an operator emails a business, it is hidden from other operators of the same business for 60 days, and for as long as it stays their client.",
+  "demandSignal": false,
+  "testedIn": [],
+  "placeholder": false
+}

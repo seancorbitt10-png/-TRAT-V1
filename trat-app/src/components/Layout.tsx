@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ChevronDown, House, Inbox, Layers, Menu, Store, X } from 'lucide-react';
+import { ChevronDown, House, Layers, Menu, Store, Users, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { TopoBackground } from './TopoBackground';
 import { Logo } from './Logo';
@@ -12,9 +12,9 @@ import { useOnline } from '../lib/online';
 
 const NAV = [
   { to: '/', label: 'Dashboard', Icon: House, end: true },
-  { to: '/shops', label: 'Shops', Icon: Store },
-  { to: '/leads', label: 'Leads', Icon: Inbox },
   { to: '/businesses', label: 'Businesses', Icon: Layers },
+  { to: '/prospects', label: 'Prospects', Icon: Store },
+  { to: '/clients', label: 'Clients', Icon: Users },
 ];
 // Settings is the name card at the bottom of the sidebar, so it isn't listed twice.
 

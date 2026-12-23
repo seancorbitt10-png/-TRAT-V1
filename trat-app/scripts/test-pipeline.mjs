@@ -6,17 +6,13 @@ let n = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL:', m); process.exit(1); } n++; };
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-// Shops opens straight away.
+// Prospects belong to each running business copy; the text-back test left with the parked missed-call business.
 const shops = read('../src/pages/Shops.tsx');
 const leads = read('../src/pages/Leads.tsx');
-const home = read('../src/lib/useShopsHome.ts');
 ok(!/Start missed-call recovery first/.test(shops + leads), 'no Start business step on Shops or Leads');
-ok(!/Which copy|copies/.test(shops), 'no old "copy" wording on Shops');
-ok(/useShopsHome\(\)/.test(shops) && /useShopsHome\(\)/.test(leads), 'Shops and Leads share one shop list');
-ok(/start\(MCR_ID\)/.test(home), 'the shop list is set up on first visit');
-ok(/sign-in is not set up on this site yet/.test(shops) && /Sign in to run the test/.test(shops), 'text-back test says when sign-in is missing');
-ok(/in the shop setup above and save it/.test(shops), 'text-back test names the missing setup fields');
-ok(/disabled=\{busy \|\| !msg\.trim\(\) \|\| !signInReady\}/.test(shops), 'text-back Send is off without sign-in');
+ok(/Start a business first/.test(shops) && /to="\/businesses"/.test(shops), 'with nothing running, Prospects points to Businesses');
+ok(/bizId=\{inst\.bizId\}/.test(shops) && /searches=\{profile\.searches\}/.test(shops), 'finder searches for the business being run');
+ok(/<ShopEmails[^>]*bizId=\{bizId\}/.test(shops), 'cold email knows which business it offers');
 
 // Prospecting: rank shops by how likely they are to miss calls, from the listing alone.
 const mid = { name: 'Acme Heating & Air', phone: '(770) 555-0100', website: 'https://acme.example', reviews: 120, hours: ['Monday: 8:00 AM – 5:00 PM', 'Saturday: Closed', 'Sunday: Closed'] };

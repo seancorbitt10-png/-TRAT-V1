@@ -4,7 +4,7 @@
 //  - Memory (otherwise): the old per-instance counter. Only a speed bump, as before.
 // The plan always comes from the server (public.profiles), never from the browser. Erasable TypeScript only.
 import type { Fetch } from './provider.ts';
-import { PLAN_DAILY_CALLS } from '../src/lib/pricing.ts';
+import { BUSINESS_CAPS, PLAN_DAILY_CALLS } from '../src/lib/pricing.ts';
 import type { PlanId } from '../src/types.ts';
 
 export interface UsageEnv {
@@ -17,6 +17,8 @@ export interface UsageEnv {
 export interface Profile {
   plan: PlanId;
   paused: boolean;
+  /** Business copies paid for (per-business billing). 0 when none or when that billing is not used. */
+  paid?: number;
 }
 export type Reserve = 'allowed' | 'denied' | 'error';
 export interface UsageStore {
@@ -37,10 +39,13 @@ export const serviceConfig = (env: UsageEnv) => {
 };
 
 /** The daily cap for a plan, with the optional env ceiling. */
-export function dailyCap(env: UsageEnv, plan: PlanId | null): number {
+export function dailyCap(env: UsageEnv, plan: PlanId | null, paid = 0): number {
   const ceiling = parseInt(env.AGENT_USER_DAILY_CAP || '', 10);
   if (!plan) return ceiling > 0 ? ceiling : 60; // memory mode: unchanged behavior
-  const base = PLAN_DAILY_CALLS[plan] ?? PLAN_DAILY_CALLS.free;
+  // Each paid business adds its own allowance on top of the free one, so owning more businesses never squeezes any of them.
+  const perBiz = paid > 0 ? PLAN_DAILY_CALLS.free + BUSINESS_CAPS.agentCallsPerDay * Math.min(paid, 100) : 0;
+  const base = Math.max(PLAN_DAILY_CALLS[plan] ?? PLAN_DAILY_CALLS.free, perBiz);
+  if (paid > 0) return base; // the env ceiling is for plan accounts; a paid business's allowance is what its fee covers
   return ceiling > 0 ? Math.min(base, ceiling) : base;
 }
 
@@ -84,11 +89,11 @@ export function supabaseUsage(env: UsageEnv, doFetch: Fetch): UsageStore {
     kind: 'supabase',
     profile: async (id) => {
       try {
-        const r = await doFetch(`${cfg.url}/rest/v1/profiles?select=plan,paused&user_id=eq.${encodeURIComponent(id)}`, { method: 'GET', headers: head, body: undefined as never });
+        const r = await doFetch(`${cfg.url}/rest/v1/profiles?select=plan,paused,paid_businesses&user_id=eq.${encodeURIComponent(id)}`, { method: 'GET', headers: head, body: undefined as never });
         if (!r.ok) return null;
-        const rows = (await r.json()) as { plan?: string; paused?: boolean }[];
+        const rows = (await r.json()) as { plan?: string; paused?: boolean; paid_businesses?: number }[];
         const row = Array.isArray(rows) ? rows[0] : undefined;
-        return { plan: PLANS.includes(row?.plan as PlanId) ? (row!.plan as PlanId) : 'free', paused: row?.paused === true };
+        return { plan: PLANS.includes(row?.plan as PlanId) ? (row!.plan as PlanId) : 'free', paused: row?.paused === true, paid: Math.max(0, Math.floor(Number(row?.paid_businesses) || 0)) };
       } catch {
         return null;
       }

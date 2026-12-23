@@ -33,3 +33,61 @@ export const PLAN_DAILY_CALLS: Record<PlanId, number> = { free: 10, go: 12, plus
 export const WORST_CALL_USD = 0.022;
 /** Margin floor from the plan: price = worst-case monthly cost / (1 - MARGIN_FLOOR). */
 export const MARGIN_FLOOR = 0.6;
+
+// ===========================================================================================
+// Price per business (Dec 23, 2026). Browsing is free. Each business an operator owns is billed monthly, and an
+// operator can own as many as they like, including several copies of the same one. The rule: the fee must cover
+// the worst case of what one business can cost $TRAT, so every copy has hard caps (BUSINESS_CAPS) and the server
+// enforces them. Three options are written up in docs/pricing-per-business.md. The fee below is option A and is
+// a PLACEHOLDER until Sean picks; Stripe charges whatever price is set there.
+// ===========================================================================================
+export const BUSINESS_FEE_IS_PLACEHOLDER = true;
+/** Monthly fee per business copy, in US dollars (option A). */
+export const BUSINESS_FEE = 39;
+
+/** Hard limits per business copy. Every one is checked on the server before the cost happens. */
+export const BUSINESS_CAPS = {
+  /** Agent chat and drafting calls per day, per copy owned. */
+  agentCallsPerDay: 8,
+  /** AI-written desk messages per month, per copy: lead replies, follow-ups and reply sorting. */
+  deskAiPerMonth: 400,
+  /** Cold emails per day, per copy. */
+  coldEmailsPerDay: 30,
+  /** Google Maps searches per month, per copy. */
+  searchesPerMonth: 60,
+  /** Clients one copy can serve at once. */
+  clients: 5,
+};
+
+/** Unit costs, worst case, from the providers' price pages (checked Dec 23, 2026; see docs/pricing-per-business.md). */
+export const UNIT_COST = {
+  /** One agent call at the size the server allows, without the retry (docs/cost-model.md). */
+  agentCall: 0.024,
+  /** One desk message: up to about 3,000 tokens in and 400 out. */
+  deskAi: 0.01,
+  /** One email past Resend Pro's included 50,000 (overage price). */
+  email: 0.0009,
+  /** One Google Places Text Search with phone, website and hours (Enterprise fields, past the free 1,000). */
+  search: 0.035,
+  /** Stripe card fee plus Stripe Billing, as a share and a fixed part per charge. */
+  stripeShare: 0.036,
+  stripeFixed: 0.3,
+};
+
+/** Worst-case monthly cost of one business copy run to every cap, including Stripe's fee on the business fee. */
+export function worstMonthlyCost(fee = BUSINESS_FEE, caps = BUSINESS_CAPS): { parts: Record<string, number>; total: number } {
+  const emails = caps.coldEmailsPerDay * 30 + caps.deskAiPerMonth * 2 + 300; // cold email, desk replies and alerts, inbound mail
+  const parts = {
+    agent: caps.agentCallsPerDay * 30 * UNIT_COST.agentCall,
+    desk: caps.deskAiPerMonth * UNIT_COST.deskAi,
+    email: emails * UNIT_COST.email,
+    search: caps.searchesPerMonth * UNIT_COST.search,
+    stripe: fee * UNIT_COST.stripeShare + UNIT_COST.stripeFixed,
+  };
+  return { parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
+}
+
+/** Shared monthly bills that exist with or without customers: Vercel Pro, Supabase Pro, Resend Pro (assumptions). */
+export const FIXED_MONTHLY = 65;
+/** Businesses an operator may run while billing is off, so the site can be tried before Stripe is set up. */
+export const PREVIEW_BUSINESSES = 3;

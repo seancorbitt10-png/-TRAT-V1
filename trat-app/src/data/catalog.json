@@ -1,6 +1,6 @@
 {
-  "note": "The AI-run businesses on $TRAT. One is open. The rest passed the fully-AI screen in the Dec 22 catalog and stay Coming soon until a real customer has paid for each. Nothing here is a promise or a date.",
-  "openRule": "A Coming soon business opens only after a real customer has paid for it.",
+  "note": "The AI-run businesses on $TRAT. The six open ones passed the fully-AI screen in the Dec 22 catalog. Coming soon ones are not built yet. Nothing here is a promise or a date.",
+  "openRule": "Coming soon businesses aren't built yet and can't be bought.",
   "youDo": [
     "Create the accounts the business needs, in your name.",
     "Set up billing, and handle anything that involves money.",
@@ -15,19 +15,75 @@
     "missed-call-recovery": {
       "name": "Home-service recovery suite",
       "parts": [
-        { "id": "missed-calls", "name": "Missed-call recovery", "state": "live", "what": "Texts back callers the shop missed, answers from the shop's details and passes the job request to the owner." },
-        { "id": "estimates", "name": "Estimate recovery", "state": "planned", "what": "Follows up on estimates that homeowners never answered." },
-        { "id": "plans", "name": "Maintenance plans", "state": "planned", "what": "Offers the shop's yearly service plan to past customers." },
-        { "id": "reviews", "name": "Review requests", "state": "planned", "what": "Asks happy customers for a review after the job is done." }
+        {
+          "id": "missed-calls",
+          "name": "Missed-call recovery",
+          "state": "live",
+          "what": "Texts back callers the shop missed, answers from the shop's details and passes the job request to the owner."
+        },
+        {
+          "id": "estimates",
+          "name": "Estimate recovery",
+          "state": "planned",
+          "what": "Follows up on estimates that homeowners never answered."
+        },
+        {
+          "id": "plans",
+          "name": "Maintenance plans",
+          "state": "planned",
+          "what": "Offers the shop's yearly service plan to past customers."
+        },
+        {
+          "id": "reviews",
+          "name": "Review requests",
+          "state": "planned",
+          "what": "Asks happy customers for a review after the job is done."
+        }
       ]
     }
   },
   "comingSoon": [
-    { "id": "med-spa-replies", "name": "Fast replies for med spas", "industry": "Med spas", "icon": "message-square", "tagline": "Answers DMs, ad forms and missed calls within minutes and books consults for the front desk." },
-    { "id": "commercial-roofing", "name": "Commercial roofing follow-up", "industry": "Commercial roofers", "icon": "building", "tagline": "Follows up on inspections and bids with property managers so fewer jobs go quiet." },
-    { "id": "commercial-cleaning", "name": "Cleaning contract follow-up", "industry": "Commercial cleaning companies", "icon": "sparkles", "tagline": "Replies to quote requests and follows up on walk-throughs until the contract is signed or declined." },
-    { "id": "commercial-maintenance", "name": "Maintenance contract follow-up", "industry": "Commercial HVAC and plumbing", "icon": "wrench", "tagline": "Follows up on service agreements and renewals with the buildings a shop already serves." },
-    { "id": "collision-follow-up", "name": "Collision estimate follow-up", "industry": "Collision and body shops", "icon": "car", "tagline": "Follows up on estimates and keeps drivers updated so the repair stays with the shop." },
-    { "id": "paid-lead-replies", "name": "Paid-lead reply desk", "industry": "Shops buying leads from Angi, Thumbtack and Google", "icon": "phone-call", "tagline": "Answers every paid lead within minutes, before the next shop on the list does." }
+    {
+      "id": "recovery-suite",
+      "name": "Home-service recovery suite",
+      "industry": "HVAC, plumbing, electrical and roofing shops",
+      "icon": "phone-missed",
+      "tagline": "Missed-call text-back, estimate recovery, maintenance plans and review requests for the same shops. Waits for phone texting approval (A2P 10DLC)."
+    },
+    {
+      "id": "missed-call-recovery",
+      "name": "Missed-call recovery",
+      "industry": "Home-service shops",
+      "icon": "phone-missed",
+      "tagline": "Texts back callers a shop missed and passes the job to the owner. Built, waiting on Twilio and carrier registration."
+    },
+    {
+      "id": "restoration-response",
+      "name": "Emergency lead response",
+      "industry": "Water and fire restoration",
+      "icon": "phone-call",
+      "tagline": "Answers urgent requests at any hour and alerts the on-call crew."
+    },
+    {
+      "id": "pest-renewals",
+      "name": "Pest control renewals",
+      "industry": "Pest control companies",
+      "icon": "message-square",
+      "tagline": "Follows up on quotes and reminds customers before their plan runs out."
+    },
+    {
+      "id": "new-patient-requests",
+      "name": "New-patient requests",
+      "industry": "Dental offices",
+      "icon": "message-square",
+      "tagline": "Replies to new-patient requests from the website and email and invites them to book."
+    },
+    {
+      "id": "care-inquiries",
+      "name": "Care inquiry response",
+      "industry": "Home care agencies",
+      "icon": "phone-call",
+      "tagline": "Answers families' first inquiries quickly and passes them to the intake lead."
+    }
   ]
 }

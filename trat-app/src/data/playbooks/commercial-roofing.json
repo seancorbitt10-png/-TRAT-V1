@@ -1,0 +1,135 @@
+{
+  "intro": "Here is how we run commercial roofing follow-up together. I find commercial roofers, write your emails, answer replies and run each client's desk. You approve what goes out in your name, set your price and check in with clients.",
+  "tasks": [
+    {
+      "id": "area",
+      "title": "Pick your area",
+      "who": "agent",
+      "blurb": "Choose where to start.",
+      "fromSteps": [
+        "area"
+      ],
+      "focus": "Help the person choose one area and the kinds of commercial roofers to contact first.",
+      "actions": [
+        {
+          "id": "choose",
+          "label": "Help me choose",
+          "kind": "ai",
+          "saveAs": "My area",
+          "instruction": "Ask up to two short questions: where the person lives and which commercial roofers they know. Suggest one area with one honest sentence on why. Do not claim results or income."
+        }
+      ]
+    },
+    {
+      "id": "prospects",
+      "title": "Build your prospect list",
+      "who": "both",
+      "blurb": "Find businesses worth emailing. Nobody is contacted yet.",
+      "fromSteps": [
+        "list"
+      ],
+      "focus": "Help the person build a list of commercial roofers from public information only. Never invent businesses or contact details.",
+      "actions": [
+        {
+          "id": "phrases",
+          "label": "Give me search phrases",
+          "kind": "ai",
+          "saveAs": "Search phrases",
+          "instruction": "Write ten Google Maps search phrases for commercial roofers in the person's area and a short checklist of signs a business would want faster replies to inspection and bid requests. Do not list real businesses."
+        },
+        {
+          "id": "auto",
+          "label": "Find prospects for me",
+          "kind": "locked",
+          "reason": "This uses Google Maps search. It switches on once the search key is set up for $TRAT, and then the finder appears on the Prospects page."
+        }
+      ]
+    },
+    {
+      "id": "emails",
+      "title": "Write your email sequence",
+      "who": "agent",
+      "gate": "approval",
+      "blurb": "Three short, honest emails. You approve them before anything is sent.",
+      "fromSteps": [
+        "sender",
+        "reach"
+      ],
+      "focus": "Write a short, honest cold email sequence to commercial roofers about the service.",
+      "actions": [
+        {
+          "id": "sequence",
+          "label": "Write my sequence",
+          "kind": "ai",
+          "saveAs": "Cold email sequence",
+          "instruction": "Write a first email and two short follow-ups to the owner of a commercial roofer. Under 120 words each, plain, no hype, no invented facts, statistics or results. Offer a short demo. Leave [brackets] for the person's name and booking link. Do not add an address or unsubscribe line; the app adds those."
+        }
+      ]
+    },
+    {
+      "id": "replies",
+      "title": "Plan answers to replies",
+      "who": "agent",
+      "blurb": "Ready answers to the questions owners ask.",
+      "fromSteps": [
+        "replies"
+      ],
+      "focus": "Prepare honest answers to common replies from business owners.",
+      "actions": [
+        {
+          "id": "faq",
+          "label": "Write my reply guide",
+          "kind": "ai",
+          "saveAs": "Reply guide",
+          "instruction": "List the eight questions a commercial roofer owner is most likely to ask about the service (price, setup, what the AI says, privacy, cancelling) and write a short honest answer to each. Never promise results."
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "title": "Set up your payment link",
+      "who": "you",
+      "gate": "billing",
+      "blurb": "Clients pay you through your own Stripe account.",
+      "fromSteps": [
+        "payment"
+      ],
+      "focus": "Help the person set up a Stripe Payment Link for their monthly price.",
+      "actions": [
+        {
+          "id": "stripe",
+          "label": "Open Stripe Payment Links",
+          "kind": "link",
+          "url": "https://dashboard.stripe.com/payment-links"
+        },
+        {
+          "id": "terms",
+          "label": "Draft my one-page terms",
+          "kind": "ai",
+          "saveAs": "Client terms draft",
+          "instruction": "Draft a plain one-page summary of the service terms: what the service does, the monthly price as [price], how to cancel, and that results are not promised. Say a lawyer should review it before use."
+        }
+      ]
+    },
+    {
+      "id": "onboard",
+      "title": "Welcome a new client",
+      "who": "agent",
+      "blurb": "The welcome email and the lead forwarding steps.",
+      "fromSteps": [
+        "onboard",
+        "connect"
+      ],
+      "focus": "Help the person welcome a new commercial roofer and connect their inspection and bid requests.",
+      "actions": [
+        {
+          "id": "welcome",
+          "label": "Write the welcome email",
+          "kind": "ai",
+          "saveAs": "Welcome email",
+          "instruction": "Write a short welcome email to a new commercial roofer: what happens next, the sign-up form link as [form link], and plain steps to forward their inspection and bid requests to [lead address]. No promises of results."
+        }
+      ]
+    }
+  ]
+}

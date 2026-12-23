@@ -9,7 +9,7 @@ const nameOf = (id) => names[id];
 let r = 0;
 const rand = () => 'r' + ++r;
 
-ok(MAX_BUSINESSES === 3 && STATE_VERSION === 2, 'cap is 3, state version 2');
+ok(MAX_BUSINESSES === 25 && STATE_VERSION === 2, 'cap is 25 (each copy is paid for separately), state version 2');
 
 // version 1 saves (keyed by business id) migrate in place, keeping the key as the instance id
 const v1 = { 'newsletter-management': { at: '2026-12-01T00:00:00Z', niche: 'dentists' }, 'parked-thing': { at: '2026-12-02T00:00:00Z' }, 'BAD KEY': { at: 'x' }, 'gbp-management': 'not an object' };
@@ -28,8 +28,12 @@ ok(b.id !== a.id && b.id.startsWith('newsletter-management-') && s[b.id].name ==
 ok(s[b.id].niche === 'gyms' && s[a.id].niche === 'dentists', 'each copy keeps its own niche');
 let c = addInstance(s, 'newsletter-management', 'Newsletter management', '2026-12-16T03:00:00Z', undefined, rand); s = c.started;
 ok(s[c.id].name === 'Newsletter management 3' && Object.keys(s).length === 3, 'third copy');
-ok(!canStart(s), 'cannot start at 3');
-ok('error' in addInstance(s, 'gbp-management', 'Google Business Profile management', 'now', undefined, rand), 'a fourth start is refused');
+ok(canStart(s) && !canStart(s, 3), 'the cap is a parameter: 3 copies fill a cap of 3');
+{
+  let full = s;
+  for (let i = 0; i < 22; i++) full = addInstance(full, 'gbp-management', 'Google Business Profile management', 'now', undefined, rand).started;
+  ok(Object.keys(full).length === 25 && !canStart(full) && 'error' in addInstance(full, 'gbp-management', 'Google Business Profile management', 'now', undefined, rand), 'a 26th start is refused');
+}
 // removing copy 2 frees "2" for the next one
 const { [b.id]: _gone, ...rest } = s;
 const d = addInstance(rest, 'newsletter-management', 'Newsletter management', '2026-12-16T04:00:00Z', undefined, rand);
@@ -41,9 +45,9 @@ ok(!('error' in e1) && e1.id === 'newsletter-management-y', 'colliding random id
 
 // clamp keeps the oldest three
 const many = {};
-for (let i = 0; i < 5; i++) many['newsletter-management-' + i] = { at: `2026-12-0${5 - i}T00:00:00Z`, bizId: 'newsletter-management', name: 'N' + i };
+for (let i = 0; i < 27; i++) many['newsletter-management-' + i] = { at: new Date(Date.UTC(2026, 11, 28 - i)).toISOString(), bizId: 'newsletter-management', name: 'N' + i };
 const cl = clampInstances(many);
-ok(Object.keys(cl.started).length === 3 && cl.dropped.length === 2, 'clamp keeps 3');
+ok(Object.keys(cl.started).length === 25 && cl.dropped.length === 2, 'clamp keeps 25');
 ok(cl.dropped.includes('newsletter-management-0') && cl.dropped.includes('newsletter-management-1'), 'clamp drops the newest');
 
 // which copy the chat bar talks to
@@ -56,7 +60,7 @@ const store = readFileSync(new URL('../src/lib/store.tsx', import.meta.url), 'ut
 ok(store.includes('normalizeStarted') && store.includes('addInstance'), 'store uses the shared instance helpers');
 ok(readFileSync(new URL('../src/components/Sync.tsx', import.meta.url), 'utf8').includes('normalizeStarted(r.started)'), 'sync clamps and migrates loaded data');
 const schema = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
-ok(/app_state_max_businesses/.test(schema) && /> 3/.test(schema), 'database rejects more than 3 businesses');
+ok(/app_state_max_businesses/.test(schema) && /> 25/.test(schema), 'database rejects more than 25 businesses');
 ok(!/one user per niche/i.test(readFileSync(new URL('../src/lib/instances.ts', import.meta.url), 'utf8')), 'slot rule is not implemented (Part 5 decision)');
 
 // the screens use instances: a page per running copy, the cap shown and enforced on the start button

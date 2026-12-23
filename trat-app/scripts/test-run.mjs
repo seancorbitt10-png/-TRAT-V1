@@ -73,11 +73,22 @@ ok(merged[0].read === false, 'replacement comes back unread');
 eq(mergeNotes([n1], []).length, 1, 'empty merge is a no-op');
 eq(mergeNotes([], Array.from({ length: 80 }, (_, i) => ({ ...n1, id: 'n' + i })), 60).length, 60, 'notes capped');
 
-// --- the live missed-call recovery blueprint: steps in order, every user step a proper handoff
-const mcr = JSON.parse(readFileSync(new URL('../src/data/businesses/missed-call-recovery.json', import.meta.url), 'utf8'));
+// --- the parked missed-call recovery blueprint keeps its handoffs, and every open business follows the shared order
+const mcr = JSON.parse(readFileSync(new URL('../parked-blueprints/missed-call-recovery.json', import.meta.url), 'utf8'));
 eq(mcr.steps.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' '), 'trat:area trat:list YOU:reach trat:demo YOU:agreement trat:setup YOU:forward', 'missed-call recovery step order');
-for (const x of mcr.steps.filter((y) => y.who === 'you')) ok(x.gate && x.why && x.instructions.length >= 2, `missed-call step ${x.id} has gate, why and directions`);
 ok(mcr.steps.find((x) => x.id === 'reach').instructions.some((l) => /Do Not Call/.test(l)), 'outreach step reminds about Do Not Call');
+{
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../src/data/businesses/', import.meta.url);
+  const open = readdirSync(dir).filter((f) => f.endsWith('.json'));
+  eq(open.length, 6, 'six open businesses');
+  for (const f of open) {
+    const b = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+    eq(b.steps.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' '), 'trat:area trat:list YOU:sender YOU:reach trat:replies YOU:payment trat:onboard trat:connect', `${b.id} step order`);
+    for (const x of b.steps.filter((y) => y.who === 'you')) ok(x.gate && x.why && x.instructions.length >= 2, `${b.id} step ${x.id} has gate, why and directions`);
+    ok(b.steps.find((x) => x.id === 'reach').instructions.some((l) => /unsubscribe/i.test(l)), `${b.id} outreach step mentions unsubscribe`);
+  }
+}
 
 // --- the parked Newsletter blueprint, start to finish (a fixture for the run engine and helper)
 const biz = JSON.parse(readFileSync(new URL('../parked-blueprints/newsletter-management.json', import.meta.url), 'utf8'));

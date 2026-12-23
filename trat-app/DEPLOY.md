@@ -88,6 +88,40 @@ Use Stripe's test mode first, then repeat with live keys.
 
 Billing stays off until the secret key, the webhook secret, the service-role key and at least one price are all set; until then Settings shows the prototype plan switch. Once on, a plan changes only from Stripe's signed webhook, never from the browser. People pay and manage cards on Stripe's own pages. Deleting an account cancels its subscription first, and nothing is deleted if Stripe can't be reached. Vercel Hobby doesn't allow charging anyone: move to Pro first. Refund terms in `docs/legal/` still need the lawyer.
 
+## 5e. The six AI desks, price per business, and fully automated sending (Dec 23, 2026)
+
+Everything here is built and **off**. Nothing sends email, charges anyone or calls Google until you add the keys below. Do the steps in order; each one works on its own.
+
+**Step 1. Database (Supabase).** Open the SQL editor and run the whole `supabase/schema.sql` again. It is safe to repeat. It adds the desk tables, per-business billing, monthly allowances and prospect claims, and raises the cap on running businesses from 3 to 25. Until you run it, the Clients page says it cannot load.
+
+**Step 2. AI.** Already set if `/api/health` shows `aiConfigured: true` (`OPENAI_API_KEY`, `OPENAI_MODEL`). Put a monthly spending limit on the OpenAI account before step 4.
+
+**Step 3. Google Maps search.** `GOOGLE_PLACES_API_KEY`, as in section 3. Set a daily quota in Google Cloud too; the app also caps searches per business each month.
+
+**Step 4. Email (Resend), one account for both kinds of email.**
+1. Resend Pro plan (needed above 3,000 emails a month or 100 a day).
+2. Verify two subdomains in Resend: one for cold email (e.g. `mail.hellostrat.com`, already in 5b) and one for the desks, e.g. `desk.hellostrat.com`. Add the DNS records Resend shows (SPF, DKIM, and the **MX record for receiving** on the desk subdomain).
+3. In Resend, turn on receiving for the desk subdomain and add a webhook for the event `email.received` pointing to `https://hellostrat.com/api/desk?op=inbound`. Copy its signing secret (starts with `whsec_`).
+4. Vercel env vars:
+
+| Variable | What it does |
+|---|---|
+| `RESEND_API_KEY` | sending and reading received email |
+| `DESK_DOMAIN` | the desk subdomain, e.g. `desk.hellostrat.com`. Client lead addresses and prospect reply addresses live here |
+| `RESEND_WEBHOOK_SECRET` | the `whsec_...` secret from the webhook |
+| `DESK_SENDING` | `1` lets the desks email leads and owners. Remove it to stop all desk email at once |
+| `OUTREACH_FROM`, `OUTREACH_SENDING`, `OUTREACH_ALLOWED_EMAILS` | cold email, as in 5b |
+| `OUTREACH_PAID_OPERATORS` | optional. `1` lets anyone who owns a paid business send cold email, not only the allow-list. Leave it off until you have checked a few operators yourself |
+| `OUTREACH_AUTOREPLY` | optional. `1` sends the AI's answers to interested prospects without waiting for the operator. Leave it off at first |
+
+**Step 5. The daily run.** Vercel runs `/api/desk?op=tick` once a day (14:00 UTC, set in `vercel.json`) to send follow-ups and scheduled cold email. Add `CRON_SECRET` (any long random string) in Vercel; without it the run refuses to start. The Hobby plan allows one run a day; Vercel Pro allows more often (change the schedule then).
+
+**Step 6. Price per business (Stripe).** In Stripe, create one Product "Business on $TRAT" with a monthly recurring price (your pick from `docs/pricing-per-business.md`). Add `STRIPE_PRICE_BUSINESS=price_...` in Vercel next to the keys from 5d, and in the Stripe billing portal settings allow customers to change quantity. The webhook from 5d must also send `customer.subscription.created`, `.updated` and `.deleted`. Then change `BUSINESS_FEE` in `src/lib/pricing.ts` to the same number and set `BUSINESS_FEE_IS_PLACEHOLDER = false`.
+
+**Step 7. Legal.** Have the lawyer review: the client terms each operator uses, CAN-SPAM handling, and the med spa desk (HIPAA business associate question). The med spa business cannot be bought until `needsLawyer` is removed from its profile in `src/lib/desk.ts`.
+
+**What stays manual by design:** operators approve each cold email sequence before it is scheduled, and put each new client live after checking they paid. Their clients' payments go to the operator's own Stripe payment link, so $TRAT takes no cut of them yet (see the pricing doc).
+
 ## 6. Checks after a deploy
 - `https://hellostrat.com/` loads.
 - `GET /api/agent` returns 405. `GET /api/chat` returns 410.

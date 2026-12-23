@@ -5,6 +5,7 @@
 import type { Fetch } from './provider.ts';
 import { verifyUser, type AuthEnv } from './auth.ts';
 import { serviceConfig, type UsageEnv } from './usage.ts';
+import { PREVIEW_BUSINESSES } from '../src/lib/pricing.ts';
 
 export type BillingEnv = AuthEnv & UsageEnv & {
   STRIPE_SECRET_KEY?: string;
@@ -12,6 +13,8 @@ export type BillingEnv = AuthEnv & UsageEnv & {
   STRIPE_PRICE_GO?: string;
   STRIPE_PRICE_PLUS?: string;
   STRIPE_PRICE_PRO?: string;
+  /** The monthly price per business (one Stripe price, bought in quantity: one per business copy). */
+  STRIPE_PRICE_BUSINESS?: string;
   PUBLIC_URL?: string;
 };
 type Out = { status: number; body: Record<string, unknown> };
@@ -23,7 +26,26 @@ export function planForPrice(env: BillingEnv, price: string): Paid | null {
   if (!price) return null;
   return PAID.find((p) => priceFor(env, p) === price) ?? null;
 }
-export const billingOn = (env: BillingEnv) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && serviceConfig(env) && PAID.some((p) => priceFor(env, p)));
+export const billingOn = (env: BillingEnv) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && serviceConfig(env) && (env.STRIPE_PRICE_BUSINESS || PAID.some((p) => priceFor(env, p))));
+export const perBusiness = (env: BillingEnv) => billingOn(env) && !!env.STRIPE_PRICE_BUSINESS;
+
+/**
+ * How many business copies this person may run. With per-business billing on, it is what they pay for (written only by
+ * Stripe's webhook). Without it, a small preview allowance so the site can be tried. Null when it could not be read.
+ */
+export async function entitlement(env: BillingEnv, doFetch: Fetch, userId: string): Promise<number | null> {
+  if (!perBusiness(env)) return PREVIEW_BUSINESSES;
+  const s = serviceConfig(env)!;
+  try {
+    const r = await doFetch(`${s.url}/rest/v1/profiles?select=paid_businesses&user_id=eq.${userId}`, { method: 'GET', headers: { apikey: s.key, authorization: 'Bearer ' + s.key }, body: undefined as never });
+    if (!r.ok) return null;
+    const rows = (await r.json()) as { paid_businesses?: number }[];
+    const n = Number(rows?.[0]?.paid_businesses ?? 0);
+    return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 100) : 0;
+  } catch {
+    return null;
+  }
+}
 const base = (env: BillingEnv) => (env.PUBLIC_URL || 'https://hellostrat.com').replace(/\/+$/, '');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,11 +62,11 @@ async function stripe(env: BillingEnv, doFetch: Fetch, method: string, path: str
   }
 }
 
-interface Profile { plan: string; stripe_customer: string | null; stripe_subscription: string | null; billing_status: string | null }
+interface Profile { plan: string; stripe_customer: string | null; stripe_subscription: string | null; billing_status: string | null; paid_businesses?: number }
 async function profile(env: BillingEnv, doFetch: Fetch, userId: string): Promise<Profile | null> {
   const s = serviceConfig(env)!;
   try {
-    const r = await doFetch(`${s.url}/rest/v1/profiles?select=plan,stripe_customer,stripe_subscription,billing_status&user_id=eq.${userId}`, { method: 'GET', headers: { apikey: s.key, authorization: 'Bearer ' + s.key }, body: undefined as never });
+    const r = await doFetch(`${s.url}/rest/v1/profiles?select=plan,stripe_customer,stripe_subscription,billing_status,paid_businesses&user_id=eq.${userId}`, { method: 'GET', headers: { apikey: s.key, authorization: 'Bearer ' + s.key }, body: undefined as never });
     if (!r.ok) return null;
     const rows = (await r.json()) as Profile[];
     return Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -70,7 +92,48 @@ async function status(token: string, env: BillingEnv, doFetch: Fetch): Promise<O
   if (!u) return { status: 401, body: { error: 'sign_in_required' } };
   const p = await profile(env, doFetch, u.id);
   if (!p) return { status: 503, body: { error: 'read_failed' } };
-  return { status: 200, body: { enabled: true, plans: PAID.filter((x) => priceFor(env, x)), plan: p.plan, status: p.billing_status || '', subscribed: !!p.stripe_subscription && ['active', 'trialing', 'past_due'].includes(p.billing_status || '') } };
+  return { status: 200, body: { enabled: true, perBusiness: perBusiness(env), owned: Number(p.paid_businesses ?? 0), plans: PAID.filter((x) => priceFor(env, x)), plan: p.plan, status: p.billing_status || '', subscribed: !!p.stripe_subscription && ['active', 'trialing', 'past_due'].includes(p.billing_status || '') } };
+}
+
+const liveSub = (p: Profile) => !!p.stripe_subscription && ['active', 'trialing', 'past_due'].includes(p.billing_status || '');
+
+/**
+ * POST ?op=buy: one more business. With no subscription yet, a Stripe Checkout page for the first one. With one,
+ * the quantity goes up by one and Stripe charges the prorated difference on the saved card, which the person
+ * confirmed in the app. The new copy unlocks only when Stripe's webhook raises paid_businesses.
+ * POST ?op=release: one fewer, down to one (cancelling the last goes through the billing portal).
+ */
+async function changeBusinesses(token: string, delta: 1 | -1, env: BillingEnv, doFetch: Fetch): Promise<Out> {
+  if (!perBusiness(env)) return { status: 503, body: { error: 'billing_off' } };
+  const u = await verifyUser(env, token, doFetch);
+  if (!u) return { status: 401, body: { error: 'sign_in_required' } };
+  const p = await profile(env, doFetch, u.id);
+  if (!p) return { status: 503, body: { error: 'read_failed' } };
+  if (!liveSub(p)) {
+    if (delta < 0) return { status: 409, body: { error: 'no_subscription' } };
+    const r = await stripe(env, doFetch, 'POST', 'checkout/sessions', form({
+      mode: 'subscription',
+      'line_items[0][price]': env.STRIPE_PRICE_BUSINESS,
+      'line_items[0][quantity]': 1,
+      client_reference_id: u.id,
+      customer: p.stripe_customer || undefined,
+      customer_email: p.stripe_customer ? undefined : u.email,
+      'metadata[user_id]': u.id,
+      'subscription_data[metadata][user_id]': u.id,
+      success_url: base(env) + '/#/businesses?billing=done',
+      cancel_url: base(env) + '/#/businesses?billing=cancelled',
+    }), `checkout-biz-${u.id}-${Math.floor(Date.now() / 600_000)}`);
+    if (!r.ok || typeof r.j.url !== 'string' || !r.j.url.startsWith('https://checkout.stripe.com/')) return { status: 502, body: { error: 'stripe_error' } };
+    return { status: 200, body: { url: r.j.url } };
+  }
+  const sub = await stripe(env, doFetch, 'GET', 'subscriptions/' + encodeURIComponent(p.stripe_subscription!));
+  const item = (sub.j?.items?.data ?? []).find((i: Record<string, any>) => i?.price?.id === env.STRIPE_PRICE_BUSINESS);
+  if (!sub.ok || !item?.id) return { status: 502, body: { error: 'stripe_error' } };
+  const qty = Number(item.quantity) || 1;
+  if (delta < 0 && qty <= 1) return { status: 409, body: { error: 'use_portal' } };
+  const r = await stripe(env, doFetch, 'POST', 'subscription_items/' + encodeURIComponent(item.id), form({ quantity: qty + delta, proration_behavior: delta > 0 ? 'always_invoice' : 'create_prorations', payment_behavior: 'error_if_incomplete' }), `qty-${u.id}-${qty}-${delta}`);
+  if (!r.ok) return { status: 402, body: { error: 'payment_failed' } };
+  return { status: 200, body: { ok: true, quantity: qty + delta } };
 }
 
 /** POST ?op=checkout {plan}: a Stripe Checkout page for a new subscription. Payment happens on Stripe's page. */
@@ -158,9 +221,13 @@ export async function handleStripeWebhook(req: { payload: string; signature: str
   if (evt.type === 'customer.subscription.created' || evt.type === 'customer.subscription.updated' || evt.type === 'customer.subscription.deleted') {
     const user = String(o.metadata?.user_id || '');
     const customer = typeof o.customer === 'string' ? o.customer : '';
-    const price = String(o.items?.data?.[0]?.price?.id || '');
+    const items = (o.items?.data ?? []) as Record<string, any>[];
+    const bizItem = env.STRIPE_PRICE_BUSINESS ? items.find((i) => i?.price?.id === env.STRIPE_PRICE_BUSINESS) : undefined;
+    const price = String(bizItem?.price?.id || items[0]?.price?.id || '');
     const live = evt.type !== 'customer.subscription.deleted' && ['active', 'trialing', 'past_due'].includes(String(o.status));
-    const plan = live ? planForPrice(env, price) : null;
+    // Per-business billing keeps the old plan field at "go" while anything is paid, so older checks keep working.
+    const plan = live ? (bizItem ? 'go' : planForPrice(env, price)) : null;
+    const paidBusinesses = live && bizItem ? Math.max(0, Math.min(100, Math.floor(Number(bizItem.quantity) || 0))) : 0;
     if (live && !plan) {
       log({ evt: evt.type, ok: false, reason: 'unknown_price' });
       return { status: 200, body: { ignored: true } };
@@ -170,7 +237,7 @@ export async function handleStripeWebhook(req: { payload: string; signature: str
     // An ended subscription lowers the plan only if it is the one on file, never a newer one that replaced it.
     const sub = String(o.id || '').replace(/[^A-Za-z0-9_]/g, '');
     const same = live ? '' : `,or(stripe_subscription.is.null,stripe_subscription.eq.${sub})`;
-    const saved = await patchProfile(env, doFetch, `${filter}&and=${encodeURIComponent(`(${newer}${same})`)}`, { plan: plan ?? 'free', billing_status: String(o.status || 'canceled').slice(0, 30), billing_event_at: at, stripe_subscription: live ? sub : null, ...(customer ? { stripe_customer: customer } : {}) });
+    const saved = await patchProfile(env, doFetch, `${filter}&and=${encodeURIComponent(`(${newer}${same})`)}`, { plan: plan ?? 'free', paid_businesses: paidBusinesses, billing_status: String(o.status || 'canceled').slice(0, 30), billing_event_at: at, stripe_subscription: live ? sub : null, ...(customer ? { stripe_customer: customer } : {}) });
     log({ evt: evt.type, ok: saved, plan: plan ?? 'free' });
     return saved ? { status: 200, body: { ok: true } } : { status: 500, body: { error: 'save_failed' } };
   }
@@ -191,5 +258,7 @@ export async function handleBilling(req: { method: string; op: string; token: st
   if (req.op === 'billing' && req.method === 'GET') return status(req.token, env, doFetch);
   if (req.op === 'checkout' && req.method === 'POST') return checkout(req.token, req.body, env, doFetch);
   if (req.op === 'portal' && req.method === 'POST') return portal(req.token, env, doFetch);
+  if (req.op === 'buy' && req.method === 'POST') return changeBusinesses(req.token, 1, env, doFetch);
+  if (req.op === 'release' && req.method === 'POST') return changeBusinesses(req.token, -1, env, doFetch);
   return { status: 404, body: { error: 'unknown_op' } };
 }

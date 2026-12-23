@@ -8,7 +8,7 @@ import { connectionsEnabled, supabaseConnStore, type ConnStore } from './connect
 import { actionPrompt, parseActions, saveProposals } from './actions.ts';
 import type { SecretEnv } from './secretbox.ts';
 import { parseShop, RECOVERY_PROMPT, shopContext, splitAlert, type ShopSetup } from './recovery.ts';
-import { OUTREACH_PROMPT, outreachContext, parseProspect, type Prospect } from './outreach.ts';
+import { outreachContext, outreachPromptFor, parseProspect, type Prospect } from './outreach.ts';
 import { cleanSender, parseDrafts, type Sender } from '../src/lib/outreach.ts';
 
 export type AgentEnv = Env & AuthEnv & UsageEnv & SecretEnv & {
@@ -36,12 +36,14 @@ export interface AgentBody {
   /** outreach: the AI drafts three cold emails to this shop. Nothing is sent from here. */
   prospect?: Prospect;
   sender?: Sender;
+  /** outreach: which open business the email offers. Missing = the parked missed-call pitch. */
+  bizId?: string;
 }
 
 export const AL = { message: 1500, instruction: 1200, history: 6, historyText: 1500, field: 600, lines: 12, line: 240, answers: 8, answerText: 300, plan: 12, planLine: 300, saved: 20, savedLine: 80, reply: 7000, perIp: 30, perIpWindowMs: 10 * 60 * 1000 };
 
 export const AGENT_PROMPT = [
-  'You are the agent inside $TRAT. You do the work of running the business the person started in $TRAT ($TRAT is a platform of AI-run service businesses that the person sets up and owns; today the one open business is the home-service recovery suite, which runs missed-call recovery for local home-service shops, with estimate recovery, maintenance plans and review requests planned but not built), so they do not have to figure it out alone.',
+  'You are the agent inside $TRAT. You do the work of running the business the person started in $TRAT ($TRAT is a platform of AI-run service businesses that the person sets up and owns. The open businesses are AI desks that answer and follow up on leads for local companies: med spas, commercial roofers, commercial cleaning companies, commercial HVAC and plumbing shops, collision shops, and contractors who buy leads), so they do not have to figure it out alone.',
   'Do as much of the work as you can yourself. When asked for a draft, write the finished draft, ready to use, not advice about how to write it. Put anything only the person knows in [square brackets] so they can fill it in.',
   'Never invent facts about real businesses, people, prices, results or statistics. If you do not know something, leave a [bracket] or say so. Never make up a prospect, a contact detail or a testimonial.',
   'You cannot send, publish, post, pay, sign up for or change anything. Only write text. Never say or imply you did any of these.',
@@ -86,7 +88,7 @@ export function parseAgentBody(raw: unknown): AgentBody | string {
   if (b.mode === 'outreach') {
     const prospect = parseProspect(b.prospect);
     if (!prospect) return 'bad_request';
-    return { message: b.message.trim(), history: [], business: { name: prospect.name, sells: '', how: [] }, answers: {}, plan: [], saved: [], mode: 'outreach', prospect, sender: { ...cleanSender(b.sender), address: '', replyTo: '' } };
+    return { message: b.message.trim(), history: [], business: { name: prospect.name, sells: '', how: [] }, answers: {}, plan: [], saved: [], mode: 'outreach', prospect, sender: { ...cleanSender(b.sender), address: '', replyTo: '', payment: '', signup: '' }, bizId: typeof b.bizId === 'string' && /^[a-z0-9-]{1,80}$/.test(b.bizId) ? b.bizId : undefined };
   }
   const biz = b.business && typeof b.business === 'object' ? b.business : null;
   if (!biz || typeof biz.name !== 'string' || !biz.name.trim()) return 'bad_request';
@@ -219,19 +221,21 @@ export async function handleAgent(req: { method: string; ip: string; token?: str
   const store = userId ? deps.usage ?? usageStore(env, doFetch) : null;
   if (store) {
     let plan = null;
+    let paid = 0;
     if (store.kind === 'supabase') {
       const prof = await store.profile(userId);
       if (!prof) return { status: 503, body: { error: 'limit_check_failed' } };
       if (prof.paused) return { status: 403, body: { error: 'user_paused' } };
       plan = prof.plan;
+      paid = prof.paid ?? 0;
     }
-    const res = await store.reserve(userId, dailyCap(env, plan), now);
+    const res = await store.reserve(userId, dailyCap(env, plan, paid), now);
     if (res === 'denied') return { status: 429, body: { error: 'daily_limit' } };
     if (res === 'error') return { status: 503, body: { error: 'limit_check_failed' } };
   }
 
   if (parsed.mode === 'textback' && parsed.shop) return textback(parsed, parsed.shop, env, doFetch, deps, store, userId, now);
-  if (parsed.mode === 'outreach' && parsed.prospect) return outreachDraft(parsed.prospect, parsed.sender ?? cleanSender({}), env, doFetch, deps, store, userId, now);
+  if (parsed.mode === 'outreach' && parsed.prospect) return outreachDraft(parsed.prospect, parsed.sender ?? cleanSender({}), env, doFetch, deps, store, userId, now, parsed.bizId);
 
   // Platforms this person connected. Only then may the agent propose actions, and only for those platforms.
   const conn = userId && connectionsEnabled(env) ? deps.conn ?? supabaseConnStore(env, doFetch) : null;
@@ -305,8 +309,8 @@ async function textback(p: AgentBody, shop: ShopSetup, env: AgentEnv, doFetch: F
 }
 
 /** Cold email drafts: a subject and three emails as JSON. Same sign-in, limits and logging as the agent. Sends nothing. */
-async function outreachDraft(p: Prospect, sender: Sender, env: AgentEnv, doFetch: Fetch, deps: AgentDeps, store: UsageStore | null, userId: string, now: number): Promise<Result> {
-  const system = OUTREACH_PROMPT + '\n\n--- Shop and sender ---\n' + outreachContext(p, sender);
+async function outreachDraft(p: Prospect, sender: Sender, env: AgentEnv, doFetch: Fetch, deps: AgentDeps, store: UsageStore | null, userId: string, now: number, bizId?: string): Promise<Result> {
+  const system = outreachPromptFor(bizId) + '\n\n--- Business and sender ---\n' + outreachContext(p, sender);
   const log = deps.log ?? defaultLog;
   const clock = deps.now ?? Date.now;
   const t0 = clock();

@@ -10,7 +10,7 @@ import { getPlaybook } from '../lib/playbook';
 import { emptyWork, progress } from '../lib/work';
 import { cleanShops, stageCounts, STAGE_LABEL, STAGES } from '../lib/shops';
 import { getLeads } from '../lib/leads';
-import { MCR_ID } from './Shops';
+import { DESK_PROFILES } from '../lib/desk';
 import { PerfChart, type ChartMode } from '../components/PerfChart';
 import { RangeBar } from '../components/RangeBar';
 import { activityRange, compareLabel, METRICS, RANGES, type Metric, type RangeKey } from '../lib/activity';
@@ -18,7 +18,7 @@ import type { Shop } from '../lib/shops';
 
 function useMyShops(): Shop[] {
   const { state } = useApp();
-  return useMemo(() => Object.entries(state.started).filter(([, i]) => i.bizId === MCR_ID).flatMap(([id]) => cleanShops(state.work[id]?.shops)), [state.started, state.work]);
+  return useMemo(() => Object.entries(state.started).filter(([, i]) => i.bizId in DESK_PROFILES).flatMap(([id]) => cleanShops(state.work[id]?.shops)), [state.started, state.work]);
 }
 
 /**
@@ -69,14 +69,14 @@ function Activity() {
         {!data.any && (
           <div className="absolute inset-0 grid place-items-center">
             <p className="tile m-0 max-w-[40ch] px-5 py-3 text-center text-sm text-muted">
-              Nothing to show yet. The chart fills in as you add shops and move them along.{' '}
-              <Link to="/shops" className="underline">Open shops</Link>
+              Nothing to show yet. The chart fills in as you add prospects and move them along.{' '}
+              <Link to="/prospects" className="underline">Open prospects</Link>
             </p>
           </div>
         )}
       </div>
       <div className="mt-4"><RangeBar options={RANGES} value={range} onChange={setRange} label="Time range" /></div>
-      <p className="mt-2 text-xs text-faint">Counted from your own shop list. This chart shows activity, not money.</p>
+      <p className="mt-2 text-xs text-faint">Counted from your own prospect lists. This chart shows activity, not money.</p>
     </section>
   );
 }
@@ -89,11 +89,10 @@ function SetupPhase() {
       <section className="glass p-8 text-center">
         <h2 className="text-3xl">Launch your first AI-run business</h2>
         <p className="mx-auto mt-3 max-w-[56ch] text-muted">
-          The one open today is the home-service recovery suite. It starts with missed-call recovery: home-service shops miss calls while they're on jobs, and the AI texts those callers back for them. You set it up and own it. Your agent does the research, outreach drafts and setup with you.
+          Six are open. Each is an AI desk you sell to one kind of local business: it answers their leads within minutes and follows up until the customer books or says no. You set it up and own it; the AI finds prospects, writes your emails and runs each client's desk.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Link to={`/businesses/${MCR_ID}`} className="btn btn-primary">See how it works</Link>
-          <Link to="/businesses" className="btn">All businesses</Link>
+          <Link to="/businesses" className="btn btn-primary">See the businesses</Link>
         </div>
       </section>
     );
@@ -138,15 +137,15 @@ function Pipeline() {
     void auth.token().then(getLeads).then((r) => live && setLeads('leads' in r ? r.leads.filter((l) => l.status === 'assigned' || l.status === 'new').length : null));
     return () => { live = false; };
   }, [auth.enabled, auth.session]);
-  if (!Object.values(state.started).some((i) => i.bizId === MCR_ID)) return null;
+  if (!Object.values(state.started).some((i) => i.bizId in DESK_PROFILES)) return null;
   const c = stageCounts(shops);
   return (
     <section className="glass p-6 sm:p-8" aria-labelledby="pipeline">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="pipeline" className="flex items-center gap-2 text-2xl"><Store size={22} aria-hidden /> Your shops</h2>
+        <h2 id="pipeline" className="flex items-center gap-2 text-2xl"><Store size={22} aria-hidden /> Your prospects</h2>
         <div className="flex gap-2">
-          <Link to="/shops" className="btn">Open shops</Link>
-          <Link to="/leads" className="btn"><Inbox size={16} aria-hidden /> Leads{leads ? ` (${leads})` : ''}</Link>
+          <Link to="/prospects" className="btn">Open prospects</Link>
+          <Link to="/clients" className="btn"><Inbox size={16} aria-hidden /> Clients</Link>
         </div>
       </div>
       <dl className="m-0 mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6">
@@ -157,7 +156,7 @@ function Pipeline() {
           </div>
         ))}
       </dl>
-      {shops.length === 0 && <p className="m-0 mt-4 text-sm text-muted">No shops yet. Ask your agent to help you build your first list.</p>}
+      {shops.length === 0 && <p className="m-0 mt-4 text-sm text-muted">No prospects yet. Ask your agent to help you build your first list.</p>}
     </section>
   );
 }
@@ -176,7 +175,8 @@ export default function Dashboard() {
         <div className="btn !h-12 pointer-events-none !px-5 !font-normal text-[15px]"><CalendarDays size={20} aria-hidden />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
       </header>
       <RunsSummary />
-      <Activity />
+      {/* Charts are for businesses you run; before that, the dashboard only points to the catalog. */}
+      {Object.values(state.started).some((i) => i.bizId in DESK_PROFILES) && <Activity />}
       <Pipeline />
       <SetupPhase />
     </div>

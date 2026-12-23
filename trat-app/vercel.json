@@ -5,6 +5,9 @@
     },
     "api/twilio.ts": {
       "maxDuration": 20
+    },
+    "api/desk.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [
@@ -42,6 +45,12 @@
     {
       "source": "/api/actions/:id/:op",
       "destination": "/api/actions?id=:id&op=:op"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/desk?op=tick",
+      "schedule": "0 14 * * *"
     }
   ]
 }
