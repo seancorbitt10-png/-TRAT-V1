@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
+import { copyText, Label } from './ui';
 import { useAuth } from '../lib/authctx';
 import { bookingLink, cancelBooking, DAY_NAMES, defaultPage, getMyBooking, parseTime, saveMyBooking, timeLabel, type BookingPage, type BookingRow } from '../lib/booking';
 
@@ -17,8 +18,8 @@ const ERR: Record<string, string> = {
 };
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu'];
 
-/** The operator's booking page: open times for 15-minute calls, and the calls already booked. */
-export function BookingSetup({ onLink }: { onLink: (url: string) => void }) {
+/** The user's booking page: open times for 15-minute calls, and the calls already booked. onLink gets the page's address once it is open. */
+export function BookingSetup({ onLink, link: used }: { onLink?: (url: string) => void; link?: string }) {
   const auth = useAuth();
   const signedIn = auth.enabled && !!auth.session;
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -42,10 +43,12 @@ export function BookingSetup({ onLink }: { onLink: (url: string) => void }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await saveMyBooking(await auth.token(), p);
+    const next = { ...p, enabled: true };
+    setP(next);
+    const r = await saveMyBooking(await auth.token(), next);
     if (r.ok) {
-      setMsg(p.enabled ? 'Saved. Your booking page is open.' : 'Saved. Your booking page is closed until you tick Open.');
-      if (p.enabled) onLink(bookingLink(p.slug));
+      setMsg('Saved. Your booking page is open.');
+      onLink?.(bookingLink(p.slug));
     } else setMsg(ERR[r.j.error] ?? 'It was not saved. Try again in a moment.');
     setBusy(false);
   };
@@ -56,57 +59,57 @@ export function BookingSetup({ onLink }: { onLink: (url: string) => void }) {
   };
   const at = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: p.tz, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
   const link = p.slug ? bookingLink(p.slug) : '';
+  const close = async () => {
+    const next = { ...p, enabled: false };
+    const r = await saveMyBooking(await auth.token(), next);
+    if (r.ok) setP(next);
+    setMsg(r.ok ? 'Closed. Nobody can book until you save it again.' : (ERR[r.j.error] ?? 'It was not saved. Try again in a moment.'));
+  };
 
+  if (!signedIn) return <p className="m-0 font-bold">{auth.enabled ? 'Sign in to set up your booking page.' : 'Booking needs sign-in, and sign-in is not set up on this site yet.'}</p>;
+  if (loaded === 'off') return <p className="m-0 font-bold">{ERR.not_configured}</p>;
   return (
-    <details className="glass p-5">
-      <summary className="cursor-pointer text-lg font-semibold">
-        <CalendarClock size={18} aria-hidden className="mr-2 inline" />Your booking page
-        <span className="ml-2 text-sm font-normal text-muted">{rows.length ? `${rows.length} call${rows.length === 1 ? '' : 's'} booked.` : p.enabled ? 'Open.' : 'Closed.'}</span>
-      </summary>
-      <p className="m-0 mt-2 max-w-prose text-sm text-muted">Shop owners pick a 15-minute call from your open times. Saving with Open ticked puts the link in your emails. Booked calls show here; nobody is emailed automatically.</p>
-      {!signedIn ? (
-        <p className="m-0 mt-3 text-sm font-semibold">{auth.enabled ? 'Sign in to set up your booking page.' : 'Booking needs sign-in, and sign-in is not set up on this site yet.'}</p>
-      ) : loaded === 'off' ? (
-        <p className="m-0 mt-3 text-sm font-semibold">{ERR.not_configured}</p>
-      ) : (
-        <>
-          <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={save}>
-            <label className="text-sm"><span className="mb-1 block font-semibold">Name shop owners see</span><input className="field w-full" value={p.name} maxLength={80} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
-            <label className="text-sm"><span className="mb-1 block font-semibold">Link name</span><input className="field w-full" value={p.slug} maxLength={40} placeholder="sean" onChange={(e) => setP({ ...p, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></label>
-            <label className="text-sm"><span className="mb-1 block font-semibold">Time zone</span>
-              <select className="field w-full" value={p.tz} onChange={(e) => setP({ ...p, tz: e.target.value })}>{[...new Set([...ZONES, p.tz])].map((z) => <option key={z} value={z}>{z.replace('_', ' ')}</option>)}</select>
-            </label>
-            <div className="flex gap-3">
-              <label className="flex-1 text-sm"><span className="mb-1 block font-semibold">From</span><input className="field w-full" type="time" step={900} value={timeLabel(p.start)} onChange={(e) => { const v = parseTime(e.target.value); if (!Number.isNaN(v)) setP({ ...p, start: v }); }} /></label>
-              <label className="flex-1 text-sm"><span className="mb-1 block font-semibold">To</span><input className="field w-full" type="time" step={900} value={timeLabel(p.end)} onChange={(e) => { const v = parseTime(e.target.value); if (!Number.isNaN(v)) setP({ ...p, end: v }); }} /></label>
-            </div>
-            <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0 sm:col-span-2">
-              <legend className="mb-1 text-sm font-semibold">Days</legend>
-              {DAY_NAMES.map((d, i) => (
-                <label key={d} className={`btn cursor-pointer ${p.days.includes(i) ? 'pill-on' : ''}`}>
-                  <input type="checkbox" className="sr-only" checked={p.days.includes(i)} onChange={() => setP({ ...p, days: p.days.includes(i) ? p.days.filter((x) => x !== i) : [...p.days, i].sort() })} />{d}
-                </label>
-              ))}
-            </fieldset>
-            <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={p.enabled} onChange={(e) => setP({ ...p, enabled: e.target.checked })} /> Open: shop owners can book</label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-              <button className="btn btn-primary" disabled={busy}>Save</button>
-              {link && p.enabled && <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(link).then(() => setMsg('Link copied.'), () => setMsg(link))}><Copy size={16} aria-hidden /> Copy link</button>}
-              <span className="text-sm text-muted" role="status">{msg}</span>
-            </div>
-          </form>
-          {rows.length > 0 && (
-            <ul className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
-              {rows.map((b) => (
-                <li key={b.id} className="tile flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-                  <span><strong>{at(b.start_at)}</strong> · {[b.name, b.business, b.email, b.phone].filter(Boolean).join(' · ')}{b.note && <span className="block text-muted">{b.note}</span>}</span>
-                  <button className="btn" onClick={() => void cancel(b.id)}>Cancel</button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+    <div className="tile p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h3>Your booking page</h3><span className={`tag ${p.enabled && used ? 'tag-pos' : ''}`}>{p.enabled ? 'Open' : 'Closed'}</span></div>
+      <p className="m-0 mt-1 max-w-[60ch] text-muted">Shop owners pick a 15-minute call from your open times. The same page works for all your businesses.</p>
+      <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={save}>
+        <Label text="Name shop owners see"><input className="field w-full" required value={p.name} maxLength={80} onChange={(e) => setP({ ...p, name: e.target.value })} /></Label>
+        <Label text="Link name" hint={p.slug ? link.replace('https://', '') : 'Lowercase letters, numbers and dashes'}><input className="field w-full" required value={p.slug} maxLength={40} placeholder="your-name" onChange={(e) => setP({ ...p, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></Label>
+        <Label text="Time zone"><select className="field w-full" value={p.tz} onChange={(e) => setP({ ...p, tz: e.target.value })}>{[...new Set([...ZONES, p.tz])].map((z) => <option key={z} value={z}>{z.split('/').pop()!.replace(/_/g, ' ')}</option>)}</select></Label>
+        <div className="flex gap-3">
+          <Label className="min-w-0 flex-1" text="From"><input className="field w-full" type="time" step={900} value={timeLabel(p.start)} onChange={(e) => { const v = parseTime(e.target.value); if (!Number.isNaN(v)) setP({ ...p, start: v }); }} /></Label>
+          <Label className="min-w-0 flex-1" text="To"><input className="field w-full" type="time" step={900} value={timeLabel(p.end)} onChange={(e) => { const v = parseTime(e.target.value); if (!Number.isNaN(v)) setP({ ...p, end: v }); }} /></Label>
+        </div>
+        <fieldset className="m-0 border-0 p-0 sm:col-span-2">
+          <legend className="mb-1.5 p-0 text-[15px] font-bold">Days</legend>
+          <span className="seg">
+            {DAY_NAMES.map((d, i) => (
+              <label key={d}>
+                <input type="checkbox" className="sr-only" checked={p.days.includes(i)} onChange={() => setP({ ...p, days: p.days.includes(i) ? p.days.filter((x) => x !== i) : [...p.days, i].sort() })} />{d}
+              </label>
+            ))}
+          </span>
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : p.enabled && used ? 'Save changes' : 'Open my booking page'}</button>
+          {link && p.enabled && <button type="button" className="btn" onClick={() => void copyText(link, setMsg)}><Copy size={16} aria-hidden /> Copy link</button>}
+          {p.enabled && <button type="button" className="btn btn-quiet" onClick={() => void close()}>Close it</button>}
+          <span role="status">{msg}</span>
+        </div>
+      </form>
+      {rows.length > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <h3>Calls booked</h3>
+          <ul className="rule m-0 mt-1 list-none p-0">
+            {rows.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span className="min-w-0"><strong>{at(b.start_at)}</strong><span className="block text-muted">{[b.name, b.business, b.email, b.phone].filter(Boolean).join(', ')}</span>{b.note && <span className="block">{b.note}</span>}</span>
+                <button className="btn" onClick={() => void cancel(b.id)}>Cancel the call</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-    </details>
+    </div>
   );
 }

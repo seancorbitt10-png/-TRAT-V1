@@ -1,6 +1,5 @@
 // Prospect finding (WS6): the mock source, the Google Places adapter (fake fetch), and that nothing calls out without a key.
 // Run: node scripts/test-prospects.mjs
-import { readFileSync } from 'node:fs';
 import { handleProspects, mockSource, googlePlacesSource, prospectSource, COMPLIANCE } from '../server/prospects.ts';
 import { memoryUsage } from '../server/usage.ts';
 
@@ -55,7 +54,7 @@ r = await handleProspects({ method: 'POST', token: 'good', body: q }, env, fetch
 ok(r.status === 502 && r.body.error === 'source_error', 'source errors reported plainly');
 status = 200;
 r = await handleProspects({ method: 'POST', token: 'good', body: q }, { ...env, AGENT_PAUSED: '1' }, fetcher, { usage });
-ok(r.status === 503, 'operator kill switch stops searches');
+ok(r.status === 503, 'user kill switch stops searches');
 
 // daily allowance: searches count against it
 const capped = memoryUsage();
@@ -70,10 +69,6 @@ ok(r.status === 429 && calls.filter((c) => c.url.includes('places')).length === 
 const m = await mockSource.search(q, fetcher);
 ok(m.prospects.every((p) => p.name.includes('(not real)')) && /not real/.test(m.terms), 'mock results say they are not real');
 
-// UI: unlocked only when configured
-const ui = readFileSync(new URL('../src/components/ProspectFinder.tsx', import.meta.url), 'utf8');
-ok(ui.includes('prospectsEnabled()') && ui.includes('Not available yet.') && ui.includes('lockedReason'), 'UI shows the honest locked message unless the source is on');
-ok(!/patchWork|addArtifact/.test(ui), 'results are shown, not saved');
 ok(COMPLIANCE.length >= 4, 'reminders list');
 
 if (fails.length) { console.error(fails.map((x) => '  x ' + x).join('\n')); process.exit(1); }

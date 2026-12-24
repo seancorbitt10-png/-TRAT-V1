@@ -67,8 +67,8 @@ ok(!/one user per niche/i.test(readFileSync(new URL('../src/lib/instances.ts', i
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 ok(src('App.tsx').includes('path="run/:instanceId"'), 'each running copy has its own page');
 const detail = src('pages/BusinessDetail.tsx');
-ok(detail.includes('canStart(state.started)') && detail.includes('disabled={!ready || !room}'), 'start button is disabled at the cap');
-ok(detail.includes('Remove one to start another.') && detail.includes('businesses in use'), 'the cap is explained and the count shown');
+ok(detail.includes('canStart(state.started)') && detail.includes('disabled={!ready || !room || !!lawyer}'), 'start button is disabled at the cap');
+ok(detail.includes('Remove one to start another.') && detail.includes('You have {inUse}.'), 'the cap is explained and the count shown');
 ok(/nav\(`\/run\/\$\{inst\.id\}`\)/.test(detail) && detail.includes('kickoff(inst.id'), 'starting opens the new copy and its agent works on that copy');
 ok(src('pages/Run.tsx').includes('Yes, remove'), 'removing a copy asks for confirmation');
 ok(src('components/BottomChat.tsx').includes("matchPath('/run/:id'"), 'chat bar follows the copy on screen');

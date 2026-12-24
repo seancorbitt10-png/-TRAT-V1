@@ -1,4 +1,4 @@
-// One prospect, one operator, per business: the key that identifies a company across operators, and how long a claim lasts.
+// One prospect, one $TRAT user, per business: the key that identifies a company across users, and how long a claim lasts.
 // Erasable TypeScript only.
 
 /** A company is identified by its website, or by its email domain when that is not a free mail provider. */
@@ -17,5 +17,7 @@ export function prospectKey(raw: { website?: unknown; email?: unknown }): string
   if (dom && !/^(gmail|googlemail|yahoo|outlook|hotmail|icloud|aol|proton|protonmail|live|msn|me|mac)\./.test(dom)) return 'w:' + dom;
   return 'e:' + email;
 }
-/** A claim holds this long after the last email, unless the company became the operator's client. */
-export const CLAIM_DAYS = 60;
+/** How long nobody else running the same business may email a company after someone has. */
+export const CLAIM_DAYS = 180;
+/** How long a company is left alone by every $TRAT user, whatever the business, after its last first email. */
+export const ANY_GAP_DAYS = 30;

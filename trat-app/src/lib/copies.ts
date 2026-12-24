@@ -2,7 +2,7 @@ import { useApp } from './store';
 import { DESK_PROFILES } from './desk';
 import type { Instance } from './instances';
 
-/** The operator's running copies of open businesses, oldest first. */
+/** The user's running copies of open businesses, oldest first. */
 export function useCopies(): [string, Instance][] {
   const { state } = useApp();
   return Object.entries(state.started)

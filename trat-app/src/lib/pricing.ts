@@ -35,10 +35,10 @@ export const WORST_CALL_USD = 0.022;
 export const MARGIN_FLOOR = 0.6;
 
 // ===========================================================================================
-// Price per business (set by Sean, Dec 23, 2026). Browsing is free. Each business an operator owns is billed monthly,
-// and an operator can own as many as they like, including several copies of the same one. Every business has its own
-// price: at least a 60% margin on the worst case one copy can cost $TRAT, with every cap below hit. A 10% cut of what
-// operators' clients pay is planned on top and needs Stripe Connect, which is not built. Math in
+// Price per business (set by Sean, Dec 23, 2026). Browsing is free. Each business a user owns is billed monthly, and a
+// user can own as many as they like, including several copies of the same one. Every business has its own price: at
+// least a 60% margin on the worst case one copy can cost $TRAT, with every cap below hit. $TRAT also keeps 10% of what
+// users' clients pay, taken by Stripe Connect as each payment goes through (server/connect.ts). Math in
 // docs/pricing-per-business.md. Stripe charges whatever price is set there, so keep these in step with Stripe.
 // ===========================================================================================
 export const BUSINESS_FEE_IS_PLACEHOLDER = false;
@@ -55,7 +55,7 @@ export const BUSINESS_FEES: Record<string, number> = {
 export const LOWEST_BUSINESS_FEE = Math.min(...Object.values(BUSINESS_FEES));
 /** Fee for one business, or null if it has no price (not for sale). */
 export const businessFee = (bizId: string): number | null => (Object.prototype.hasOwnProperty.call(BUSINESS_FEES, bizId) ? BUSINESS_FEES[bizId] : null);
-/** Planned share of what operators' clients pay. Not collected until Stripe Connect is built. */
+/** Share of what users' clients pay. Collected by Stripe Connect; nothing is collected until its keys are set. */
 export const PLANNED_CUT = 0.1;
 
 /**
@@ -68,7 +68,7 @@ export const DESK_CAPS: Record<string, { deskAiPerMonth: number; leadsPerClientP
   'commercial-maintenance': { deskAiPerMonth: 550 },
   'commercial-cleaning': { deskAiPerMonth: 750 },
   'collision-follow-up': { deskAiPerMonth: 1250 },
-  'med-spa-replies': { deskAiPerMonth: 1850 },
+  'med-spa-replies': { deskAiPerMonth: 1840 },
   'paid-lead-replies': { deskAiPerMonth: 1550, leadsPerClientPerMonth: 50 },
 };
 export const deskCapFor = (bizId: string) => DESK_CAPS[bizId]?.deskAiPerMonth ?? BUSINESS_CAPS.deskAiPerMonth;
@@ -79,7 +79,7 @@ export const BUSINESS_CAPS = {
   agentCallsPerDay: 8,
   /** AI-written desk messages per month, per copy, while billing is off (preview). Paid copies use DESK_CAPS. */
   deskAiPerMonth: 400,
-  /** Cold emails per day, per copy. */
+  /** Emails to new companies per day from the one inbox in the fee, follow-ups included. */
   coldEmailsPerDay: 30,
   /** Google Maps searches per month, per copy. */
   searchesPerMonth: 60,
@@ -95,6 +95,8 @@ export const UNIT_COST = {
   deskAi: 0.01,
   /** One email past Resend Pro's included 50,000 (overage price). */
   email: 0.0009,
+  /** One dedicated sending inbox a month, with its share of a domain and warm-up (dearer of two providers checked). */
+  inbox: 4.35,
   /** One Google Places Text Search with phone, website and hours (Enterprise fields, past the free 1,000). */
   search: 0.035,
   /** Stripe card fee plus Stripe Billing, as a share and a fixed part per charge. */
@@ -105,18 +107,22 @@ export const UNIT_COST = {
 /** Worst-case monthly cost of one business copy run to every cap, including Stripe's fee on the business fee. */
 export function worstMonthlyCost(bizId: string, fee = businessFee(bizId) ?? 0): { parts: Record<string, number>; total: number } {
   const caps = { ...BUSINESS_CAPS, deskAiPerMonth: deskCapFor(bizId) };
-  const emails = caps.coldEmailsPerDay * 30 + caps.deskAiPerMonth * 2 + 300; // cold email, desk replies and alerts, inbound mail
+  const emails = caps.deskAiPerMonth * 2 + 300; // desk replies and alerts, inbound mail, notices. Cold email has its own inbox.
   const parts = {
     agent: caps.agentCallsPerDay * 30 * UNIT_COST.agentCall,
     desk: caps.deskAiPerMonth * UNIT_COST.deskAi,
     email: emails * UNIT_COST.email,
+    inbox: UNIT_COST.inbox,
     search: caps.searchesPerMonth * UNIT_COST.search,
     stripe: fee * UNIT_COST.stripeShare + UNIT_COST.stripeFixed,
   };
   return { parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
 }
 
+/** What a user pays a month for each extra sending inbox: its cost plus Stripe's fee on it, nothing more. */
+export const EXTRA_INBOX_FEE = 4.5;
+
 /** Shared monthly bills that exist with or without customers: Vercel Pro, Supabase Pro, Resend Pro (assumptions). */
 export const FIXED_MONTHLY = 65;
-/** Businesses an operator may run while billing is off, so the site can be tried before Stripe is set up. */
+/** Businesses a user may run while billing is off, so the site can be tried before Stripe is set up. */
 export const PREVIEW_BUSINESSES = 3;

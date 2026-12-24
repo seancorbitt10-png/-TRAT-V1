@@ -16,7 +16,7 @@ for (const f of tsx) {
   for (const m of s.matchAll(/<(input|select|textarea)\b(?:=>|[^>])*>/g)) {
     const tag = m[0];
     const before = s.slice(0, m.index);
-    const inLabel = before.lastIndexOf('<label') > before.lastIndexOf('</label>');
+    const inLabel = before.lastIndexOf('<label') > before.lastIndexOf('</label>') || before.lastIndexOf('<Label') > before.lastIndexOf('</Label>'); // <Label> in ui.tsx draws a real <label>
     ok(inLabel || /aria-label(ledby)?=/.test(tag), `${f}: <${m[1]}> has no label: ${tag.slice(0, 80)}`);
   }
   // Icon-only buttons need a name too.
@@ -59,7 +59,7 @@ ok(read('src/lib/useAgent.ts').includes('if (!isOnline()) return say('), 'no AI 
 ok(read('src/pages/Run.tsx').includes('not found') || /couldn.t find|isn.t running/i.test(read('src/pages/Run.tsx')), 'run page has a not-found state');
 
 // 6. Small screens: the chat bar sits below the scrolling page, never on top of it.
-ok(/<main className="[^"]*flex-1[^"]*overflow-y-auto[^"]*">[\s\S]*?<\/main>\s*<BottomChat \/>/.test(layout), 'chat bar must follow <main> in the column, not overlay it');
+ok(/<main [^>]*className="[^"]*flex-1[^"]*overflow-y-auto[^"]*">[\s\S]*?<\/main>\s*<BottomChat \/>/.test(layout), 'chat bar must follow <main> in the column, not overlay it');
 ok(!/className="[^"]*\b(fixed|absolute)\b/.test(bottom.split('return (')[1].split('\n')[1]), 'chat bar form must not be fixed or absolute');
 ok(/max-h-\[26vh\]/.test(bottom), 'opened chat preview is capped so the page stays usable on phones');
 

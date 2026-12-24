@@ -37,16 +37,16 @@ export function DeleteAccount() {
   return (
     <div className="flex flex-col gap-3">
       {!open ? (
-        <div><button className="btn" onClick={() => setOpen(true)}>{label}</button></div>
+        <div><button className="btn btn-danger" onClick={() => setOpen(true)}>{label}</button></div>
       ) : (
-        <div className="tile flex max-w-[520px] flex-col gap-3 p-4" role="group" aria-label={label}>
+        <div className="tile flex max-w-[560px] flex-col gap-3 p-4" role="group" aria-label={label}>
           <p className="m-0">
             {session
               ? 'This deletes your account, your businesses, chats, drafts, connections and activity log. It cannot be undone.'
               : 'This deletes your businesses, chats and drafts on this device. It cannot be undone.'}
           </p>
           <label className="flex flex-col gap-1.5">
-            <span className="font-semibold">Type DELETE to confirm</span>
+            <span className="font-bold">Type DELETE to confirm</span>
             <input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </label>
           <div className="flex flex-wrap gap-3">
@@ -55,7 +55,7 @@ export function DeleteAccount() {
           </div>
         </div>
       )}
-      {msg && <p className="m-0 text-sm" role="status" aria-live="polite">{msg}</p>}
+      {msg && <p className="m-0 font-bold" role="status" aria-live="polite">{msg}</p>}
     </div>
   );
 }

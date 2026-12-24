@@ -43,9 +43,9 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="glass flex flex-col p-5" aria-label={`${name} Chat`}>
-        <h2 className="text-2xl">{name} Chat</h2>
-        <p className="mt-1 text-xs text-muted">AI agent: it can be wrong. Never share passwords, card numbers or keys here. Nothing is sent or published without you.</p>
+      <section className="panel flex flex-col p-5 sm:p-6" aria-label={`Your agent for ${name}`}>
+        <h2>Your agent</h2>
+        <p className="m-0 mt-1 max-w-[66ch] text-muted">Ask it anything about this business, or have it write something. It can be wrong. Never share passwords, card numbers or keys here.</p>
         <div ref={log} role="log" aria-live="polite" className="scroll-thin mt-4 flex max-h-[55vh] min-h-[200px] flex-col gap-3 overflow-y-auto pr-1">
           {w.thread.length === 0 && !busy && (
             <div className="m-auto text-center">
@@ -55,11 +55,11 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
           )}
           {w.thread.map((m) => (
             <div key={m.id} className={`flex max-w-[92%] flex-col gap-1.5 ${m.role === 'user' ? 'self-end' : 'self-start'}`}>
-              <p className={`m-0 whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[15px] leading-snug ${m.role === 'user' ? 'bg-[var(--fill-strong)]' : 'border border-line bg-[var(--fill)]'}`}>
+              <p className={`m-0 whitespace-pre-wrap rounded-lg px-4 py-2.5 leading-relaxed ${m.role === 'user' ? 'bg-surface-2' : 'border border-line'}`}>
                 <span className="sr-only">{m.role === 'user' ? 'You: ' : 'Agent: '}</span>
                 {m.text}
               </p>
-              {m.note && <p className="m-0 px-2 text-xs text-muted">{m.note}</p>}
+              {m.note && <p className="m-0 px-2 text-sm text-muted">{m.note}</p>}
             </div>
           ))}
           {busy && <p className="m-0 self-start px-2 text-sm text-muted" role="status">Working on it...</p>}
@@ -67,19 +67,19 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
       </section>
 
       {pending.length > 0 && (
-        <section className="glass p-5" aria-label="Waiting for your approval">
-          <h2 className="text-xl">Waiting for your approval</h2>
-          <p className="mt-1 text-sm text-muted">The agent proposed these. Nothing happens unless you press Approve, and you approve each one every time.</p>
+        <section className="panel p-5 sm:p-6" aria-label="Waiting for your approval">
+          <h2>Waiting for your approval</h2>
+          <p className="m-0 mt-1 max-w-[66ch] text-muted">The agent proposed these. Nothing happens unless you press Approve, and you approve each one every time.</p>
           <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
             {pending.map((a) => (
-              <li key={a.id} className="tile p-4" style={a.customerFacing ? { borderColor: 'color-mix(in srgb, var(--plan-pro) 55%, var(--line))' } : undefined}>
+              <li key={a.id} className="tile p-4" style={a.customerFacing ? { borderColor: 'var(--plan-pro)' } : undefined}>
                 <div className="flex items-start gap-2">
                   {a.customerFacing && <ShieldAlert size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--plan-pro)' }} aria-hidden />}
                   <div className="min-w-0 flex-1">
                     <div className="font-bold">{a.label}</div>
                     <p className="m-0 mt-1">{a.summary}</p>
                     {a.customerFacing && <p className="m-0 mt-1 text-sm font-semibold">This reaches real people.</p>}
-                    <details className="mt-2"><summary className="cursor-pointer text-sm underline">See exactly what will be sent</summary><Details input={a.input} /></details>
+                    <details className="mt-2"><summary className="cursor-pointer w-fit underline">See exactly what will be sent</summary><Details input={a.input} /></details>
                     {a.outcome && <p className="m-0 mt-2 text-sm text-muted" role="status">{a.outcome}</p>}
                   </div>
                 </div>
@@ -93,8 +93,8 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
         </section>
       )}
       {decided.length > 0 && (
-        <section className="glass p-5" aria-label="Recent actions">
-          <h2 className="text-lg">Recent actions</h2>
+        <section className="panel p-5 sm:p-6" aria-label="Recent actions">
+          <h2>Recent actions</h2>
           <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm">
             {decided.map((a) => (
               <li key={a.id}><span className="font-semibold">{a.label}:</span> <span className="text-muted">{a.outcome ?? a.status}</span></li>
@@ -103,9 +103,9 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
         </section>
       )}
 
-      <section className="glass p-5">
-        <h2 className="text-xl">Saved work</h2>
-        <p className="mt-1 text-sm text-muted">Drafts your agent wrote. Edit anything. Approving only marks it reviewed: nothing is sent or posted on its own.</p>
+      <section className="panel p-5 sm:p-6">
+        <h2>Saved work</h2>
+        <p className="m-0 mt-1 max-w-[66ch] text-muted">Drafts your agent wrote. Edit anything. Approving only marks it reviewed: nothing is sent or posted on its own.</p>
         {w.artifacts.length === 0 ? (
           <p className="m-0 mt-3 text-muted">Nothing yet.</p>
         ) : (
@@ -115,7 +115,7 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
                 <details>
                   <summary className="flex cursor-pointer items-center gap-2 font-bold">
                     <span className="min-w-0 flex-1 truncate">{a.title}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${a.status === 'approved' ? 'border-[var(--pos)] text-pos' : 'border-line text-muted'}`}>{a.status === 'approved' ? 'Approved' : 'Draft'}</span>
+                    <span className={`tag ${a.status === 'approved' ? 'tag-pos' : ''}`}>{a.status === 'approved' ? 'Approved' : 'Draft'}</span>
                   </summary>
                   <textarea className="field mt-3 min-h-[200px] w-full" defaultValue={a.body} aria-label={`Edit ${a.title}`} onBlur={(e) => e.target.value !== a.body && patchWork(id, (x) => editArtifact(x, a.id, e.target.value))} />
                   <div className="mt-2 flex flex-wrap gap-2">

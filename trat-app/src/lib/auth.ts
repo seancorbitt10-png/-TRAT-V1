@@ -13,7 +13,7 @@ export interface Session {
 }
 const KEY = 'trat.auth.v1';
 
-const head = (token?: string) => ({ 'content-type': 'application/json', apikey: ANON, authorization: 'Bearer ' + (token || ANON) });
+const head = (token?: string) => ({ 'content-type': 'application/json', apikey: ANON, ...(token || !ANON.startsWith('sb_') ? { authorization: 'Bearer ' + (token || ANON) } : {}) });
 
 export function loadSession(): Session | null {
   try {

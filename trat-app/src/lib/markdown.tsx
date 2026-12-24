@@ -22,8 +22,8 @@ export function Markdown({ source }: { source: string }) {
   let list: string[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) blocks.push(<p key={blocks.length} className="mt-3 max-w-[70ch] text-muted">{inline(para.join(' '))}</p>);
-    if (list.length) blocks.push(<ul key={blocks.length} className="mt-3 flex max-w-[70ch] list-disc flex-col gap-1.5 pl-5 text-muted">{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>);
+    if (para.length) blocks.push(<p key={blocks.length} className="mt-3 max-w-[70ch] ">{inline(para.join(' '))}</p>);
+    if (list.length) blocks.push(<ul key={blocks.length} className="mt-3 flex max-w-[70ch] list-disc flex-col gap-1.5 pl-5">{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>);
     para = [];
     list = [];
   };
@@ -33,11 +33,11 @@ export function Markdown({ source }: { source: string }) {
     const h = /^(#{1,3})\s+(.*)$/.exec(line);
     if (h) {
       flush();
-      blocks.push(h[1].length === 1 ? <h1 key={blocks.length} className="text-[clamp(28px,3.6vw,40px)] leading-tight">{inline(h[2])}</h1> : <h2 key={blocks.length} className="mt-7 text-xl">{inline(h[2])}</h2>);
+      blocks.push(h[1].length === 1 ? <h1 key={blocks.length}>{inline(h[2])}</h1> : <h2 key={blocks.length} className="mt-8">{inline(h[2])}</h2>);
       continue;
     }
     const li = /^\s*[-*]\s+(.*)$/.exec(line);
-    if (li) { if (para.length) { const p = para; para = []; blocks.push(<p key={blocks.length} className="mt-3 max-w-[70ch] text-muted">{inline(p.join(' '))}</p>); } list.push(li[1]); continue; }
+    if (li) { if (para.length) { const p = para; para = []; blocks.push(<p key={blocks.length} className="mt-3 max-w-[70ch] ">{inline(p.join(' '))}</p>); } list.push(li[1]); continue; }
     if (list.length) flush();
     para.push(line.trim());
   }

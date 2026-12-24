@@ -1,61 +1,78 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { getBusiness } from '../lib/businesses';
 import { getPlaybook } from '../lib/playbook';
 import { useAgent } from '../lib/useAgent';
-import { PlanBadge } from '../components/Badges';
-import { iconFor } from '../components/icons';
 import { MAX_BUSINESSES, canStart } from '../lib/instances';
 import { useAuth } from '../lib/authctx';
+import { useDesk } from '../lib/deskctx';
+import { saveCopy } from '../lib/deskApi';
 import { changeBusinesses, getBilling, type BillingInfo } from '../lib/agent';
 import { DESK_PROFILES } from '../lib/desk';
-import { businessFee, PREVIEW_BUSINESSES } from '../lib/pricing';
-import { SuiteParts } from './Businesses';
+import { BUSINESS_CAPS, businessFee, deskCapFor, DESK_CAPS, PLANNED_CUT, PREVIEW_BUSINESSES } from '../lib/pricing';
+import { COMMON_PRICES } from '../lib/campaign';
+import { iconFor } from '../components/icons';
+import { shortFor } from '../components/BizCert';
+import { Rosette } from '../components/Rosette';
+import { Notice } from '../components/ui';
+import { NotFoundBody } from './NotFound';
 import catalog from '../data/catalog.json';
+
+const BUY_ERR: Record<string, string> = {
+  payment_failed: 'Stripe could not charge your card, so nothing changed. Update it under Settings, Manage billing.',
+  not_for_sale: 'This business is not for sale yet.',
+  needs_lawyer: 'This business is not for sale until a lawyer has reviewed it.',
+};
 
 export default function BusinessDetail() {
   const { id = '' } = useParams();
   const b = getBusiness(id);
   const { state, start } = useApp();
   const { kickoff } = useAgent();
+  const { reload } = useDesk();
   const nav = useNavigate();
-  const [focus, setFocus] = useState('');
+  const [params] = useSearchParams();
+  const back = params.get('billing');
   const auth = useAuth();
   const [bill, setBill] = useState<BillingInfo | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [buyMsg, setBuyMsg] = useState('');
   const [buying, setBuying] = useState(false);
+  const tries = useRef(0);
   const loadBill = async () => { const r = await getBilling(await auth.token()); if (!('error' in r)) setBill(r); };
   useEffect(() => {
     if (auth.enabled && auth.session) void loadBill();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.session?.user.id]);
 
-  if (!b) {
-    return (
-      <div className="glass p-8">
-        <h1 className="text-3xl">Business not found</h1>
-        <p className="mt-2 text-muted">This business doesn't exist or was removed.</p>
-        <Link to="/businesses" className="btn mt-5">Back to businesses</Link>
-      </div>
-    );
-  }
-
-  const Icon = iconFor(b.icon);
-  const ready = !!getPlaybook(b.id) && !b.placeholder;
+  const copies = Object.entries(state.started).filter(([, i]) => i.bizId === id).sort((x, y) => x[1].at.localeCompare(y[1].at));
   const inUse = Object.keys(state.started).length;
-  const lawyer = DESK_PROFILES[b.id]?.needsLawyer;
-  const fee = businessFee(b.id);
-  const copies = Object.entries(state.started).filter(([, i]) => i.bizId === b.id).sort((x, y) => x[1].at.localeCompare(y[1].at));
-  // With per-business billing on, each running copy of this business needs a paid copy of it. Without it, a small preview allowance in all.
+  // With billing on, each running copy needs a paid copy of this business. Without it, a small preview allowance in all.
   const perBiz = !!(bill?.enabled && bill.perBusiness);
-  const allowed = perBiz ? Number(bill?.ownedByBusiness?.[b.id] ?? 0) : PREVIEW_BUSINESSES;
+  const allowed = perBiz ? Number(bill?.ownedByBusiness?.[id] ?? 0) : PREVIEW_BUSINESSES;
   const used = perBiz ? copies.length : inUse;
   const room = canStart(state.started) && used < allowed;
   const mustBuy = perBiz && used >= allowed;
-  const forSale = fee !== null && (!perBiz || !!bill?.buyable?.includes(b.id));
+
+  // Coming back from Stripe: the payment reaches $TRAT a moment later, so look again until it has.
+  useEffect(() => {
+    if (back !== 'done' || !perBiz || !mustBuy || tries.current >= 20) return;
+    const t = window.setTimeout(() => { tries.current++; void loadBill(); }, 3000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [back, bill]);
+
+  if (!b) return <div className="panel p-7"><NotFoundBody /></div>;
+
+  const Icon = iconFor(b.icon);
+  const p = DESK_PROFILES[b.id];
+  const ready = !!getPlaybook(b.id) && !b.placeholder;
+  const lawyer = p?.needsLawyer;
+  const fee = businessFee(b.id);
+  const forSale = fee !== null && !lawyer && (!perBiz || !!bill?.buyable?.includes(b.id));
+  const cap = DESK_CAPS[b.id]?.leadsPerClientPerMonth;
   const buy = async () => {
     setBuying(true);
     setBuyMsg('');
@@ -63,113 +80,102 @@ export default function BusinessDetail() {
     if ('url' in r) { window.location.assign(r.url); return; }
     setBuying(false);
     setConfirm(false);
-    if ('ok' in r) { setBuyMsg('Paid. Your new business unlocks as soon as Stripe confirms, usually within a minute.'); setTimeout(() => void loadBill(), 4000); }
-    else setBuyMsg(r.error === 'payment_failed' ? 'Stripe could not charge your card, so nothing changed. Update it under Settings > Manage billing.' : 'Stripe could not be reached, so nothing changed. Please try again.');
+    if ('ok' in r) { setBuyMsg('Paid. Your business unlocks as soon as Stripe confirms it, usually within a minute.'); setTimeout(() => void loadBill(), 4000); }
+    else setBuyMsg(BUY_ERR[r.error] ?? 'Stripe could not be reached, so nothing changed. Please try again.');
   };
-
-  const begin = () => {
-    const niche = focus.trim() || undefined;
-    const inst = start(b.id, niche);
+  const begin = async () => {
+    const inst = start(b.id);
     if (!inst) return;
-    setFocus('');
-    void kickoff(inst.id, niche ? { 'Who they want to serve': niche.slice(0, 120) } : undefined, inst);
+    void kickoff(inst.id, undefined, inst);
     nav(`/run/${inst.id}`);
+    if (auth.session) { await saveCopy(await auth.token(), { instanceId: inst.id, bizId: b.id }); void reload(); }
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Link to="/businesses" className="inline-flex w-fit items-center gap-2 font-semibold text-muted no-underline hover:text-fg"><ArrowLeft size={16} aria-hidden /> Businesses</Link>
+    <>
+      <Link to="/businesses" className="inline-flex w-fit items-center gap-2 font-bold no-underline hover:underline"><ArrowLeft size={17} aria-hidden /> All businesses</Link>
+      <div className="grid items-start gap-7 lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr]">
+          <header className="min-w-0">
+            <Icon size={28} aria-hidden />
+            <h1 className="mt-4">{b.name}</h1>
+            <p className="m-0 mt-3 max-w-[58ch] text-[18px] leading-relaxed text-muted">{shortFor(b)} You sell it to {b.category.toLowerCase().replace('hvac', 'HVAC')} for a monthly price you set.</p>
+          </header>
+        <aside className="cert lg:sticky lg:top-2 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Run this business">
+          <Rosette seed={b.id} className="absolute -right-20 -top-20 w-72 max-w-none" />
+          <div className="relative z-[1] p-6">
+            {fee !== null ? <p className="m-0"><span className="num text-[44px] leading-none">${fee}</span> <span className="text-muted">a month for each copy</span></p> : <p className="m-0 text-xl font-bold">Not priced yet</p>}
+            <ul className="rule m-0 mt-5 list-none border-y border-line p-0 text-[15px]">
+              <li className="py-2">Up to {BUSINESS_CAPS.clients} clients in each copy</li>
+              <li className="py-2 tabular">{deskCapFor(b.id).toLocaleString('en-US')} AI messages a month{cap ? `, for up to ${cap} leads per client` : ''}</li>
+              <li className="py-2">One sending inbox of its own</li>
+              <li className="py-2">Cancel any time in Settings</li>
+            </ul>
 
-      {/* Top box. Left empty on purpose beyond the name and icon, so its design can be added here later. */}
-      <header className="glass min-h-[170px] p-6 sm:p-8" style={{ ['--tint' as string]: `var(--plan-${b.plan})` }}>
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-3xl" style={{ background: `color-mix(in srgb, var(--plan-${b.plan}) 22%, transparent)`, color: `var(--plan-${b.plan})` }}><Icon size={28} aria-hidden /></span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3"><h1 className="text-[clamp(26px,3vw,38px)] leading-tight">{b.name}</h1><PlanBadge plan={b.plan} /></div>
-            </div>
-          </div>
-        </div>
-      </header>
+            {back === 'done' && mustBuy && <p className="m-0 mt-4" role="status">Thanks. Waiting for Stripe to confirm the payment…</p>}
+            {back === 'done' && !mustBuy && perBiz && <p className="m-0 mt-4 font-bold" role="status">It's yours. Start it below.</p>}
+            {back === 'cancelled' && <p className="m-0 mt-4" role="status">You left the checkout, so nothing was charged.</p>}
+            {lawyer && <div className="mt-4"><Notice tone="warn" title="Not for sale yet">{lawyer}</Notice></div>}
 
-      <section className="glass p-7">
-        <div className="flex flex-col gap-5">
-          <div>
-            <h2 className="text-xl">What it is</h2>
-            <p className="mt-2 max-w-[70ch] text-muted">{b.tagline} {b.whatCustomerGets}</p>
-          </div>
-          {b.id in catalog.suites && (
-            <div>
-              <h2 className="text-xl">What's in it</h2>
-              <p className="mt-2 max-w-[70ch] text-muted">One business, built in parts for the same shops. Only the part marked running now works today. The others are planned and are not built yet.</p>
-              <div className="mt-3"><SuiteParts bizId={b.id} detailed /></div>
+            <div className="mt-5 flex flex-col gap-2.5">
+              {mustBuy ? (
+                confirm ? (
+                  <>
+                    <p className="m-0">{bill?.subscribed ? `This adds $${fee} a month to your $TRAT bill. Stripe charges your saved card now for the rest of this month.` : `You pay $${fee} a month on Stripe's own page. $TRAT never sees your card.`}</p>
+                    <button className="btn btn-primary btn-lg" disabled={buying} onClick={() => void buy()}>{buying ? 'One moment…' : bill?.subscribed ? `Yes, add it for $${fee} a month` : 'Continue to Stripe'}</button>
+                    <button className="btn" onClick={() => setConfirm(false)}>Not now</button>
+                  </>
+                ) : (
+                  <button className="btn btn-primary btn-lg" disabled={!ready || !forSale || buying} onClick={() => setConfirm(true)}>{lawyer ? 'Waiting for legal review' : !forSale ? 'Not for sale yet' : copies.length ? 'Buy another copy' : 'Buy this business'}</button>
+                )
+              ) : (
+                <button className="btn btn-primary btn-lg" disabled={!ready || !room || !!lawyer} aria-describedby={!room ? 'cap-note' : undefined} onClick={() => void begin()}>
+                  {!ready ? 'Not available yet' : lawyer ? 'Waiting for legal review' : copies.length ? 'Start another copy' : 'Start this business'}
+                </button>
+              )}
+              {buyMsg && <p className="m-0" role="status">{buyMsg}</p>}
+              {ready && !room && !mustBuy && <p id="cap-note" className="m-0 text-sm text-muted">You're using every business your account allows right now. Remove one to start another.</p>}
+              {!perBiz && !lawyer && <p className="m-0 text-sm text-muted">Billing isn't switched on yet, so you can try {Math.min(allowed, MAX_BUSINESSES)} businesses for free. You have {inUse}.</p>}
+              <p className="m-0 text-sm text-muted">No income is promised. You still need clients who decide to pay you.</p>
             </div>
-          )}
-          <div>
-            <h2 className="text-xl">Who does what</h2>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <div className="tile p-4"><h3 className="text-base">You</h3><ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">{catalog.youDo.map((t) => <li key={t}>{t}</li>)}</ul></div>
-              <div className="tile p-4"><h3 className="text-base">The AI</h3><ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">{catalog.aiDoes.map((t) => <li key={t}>{t}</li>)}</ul></div>
-            </div>
-          </div>
-          <div>
-            <h2 className="text-xl">How it works</h2>
-            <ul className="m-0 mt-2 flex list-disc flex-col gap-1.5 pl-5 text-muted">{b.howItMakesMoney.map((t) => <li key={t}>{t}</li>)}</ul>
-          </div>
-          <div>
-            <h2 className="text-xl">What you sell</h2>
-            <p className="mt-2 max-w-[70ch] text-muted">{b.whatYouSell}</p>
-          </div>
-        </div>
-        <div className="mt-7 flex flex-col gap-3 border-t border-line pt-6 sm:max-w-[460px]">
-          {copies.length > 0 && (
-            <div>
-              <h2 className="text-lg">Your copies of this business</h2>
-              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
-                {copies.map(([id, i]) => (
-                  <li key={id} className="tile flex items-center gap-3 p-3">
-                    <span className="min-w-0 flex-1"><span className="font-bold">{i.name}</span>{i.niche && <span className="block truncate text-sm text-muted">Serving: {i.niche}</span>}</span>
-                    <Link to={`/run/${id}`} className="btn">Open</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p className="m-0 text-sm text-muted" aria-live="polite">
-            {perBiz ? `${used} of this business running, ${allowed} paid for.` : `${inUse} of ${Math.min(allowed, MAX_BUSINESSES)} businesses in use while billing is off.`} You can run the same business more than once, each in its own area.
-          </p>
-          <p className="m-0 text-sm">{fee !== null ? <><strong>${fee} a month</strong> for each copy you run.</> : 'Not for sale yet.'} Cancel any time from Settings. Nothing here promises income: you still need clients who decide to pay you.</p>
-          {lawyer && <p className="m-0 text-sm" role="note"><strong>Not for sale yet.</strong> {lawyer}</p>}
-          {b.startQuestion && ready && room && (
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold">{b.startQuestion.label}</span>
-              <input className="field w-full" value={focus} maxLength={120} placeholder={b.startQuestion.placeholder} onChange={(e) => setFocus(e.target.value)} />
-            </label>
-          )}
-          {mustBuy ? (
-            confirm ? (
-              <div className="tile flex flex-col gap-2 p-3">
-                <p className="m-0 text-sm">{bill?.subscribed ? `This adds $${fee} a month to your $TRAT bill. Stripe charges your saved card now for the rest of this month.` : `You'll pay $${fee} a month on Stripe's own page.`}</p>
-                <div className="flex gap-2"><button className="btn btn-primary" disabled={buying} onClick={() => void buy()}>{buying ? 'Working…' : bill?.subscribed ? `Yes, add it for $${fee}/month` : 'Continue to Stripe'}</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button></div>
+
+            {copies.length > 0 && (
+              <div className="mt-5 border-t border-line pt-4">
+                <h3>Yours</h3>
+                <ul className="rule m-0 mt-1 list-none p-0">
+                  {copies.map(([cid, i]) => <li key={cid} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{i.name}</span><Link to={`/run/${cid}`} className="link font-bold">Open</Link></li>)}
+                </ul>
               </div>
-            ) : (
-              <button className="btn btn-primary" disabled={!ready || !!lawyer || !forSale || buying} onClick={() => setConfirm(true)}>{lawyer ? 'Waiting on legal review' : !forSale ? 'Not for sale yet' : `Buy this business, $${fee}/month`}</button>
-            )
-          ) : (
-            <button className="btn btn-primary" disabled={!ready || !room} aria-describedby={!room ? 'cap-note' : undefined} onClick={begin}>
-              {!ready ? 'Not available yet' : copies.length ? 'Start another copy' : 'Start business'}
-            </button>
-          )}
-          {buyMsg && <p className="m-0 text-sm" role="status">{buyMsg}</p>}
-          {ready && !room && !mustBuy && <p id="cap-note" className="m-0 text-sm text-muted">You're using every business your account allows right now. Remove one to start another.</p>}
+            )}
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-col gap-8">
+          <section>
+            <h2>What your client gets</h2>
+            <p className="m-0 mt-2 max-w-[66ch]">{b.whatCustomerGets}</p>
+          </section>
+          <section>
+            <h2>Who does what</h2>
+            <div className="mt-3 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+              <div><h3>The AI</h3><ul className="rule m-0 mt-2 list-none p-0">{catalog.aiDoes.map((t) => <li key={t} className="py-2 text-muted">{t}</li>)}</ul></div>
+              <div><h3>You</h3><ul className="rule m-0 mt-2 list-none p-0">{catalog.youDo.map((t) => <li key={t} className="py-2 text-muted">{t}</li>)}</ul></div>
+            </div>
+          </section>
+          <section>
+            <h2>Where the money goes</h2>
+            <dl className="rule m-0 mt-2">
+              {[
+                ['Your clients pay you', `The monthly price you set, into your own Stripe account. We suggest starting around $${COMMON_PRICES[b.id] ?? 249}. Whether a client pays it is up to them.`],
+                ['You pay $TRAT', `${fee !== null ? `$${fee} a month for each copy you run` : 'A monthly fee for each copy you run'}, plus ${Math.round(PLANNED_CUT * 100)}% of what your clients pay you.`],
+                ['Stripe charges you', "Its normal card fee on each client's payment."],
+              ].map(([k, v]) => <div key={k} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[190px_1fr]"><dt className="font-bold">{k}</dt><dd className="m-0 text-muted">{v}</dd></div>)}
+            </dl>
+          </section>
+          <section>
+            <h2>What can go wrong</h2>
+            <ul className="rule m-0 mt-2 max-w-[70ch] list-none p-0">{b.risks.map((t) => <li key={t} className="py-2.5 text-muted">{t}</li>)}</ul>
+          </section>
         </div>
-      </section>
-
-
-      <section className="glass flex gap-4 !rounded-[22px] p-5" style={{ borderColor: 'color-mix(in srgb, var(--plan-pro) 45%, var(--line))' }}>
-        <TriangleAlert className="mt-0.5 shrink-0" size={20} style={{ color: 'var(--plan-pro)' }} aria-hidden />
-        <p className="m-0"><span className="font-bold">No guarantees.</span> Nothing here predicts what you will earn, and most new businesses earn little or nothing at first. The AI does the work inside the accounts you set up. You create accounts, handle payments and approve anything that goes out in your name.</p>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }

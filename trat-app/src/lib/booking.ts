@@ -1,4 +1,4 @@
-// Booking the 15-minute call: an operator's open times, turned into slots. Shared by the app and the server.
+// Booking the 15-minute call: a user's open times, turned into slots. Shared by the app and the server.
 // Pure functions, erasable TypeScript. Time zones use the platform's Intl data, so no library is needed.
 
 export const SLOT_MIN = 15;

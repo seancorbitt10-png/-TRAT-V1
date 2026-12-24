@@ -62,7 +62,7 @@ export function InboxBell() {
     <>
       <button
         ref={btn}
-        className="btn relative !size-11 !px-0"
+        className="btn btn-icon btn-quiet relative"
         aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox, nothing unread'}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -70,7 +70,7 @@ export function InboxBell() {
       >
         {unread ? <BellRing size={19} aria-hidden /> : <Bell size={19} aria-hidden />}
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--pos)] px-1 text-[11px] font-extrabold leading-5 text-black" aria-hidden>{unread}</span>
+          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--accent-solid)] px-1 text-[11px] font-extrabold leading-5 text-[var(--accent-fg)]" aria-hidden>{unread}</span>
         )}
       </button>
       {open &&
@@ -79,12 +79,12 @@ export function InboxBell() {
             ref={panel}
             role="dialog"
             aria-label="Inbox"
-            className="glass !fixed z-50 flex max-h-[70vh] flex-col !rounded-3xl p-4"
-            style={{ top: pos.top, left: pos.left, width: Math.min(380, window.innerWidth - 24), background: 'color-mix(in srgb, var(--bg) 94%, transparent)' }}
+            className="panel fixed z-50 flex max-h-[70vh] flex-col !border-[var(--line-strong)] p-4 shadow-xl"
+            style={{ top: pos.top, left: pos.left, width: Math.min(380, window.innerWidth - 24) }}
           >
             <div className="flex items-center justify-between gap-3 px-1 pb-2">
               <h2 className="text-lg">Inbox</h2>
-              {unread > 0 && <button className="text-sm underline" onClick={() => markRead()}>Mark all read</button>}
+              {unread > 0 && <button className="link text-sm" onClick={() => markRead()}>Mark all read</button>}
             </div>
             <ul className="scroll-thin m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-0">
               {state.notes.length === 0 && (
@@ -99,9 +99,9 @@ export function InboxBell() {
                       setOpen(false);
                     }}
                     className="tile flex gap-3 p-3 no-underline"
-                    style={n.read ? undefined : { borderColor: 'color-mix(in srgb, var(--pos) 55%, var(--line))' }}
+                    style={n.read ? undefined : { borderColor: 'color-mix(in srgb, var(--plan-pro) 70%, var(--line))' }}
                   >
-                    {n.kind === 'complete' ? <CircleCheck size={18} className="mt-0.5 shrink-0 text-pos" aria-hidden /> : <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${n.read ? 'bg-[var(--fill-strong)]' : 'bg-[var(--pos)]'}`} aria-hidden />}
+                    {n.kind === 'complete' ? <CircleCheck size={18} className="mt-0.5 shrink-0 text-pos" aria-hidden /> : <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${n.read ? 'bg-surface-2' : 'bg-[var(--accent-solid)]'}`} aria-hidden />}
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold text-fg">{n.title}</span>
                       <span className="block text-sm text-muted">{n.body}</span>
@@ -113,11 +113,11 @@ export function InboxBell() {
             </ul>
             <div className="mt-3 border-t border-line px-1 pt-3 text-xs text-muted">
               {perm === 'default' && (
-                <p className="m-0 mb-2">Want a pop-up when a step needs you? <button className="underline" onClick={enableAlerts}>Turn on browser alerts</button> (only while this tab is open).</p>
+                <p className="m-0 mb-2">Want a pop-up when a step needs you? <button className="link" onClick={enableAlerts}>Turn on browser alerts</button> (only while this tab is open).</p>
               )}
               {perm === 'granted' && <p className="m-0 mb-2">Browser alerts are on, while this tab is open.</p>}
               {perm === 'denied' && <p className="m-0 mb-2">Browser alerts are blocked in your browser settings.</p>}
-              <p className="m-0">Email and phone alerts need accounts, which aren't built yet.</p>
+              <p className="m-0">Replies and sign-ups also reach you by email once service email is switched on for this site.</p>
             </div>
           </div>,
           document.body,

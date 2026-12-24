@@ -4,7 +4,7 @@
 // Secrets never leave this module in plain text except into the platform call itself. Erasable TypeScript only.
 import type { Fetch } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
-import { serviceConfig, type UsageEnv } from './usage.ts';
+import { bearer, serviceConfig, type UsageEnv } from './usage.ts';
 import { connectionsKey, seal, type SecretEnv, type Sealed } from './secretbox.ts';
 import { ADAPTERS } from './providers/index.ts';
 
@@ -61,7 +61,7 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 export function supabaseConnStore(env: ConnEnv, doFetch: Fetch): ConnStore {
   const cfg = serviceConfig(env)!;
-  const head = (extra: Record<string, string> = {}) => ({ 'content-type': 'application/json', apikey: cfg.key, authorization: 'Bearer ' + cfg.key, ...extra });
+  const head = (extra: Record<string, string> = {}) => ({ 'content-type': 'application/json', apikey: cfg.key, ...bearer(cfg.key), ...extra });
   const rest = async (method: string, path: string, body?: unknown, extra?: Record<string, string>) => {
     const r = await doFetch(cfg.url + '/rest/v1/' + path, { method, headers: head(extra), body: (body === undefined ? undefined : JSON.stringify(body)) as never });
     let json: any = null;

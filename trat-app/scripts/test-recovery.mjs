@@ -96,13 +96,13 @@ r = await handleShopRequest({ method: 'POST', ip: '4.4.4.4', body: good }, svcEn
 ok(r.status === 429, 'per-IP limit');
 r = await handleShopRequest({ method: 'GET', ip: '5.5.5.5', body: good }, svcEnv, f);
 ok(r.status === 405, 'GET refused');
-// operator's leads
+// user's leads
 f = db();
 r = await handleLeads({ method: 'GET', token: 'bad' }, svcEnv, f);
 ok(r.status === 401, 'leads need sign-in');
 r = await handleLeads({ method: 'GET', token: 'good' }, svcEnv, f);
 const rd = f.calls.find((c) => c.url.includes('shop_requests'));
-ok(r.status === 200 && r.body.leads.length === 1 && rd.url.includes('assigned_to=eq.u1') && rd.init.headers.authorization === 'Bearer good' && rd.init.headers.apikey === 'anon', 'leads read with the operator\'s own token, only theirs');
+ok(r.status === 200 && r.body.leads.length === 1 && rd.url.includes('assigned_to=eq.u1') && rd.init.headers.authorization === 'Bearer good' && rd.init.headers.apikey === 'anon', 'leads read with the user\'s own token, only theirs');
 ok((await handleLeads({ method: 'GET', token: 'good' }, {}, f)).body.error === 'not_configured', 'leads off until sign-in is set up');
 
 // ---- phone lines: signatures
@@ -193,7 +193,7 @@ store = memStore(); f = twilio();
 m = await handleSms(await signed('/api/twilio?event=sms', { ...params, To: '+10000000000' }), lineEnv, f, store);
 ok(!f.calls.length && !m.twiml.includes('<Message>'), 'unknown line answers nothing');
 
-// operator line settings
+// user line settings
 f = db();
 r = await handleMyLines({ method: 'POST', token: 'good', body: { id: '123e4567-e89b-12d3-a456-426614174000', shop: { name: 'x' }, alert_phone: '+16785550111' } }, svcEnv, f);
 ok(r.status === 400 && r.body.error === 'setup_incomplete', 'line needs a complete setup');
@@ -201,7 +201,7 @@ r = await handleMyLines({ method: 'POST', token: 'good', body: { id: '123e4567-e
 ok(r.status === 400 && r.body.error === 'bad_alert_phone', 'alert phone must be a full number');
 r = await handleMyLines({ method: 'POST', token: 'good', body: { id: '123e4567-e89b-12d3-a456-426614174000', shop: full, alert_phone: '+1 678 555 0111', enabled: true, number: '+1999' } }, svcEnv, f);
 const patch = f.calls.find((c) => c.init.method === 'PATCH');
-ok(r.status === 200 && patch.url.includes('user_id=eq.u1') && Object.keys(JSON.parse(patch.init.body)).sort().join() === 'alert_phone,shop' && patch.init.headers.authorization === 'Bearer good', 'operator saves only setup and alert phone, on their own line, with their own token');
+ok(r.status === 200 && patch.url.includes('user_id=eq.u1') && Object.keys(JSON.parse(patch.init.body)).sort().join() === 'alert_phone,shop' && patch.init.headers.authorization === 'Bearer good', 'user saves only setup and alert phone, on their own line, with their own token');
 ok((await handleMyLines({ method: 'GET', token: 'bad' }, svcEnv, f)).status === 401, 'lines need sign-in');
 
 // Vercel's Hobby plan refuses a deployment with more than 12 functions (found on the Dec 17 preview).

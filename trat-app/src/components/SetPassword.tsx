@@ -1,13 +1,13 @@
-import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { updatePassword } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
+import { PasswordField } from './PasswordField';
+import { PublicShell, Sheet } from './PublicShell';
 
 /** Shown after someone opens a password reset link: they are signed in by the link, and choose a new password here. */
 export function SetPassword() {
   const { session, endRecovery } = useAuth();
   const [pw, setPw] = useState('');
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -23,22 +23,16 @@ export function SetPassword() {
   };
 
   return (
-    <div className="grid min-h-full place-items-center p-4">
-      <form className="glass w-full max-w-[420px] p-7" onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
-        <h1 className="text-3xl font-black tracking-[-0.04em]">Choose a new password</h1>
-        <p className="mt-4 text-muted">You opened a reset link for {session?.user.email || 'your account'}. Pick a new password to finish.</p>
-        <label className="mt-4 block">
-          <span className="mb-1 block text-sm font-semibold">New password (8 or more characters)</span>
-          <span className="flex gap-2">
-            <input className="field w-full" type={show ? 'text' : 'password'} autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
-            <button type="button" className="btn shrink-0" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
-              {show ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-            </button>
-          </span>
-        </label>
-        {err && <p className="m-0 mt-4 text-sm font-semibold" role="alert" style={{ color: 'var(--neg, #ff6b6b)' }}>{err}</p>}
-        <button className="btn btn-primary mt-5 w-full" disabled={busy}>{busy ? 'One moment...' : 'Save new password'}</button>
-      </form>
-    </div>
+    <PublicShell seed="password">
+      <Sheet className="mx-auto max-w-[480px]">
+        <form onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
+          <h1 className="text-[34px]">Choose a new password</h1>
+          <p className="m-0 mb-6 mt-3 text-muted">For {session?.user.email || 'your account'}. You're signed in as soon as it's saved.</p>
+          <PasswordField label="New password (8 or more characters)" value={pw} onChange={setPw} autoComplete="new-password" autoFocus />
+          {err && <p className="m-0 mt-4 font-bold text-neg" role="alert">{err}</p>}
+          <button className="btn btn-primary btn-lg mt-6 w-full" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        </form>
+      </Sheet>
+    </PublicShell>
   );
 }
