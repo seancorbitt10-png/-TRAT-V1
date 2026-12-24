@@ -1,9 +1,9 @@
-// Booking the 15-minute call. Operators set their open times; a shop owner picks a slot on the public page
+// Booking the 15-minute call. Users set their open times; a shop owner picks a slot on the public page
 // hellostrat.com/#/book/<slug>. Folded into /api/leads with ?op= because the Hobby plan allows 12 functions.
-// Nothing is emailed: the booking shows in the operator's app. Erasable TypeScript only (node tests import it directly).
+// Nothing is emailed: the booking shows in the user's app. Erasable TypeScript only (node tests import it directly).
 import type { Fetch, Result } from './provider.ts';
 import { verifyUser, type AuthEnv } from './auth.ts';
-import { serviceConfig, type UsageEnv } from './usage.ts';
+import { bearer, serviceConfig, type UsageEnv } from './usage.ts';
 import { BL, cleanPage, openSlots, type BookingPage } from '../src/lib/booking.ts';
 
 export type BookingEnv = AuthEnv & UsageEnv & { BOOKING_PAUSED?: string };
@@ -15,7 +15,7 @@ export const resetBookingLimits = () => ipHits.clear();
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '');
 const EMAIL = /^[^\s@<>(),;:"]{1,64}@[^\s@<>(),;:"]{1,180}\.[a-z]{2,24}$/i;
 type Svc = { url: string; key: string };
-const head = (s: Svc, extra: Record<string, string> = {}) => ({ apikey: s.key, authorization: 'Bearer ' + s.key, 'content-type': 'application/json', ...extra });
+const head = (s: Svc, extra: Record<string, string> = {}) => ({ apikey: s.key, ...bearer(s.key), 'content-type': 'application/json', ...extra });
 
 async function get<T>(doFetch: Fetch, s: Svc, path: string): Promise<T[] | null> {
   try {
@@ -102,7 +102,7 @@ async function book(ip: string, raw: unknown, env: BookingEnv, doFetch: Fetch, n
   return { status: 200, body: { ok: true, start: new Date(at).toISOString(), name: row.name, tz: row.tz } };
 }
 
-/** GET ?op=booking: the signed-in operator's page and upcoming bookings. */
+/** GET ?op=booking: the signed-in user's page and upcoming bookings. */
 async function mine(token: string, env: BookingEnv, doFetch: Fetch, now: number): Promise<Result> {
   const s = serviceConfig(env);
   if (!s) return { status: 503, body: { error: 'not_configured' } };
@@ -114,7 +114,7 @@ async function mine(token: string, env: BookingEnv, doFetch: Fetch, now: number)
   return { status: 200, body: { page: rows[0] ? toPage(rows[0]) : null, bookings: list } };
 }
 
-/** POST ?op=booking-save: the signed-in operator saves their page. A link someone else uses is refused. */
+/** POST ?op=booking-save: the signed-in user saves their page. A link someone else uses is refused. */
 async function save(token: string, raw: unknown, env: BookingEnv, doFetch: Fetch): Promise<Result> {
   const s = serviceConfig(env);
   if (!s) return { status: 503, body: { error: 'not_configured' } };
@@ -139,7 +139,7 @@ async function save(token: string, raw: unknown, env: BookingEnv, doFetch: Fetch
   return { status: 200, body: { ok: true, page: p } };
 }
 
-/** POST ?op=booking-cancel: the operator cancels one of their bookings. */
+/** POST ?op=booking-cancel: the user cancels one of their bookings. */
 async function cancel(token: string, raw: unknown, env: BookingEnv, doFetch: Fetch): Promise<Result> {
   const s = serviceConfig(env);
   if (!s) return { status: 503, body: { error: 'not_configured' } };

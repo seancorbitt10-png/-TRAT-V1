@@ -42,7 +42,7 @@ const screen = read('../src/components/AuthScreen.tsx');
 ok(/role="tablist"/.test(screen) && /Create account/.test(screen) && /Sign in/.test(screen), 'Create account and Sign in are both in plain view');
 ok(/signedInHereBefore\(\)/.test(screen), 'a new device opens on Create account');
 ok(/setMode\('in'\)/.test(screen), 'after sign-up, the screen moves to Sign in');
-ok(/Show password/.test(screen), 'password can be shown to check for typos');
+ok(/<PasswordField/.test(screen) && /Show password/.test(read('../src/components/PasswordField.tsx')), 'password can be shown to check for typos');
 const authFile = read('../src/lib/auth.ts');
 ok(/redirect_to=/.test(authFile), 'email links come back to this site');
 const ctx = read('../src/lib/authctx.tsx');

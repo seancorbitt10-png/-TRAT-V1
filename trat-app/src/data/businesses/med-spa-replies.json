@@ -14,160 +14,185 @@
     "min": 0,
     "max": 10
   },
-  "setupHours": 2,
+  "setupHours": 1,
   "skill": "novice",
   "startQuestion": {
     "label": "Where are the med spas you want to serve?",
     "placeholder": "For example: around Woodstock, GA"
   },
   "whatYouSell": "An AI front desk for med spas. Every consult request that reaches the spa's email or forms gets a friendly reply within minutes, with the spa's own booking link, and up to three polite follow-ups. It never gives medical advice and never quotes a price the spa did not list. You find the spas, set the price and keep the owner happy; $TRAT runs the AI.",
-  "whatCustomerGets": "People who ask about a treatment hear back within minutes instead of the next day, get the spa's booking link, and get a reminder or two if they go quiet. The owner gets an alert for every request and a monthly summary.",
+  "whatCustomerGets": "People who ask about a treatment hear back within minutes, get the spa's booking link, and get a reminder or two if they go quiet. The owner gets an alert for every request.",
   "howItMakesMoney": [
-    "Med spas pay you a monthly fee you set, through your own Stripe payment link.",
-    "$TRAT's fee for running the business is on your $TRAT bill, separate from what your clients pay you.",
-    "The AI finds prospects, writes and sends your cold email once sending is on, answers replies and runs the service. You approve what goes out in your name."
+    "Med spas pay you a monthly price you set, by card, into your own Stripe account.",
+    "$TRAT takes 10% of each client payment and a monthly fee for each copy you run.",
+    "The AI looks for clients, sends the emails you approved, answers replies and does the daily work."
   ],
   "risks": [
     "Cold email gets few replies. Expect to contact many businesses for each one that signs up, and some areas may not work at all.",
-    "Email sending, Google Maps search and the AI each need keys on $TRAT's side. Until they are added, the agent drafts and you send.",
-    "Med spas are medical practices. A lawyer has to review the service, including whether a HIPAA business associate agreement is needed, before you charge anyone. The business stays flagged until then.",
+    "A new sending inbox needs about two weeks of warm-up, so the first emails go out later than the day you start.",
+    "Med spas are medical practices. A lawyer has to review the service, including whether a HIPAA business associate agreement is needed, before you charge anyone. It stays closed until then.",
     "Many requests come through Instagram or Facebook messages. The desk only answers what reaches the spa's email or forms; it does not read social inboxes yet.",
     "The AI can get things wrong. It only uses the client's own details, never invents prices, and passes anything urgent or unclear to the owner."
   ],
   "steps": [
     {
       "id": "area",
-      "title": "Pick your area and niche",
-      "who": "trat",
-      "minutes": 15,
-      "automation": "api",
+      "title": "Choose where it looks for clients",
+      "who": "you",
+      "minutes": 2,
+      "automation": "manual",
+      "gate": "info",
+      "why": "Only you know where you want to work.",
       "instructions": [
-        "Asks where you want to work and which kinds of med spas to start with.",
-        "Suggests one area and why it fits.",
-        "Saves the area so every later step uses it."
+        "Pick your state.",
+        "Add cities or ZIP codes if you want a smaller area."
       ],
-      "doneWhen": "You have one area to start in."
+      "doneWhen": "Your area is saved."
     },
     {
-      "id": "list",
-      "title": "Find med spas to contact",
-      "who": "trat",
-      "minutes": 20,
-      "automation": "partial",
+      "id": "close",
+      "title": "Choose how clients sign up",
+      "who": "you",
+      "minutes": 5,
+      "automation": "manual",
+      "gate": "info",
+      "why": "It is your time, so it is your choice.",
       "instructions": [
-        "Searches Google Maps for med spas in your area and ranks them by fit.",
-        "Skips businesses another $TRAT operator is already talking to for this business.",
-        "Adds the ones you pick to your Prospects list. Nobody is contacted yet."
+        "Pick a 15-minute call with you, which we recommend, or fully by AI.",
+        "If you pick the call, choose the days and hours people can book."
       ],
-      "doneWhen": "At least twenty prospects are on your list.",
-      "note": "Needs the Google Places key on $TRAT's side. Until then the agent gives you search phrases and organizes what you find."
+      "doneWhen": "Your choice is saved."
+    },
+    {
+      "id": "price",
+      "title": "Set what clients pay you",
+      "who": "you",
+      "minutes": 2,
+      "automation": "manual",
+      "gate": "info",
+      "why": "The business is yours, so you set the price.",
+      "instructions": [
+        "Type a monthly price. A suggested one is filled in.",
+        "Check what is left for you after $TRAT's 10%, shown under the price."
+      ],
+      "doneWhen": "Your price is saved."
     },
     {
       "id": "sender",
-      "title": "Add your sender details",
+      "title": "Add your name and mailing address",
       "who": "you",
-      "minutes": 10,
+      "minutes": 3,
       "automation": "manual",
       "gate": "info",
-      "why": "Cold email must name the real sender and a physical mailing address, and only you know yours.",
+      "why": "US email law requires a real sender and address, and only you know yours.",
       "instructions": [
-        "Open Prospects and fill in Your email details.",
-        "Add your name, business name and a mailing address you can receive mail at.",
-        "Add your payment link and sign-up link once you have them."
+        "Add your name and your business name.",
+        "Add an address where you can get mail. A PO box works."
       ],
-      "doneWhen": "Your email details are saved."
+      "doneWhen": "Your details are saved."
     },
     {
       "id": "reach",
-      "title": "Approve your email sequence",
+      "title": "Approve your three emails",
       "who": "you",
-      "minutes": 20,
+      "minutes": 10,
       "automation": "manual",
       "gate": "approval",
-      "why": "Every email goes out in your name to real business owners, so you approve the words before anything is sent.",
-      "instructions": [
-        "Read the first email and the two follow-ups the AI wrote for each prospect.",
-        "Edit anything that does not sound like you.",
-        "Approve the sequence. Once sending is on, emails go out on schedule with an unsubscribe link.",
-        "Only business addresses are emailed, never personal ones."
-      ],
-      "doneWhen": "Your first sequence is approved.",
+      "why": "They go out in your name to real business owners.",
       "faq": [
         {
           "q": "What if an owner asks me to stop?",
-          "a": "Their address is unsubscribed at once and nobody using $TRAT emails them about this business again."
+          "a": "Their address is unsubscribed at once, and nobody using $TRAT emails them again."
         },
         {
           "q": "Do I have to send the emails myself?",
-          "a": "Not once sending is on. Until then, copy each email, send it from your own inbox and press I sent it."
+          "a": "No, once sending is switched on. Until then you can copy each email from the Prospects page and send it from your own inbox."
         }
-      ]
+      ],
+      "instructions": [
+        "Read the first email and the two follow-ups.",
+        "Change anything that does not sound like you, or have the AI write new ones.",
+        "Approve them once. They go to every company with its name filled in."
+      ],
+      "doneWhen": "Your emails are approved."
+    },
+    {
+      "id": "list",
+      "title": "Find med spas",
+      "who": "trat",
+      "minutes": 5,
+      "automation": "api",
+      "instructions": [
+        "Picks med spas in your area from an open list of US businesses.",
+        "Skips companies that someone else on $TRAT is writing to.",
+        "Finds the public business email on their website."
+      ],
+      "doneWhen": "Companies are on your list every weekday."
     },
     {
       "id": "replies",
       "title": "Answer replies",
       "who": "trat",
-      "minutes": 10,
+      "minutes": 5,
       "automation": "api",
       "instructions": [
-        "Sorts every reply: interested, question, not interested or unsubscribe.",
-        "Unsubscribes are honored at once and the follow-ups stop.",
-        "Writes an answer to each question and sends interested owners your payment link and sign-up form, after you approve it."
+        "Sorts every reply: interested, a question, not interested or unsubscribe.",
+        "Stops the follow-ups as soon as someone answers.",
+        "Writes an answer for you to send, or sends it if you let it."
       ],
-      "doneWhen": "Every reply has an answer or a closed status."
+      "doneWhen": "Every reply has an answer or is closed."
     },
     {
       "id": "payment",
-      "title": "Make your payment link",
+      "title": "Connect Stripe",
       "who": "you",
-      "minutes": 20,
+      "minutes": 10,
       "automation": "manual",
       "gate": "billing",
-      "why": "Clients pay you directly through your own Stripe account, and only you can set your price and open that account.",
-      "instructions": [
-        "Open Stripe and create a Payment Link for your monthly price.",
-        "Copy the link.",
-        "Paste it into Your email details on the Prospects page."
-      ],
+      "why": "Clients pay you, so the Stripe account has to be yours.",
       "link": {
-        "label": "Stripe Payment Links",
-        "url": "https://dashboard.stripe.com/payment-links"
+        "label": "About Stripe accounts",
+        "url": "https://docs.stripe.com/connect"
       },
-      "doneWhen": "Your payment link is saved."
+      "instructions": [
+        "Open Clients and press Connect Stripe.",
+        "Fill in your details on Stripe. It asks for your ID and bank account."
+      ],
+      "doneWhen": "The Clients page says Stripe is connected."
     },
     {
       "id": "onboard",
       "title": "Set up each new client",
       "who": "trat",
-      "minutes": 15,
+      "minutes": 5,
       "automation": "api",
       "instructions": [
-        "Sends the med spa a short sign-up form for their business details.",
-        "Builds their desk from those details only.",
-        "Gives them their lead forwarding address and runs a test lead with them."
+        "The med spa fills in their details on your sign-up page and pays there.",
+        "Answers their customers from those details only.",
+        "Tells you when someone signs up."
       ],
-      "doneWhen": "The client's desk answered a test lead."
+      "doneWhen": "The client is live."
     },
     {
       "id": "connect",
       "title": "Connect the client's consult requests",
       "who": "trat",
-      "minutes": 15,
+      "minutes": 10,
       "automation": "partial",
       "instructions": [
-        "Sends the med spa plain steps to forward their consult requests to the desk.",
-        "Checks that the first real one arrived and was answered.",
-        "Tells you if nothing has arrived after two days."
+        "Gives the client an address of their own for their consult requests.",
+        "The client sets their website form or lead emails to forward to it.",
+        "You can try it with a test message from the Clients page."
       ],
-      "doneWhen": "A real lead was answered."
+      "doneWhen": "A real request was answered."
     }
   ],
   "whatItTakes": {
     "needs": [
-      "Approving your email sequences and the AI's answers to interested owners.",
-      "A Stripe account and payment link for your clients.",
-      "A short check-in with each med spa every month.",
-      "Following email rules: real sender details, a working unsubscribe, and opt-outs honored at once."
+      "About half an hour to set it up: your state, your price, your mailing address and your emails.",
+      "A 15-minute call with each owner who is interested, if you choose that way. We recommend it.",
+      "A Stripe account, so clients can pay you.",
+      "Following email rules: a real sender and address, a working unsubscribe, and stopping at once when someone asks."
     ]
   },
   "ongoing": [
@@ -185,7 +210,7 @@
       "task": "Find new prospects and send approved cold email",
       "who": "trat",
       "automation": "partial",
-      "note": "Sending turns on once $TRAT's email key is added."
+      "note": "Starts once sending is switched on for the site and your inbox is warmed up."
     },
     {
       "task": "Answer prospect replies",
@@ -204,7 +229,7 @@
   },
   "selling": {
     "channel": "outreach",
-    "summary": "Cold email to med spas, then a live demo: send a test consult request to the spa's own address and show the owner the reply that came back."
+    "summary": "Cold email to med spas, then a 15-minute call with the owner or your sign-up page, whichever you choose."
   },
   "apis": [
     {
@@ -214,28 +239,34 @@
       "url": "https://platform.openai.com/docs/"
     },
     {
-      "platform": "Resend (email)",
+      "platform": "Resend (service email)",
       "access": "open",
-      "what": "Sends and receives the desk's email and your cold email. Run by $TRAT.",
+      "what": "Receives the client's requests and answers their customers. Run by $TRAT. Never used for cold email, which Resend does not allow.",
       "url": "https://resend.com/docs/introduction"
     },
     {
-      "platform": "Google Places",
+      "platform": "Dedicated inboxes",
       "access": "open",
-      "what": "Finds med spas in your area for your prospect list. Run by $TRAT.",
-      "url": "https://developers.google.com/maps/documentation/places/web-service/text-search"
+      "what": "Send your first emails to companies and receive their replies. One is in the fee. Run by $TRAT.",
+      "url": "https://www.mailforge.ai/"
+    },
+    {
+      "platform": "Overture Maps (open data)",
+      "access": "open",
+      "what": "The list of med spas the AI picks from. Free to keep and use.",
+      "url": "https://docs.overturemaps.org/guides/places/"
     },
     {
       "platform": "Stripe (your own account)",
       "access": "open",
-      "what": "Your clients pay you through your own payment link.",
-      "url": "https://dashboard.stripe.com/payment-links"
+      "what": "Your clients pay you by card. You connect it from the Clients page.",
+      "url": "https://docs.stripe.com/connect"
     }
   ],
   "approvals": [
-    "Your cold email sequence before it is sent",
-    "The AI's answers to interested owners",
-    "Each client's details before their desk goes live"
+    "Your three emails, before any of them is sent",
+    "The AI's answers to interested owners, unless you let it answer by itself",
+    "Taking a client live, unless they paid on your sign-up page"
   ],
   "compliance": [
     {
@@ -279,32 +310,24 @@
   "evidenceStrength": "mixed",
   "milestones": [
     {
-      "id": "area",
-      "label": "Area chosen",
-      "hint": "You know where you work.",
+      "id": "emails",
+      "label": "Emails approved",
+      "hint": "Your setup is done.",
       "kind": "setup",
       "typical": "Day 1",
-      "afterStep": "area"
+      "afterStep": "reach"
     },
     {
       "id": "list",
-      "label": "First prospects listed",
-      "hint": "Twenty prospects on your list.",
-      "kind": "setup",
-      "typical": "Day 1",
-      "afterStep": "list"
-    },
-    {
-      "id": "emails",
-      "label": "First sequence approved",
-      "hint": "Your cold email is ready to go.",
+      "label": "First companies emailed",
+      "hint": "Your first emails went out.",
       "kind": "launch",
-      "afterStep": "reach"
+      "afterStep": "list"
     },
     {
       "id": "client",
       "label": "First client live",
-      "hint": "A client's desk answered a lead.",
+      "hint": "The AI answered a client's customer.",
       "kind": "traction",
       "afterStep": "onboard"
     },
@@ -315,7 +338,7 @@
       "kind": "revenue"
     }
   ],
-  "slotRule": "Each prospect can be worked by one $TRAT operator per business at a time. Once an operator emails a business, it is hidden from other operators of the same business for 60 days, and for as long as it stays their client.",
+  "slotRule": "Only one $TRAT user writes to a company about the same business. After an email, that company is off limits to others for 180 days, and no company hears from anyone on $TRAT about any business more than once in 30 days.",
   "demandSignal": false,
   "testedIn": [],
   "placeholder": false

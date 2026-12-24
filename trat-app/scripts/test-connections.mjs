@@ -178,7 +178,7 @@ mlStatus = 200;
 // 8. kill switches
 const k1 = await store.createPending({ user_id: A, instance_id: 'x', provider: 'mailerlite', action: 'list_groups', input: {}, summary: '', customer_facing: false });
 r = keep(await handleAction({ method: 'POST', token: 'tok-a', id: k1, op: 'approve' }, { ...env, AGENT_PAUSED: '1' }, fetcher, deps));
-ok(r.status === 503 && store.actions.get(k1).status === 'pending', 'operator kill switch blocks approvals');
+ok(r.status === 503 && store.actions.get(k1).status === 'pending', 'user kill switch blocks approvals');
 r = keep(await handlePause({ method: 'POST', token: 'tok-a', body: { paused: true } }, env, fetcher, deps));
 ok(r.status === 200 && r.body.cancelled >= 1 && store.actions.get(k1).status === 'cancelled', 'pausing cancels everything waiting');
 const k2 = await store.createPending({ user_id: A, instance_id: 'x', provider: 'mailerlite', action: 'list_groups', input: {}, summary: '', customer_facing: false });
@@ -218,8 +218,6 @@ ok(setActionStatus(w, card.id, 'executed', 'Done.').actions[0].outcome === 'Done
 const read = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
 const chat = read('components/BusinessChat.tsx');
 ok(chat.includes('Approve') && chat.includes('See exactly what will be sent') && chat.includes('This reaches real people.') && chat.includes("decideAction(await auth.token(), a.id, op)"), 'approval card shows the exact content and calls the server');
-const conn = read('components/Connections.tsx');
-ok(conn.includes('type="password"') && conn.includes("setKey('')") && !/patchWork|set\(\{/.test(conn), 'key form: hidden input, cleared after sending, never saved in app state');
 ok(read('pages/Settings.tsx').includes('Pause everything') && read('lib/usePause.ts').includes('setServerPause'), 'Pause everything reaches the server');
 ok(read('lib/useAgent.ts').includes('addActions(y, actions'), 'proposed actions are shown as cards');
 

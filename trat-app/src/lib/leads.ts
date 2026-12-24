@@ -1,4 +1,4 @@
-// Browser side of lead supply: shops that asked $TRAT for missed-call help, and the operator's own leads.
+// Browser side of enquiries: shop owners who asked $TRAT for a service, and the ones passed to this user.
 
 export interface Lead {
   id: string;
@@ -11,6 +11,14 @@ export interface Lead {
   trade: string;
   area: string;
   message: string;
+  business_id?: string;
+  state?: string;
+  website?: string;
+  instance_id?: string;
+  assigned_at?: string;
+  price_cents?: number;
+  report?: string;
+  credited_at?: string | null;
 }
 
 export async function getLeads(token: string): Promise<{ leads: Lead[] } | { error: string }> {
@@ -29,6 +37,12 @@ export interface ShopRequestForm {
   area: string;
   message: string;
   consent: boolean;
+  business_id: string;
+  state: string;
+  website: string;
+  /** Where the visit came from, and whether that was a paid ad. */
+  source: string;
+  ad: boolean;
   /** Hidden from people. Bots fill it in. */
   company_site: string;
 }

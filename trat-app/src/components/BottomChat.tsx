@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
-import { ChevronUp, SendHorizontal, Sparkles } from 'lucide-react';
+import { ChevronUp, SendHorizontal } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { pickInstance } from '../lib/instances';
 import { useBusy } from '../lib/busy';
@@ -8,7 +8,7 @@ import { useAgent } from '../lib/useAgent';
 import { emptyWork } from '../lib/work';
 import { useOnline } from '../lib/online';
 
-/** The agent chat bar. Always on screen. It talks to the running copy you are looking at, or else the one you started most recently. */
+/** The agent chat bar. On every page once a business is running. It talks to the running copy you are looking at, or else the one you started most recently. */
 export function BottomChat() {
   const { state } = useApp();
   const { pathname } = useLocation();
@@ -31,36 +31,37 @@ export function BottomChat() {
     void send(bizId, v);
   };
 
+  // Nobody to talk to before a business is running, so there is no bar taking up the screen.
+  if (!b) return null;
   return (
-    <form className="glass shrink-0 !rounded-[24px] p-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      {b && recent.length > 0 && (
-        <div className="mb-2 px-1">
-          <button type="button" className="inline-flex items-center gap-1 px-2 pb-1 text-xs text-muted" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <ChevronUp size={13} className={open ? 'rotate-180' : ''} aria-hidden /> {b.name} Chat
-          </button>
-          {open && (
-            <div role="log" aria-live="polite" className="scroll-thin flex max-h-[26vh] flex-col gap-2 overflow-y-auto pr-1">
-              {recent.map((m) => (
-                <p key={m.id} className={`m-0 max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-[15px] leading-snug ${m.role === 'user' ? 'self-end bg-[var(--fill-strong)]' : 'self-start border border-line bg-[var(--fill)]'}`}>{m.text}</p>
-              ))}
-              {busy && <p className="m-0 px-2 text-sm text-muted" role="status">Working on it...</p>}
-            </div>
+    <form className="shrink-0 border-t border-line bg-surface px-4 py-2 sm:px-7 lg:px-10 lg:py-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <div className="mx-auto max-w-[1100px]">
+        {recent.length > 0 && open && (
+          <div role="log" aria-live="polite" className="scroll-thin mb-2 flex max-h-[26vh] flex-col gap-2 overflow-y-auto pr-1 pt-1">
+            {recent.map((m) => (
+              <p key={m.id} className={`m-0 max-w-[88%] whitespace-pre-wrap rounded-lg px-4 py-2 leading-snug ${m.role === 'user' ? 'self-end bg-surface-2' : 'self-start border border-line'}`}><span className="sr-only">{m.role === 'user' ? 'You: ' : 'Agent: '}</span>{m.text}</p>
+            ))}
+            {busy && <p className="m-0 px-2 text-sm text-muted" role="status">Working on it...</p>}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          {recent.length > 0 && (
+            <button type="button" className="btn btn-icon btn-quiet shrink-0" aria-label={open ? 'Hide the last messages' : 'Show the last messages'} aria-expanded={open} onClick={() => setOpen(!open)}>
+              <ChevronUp size={20} className={open ? 'rotate-180' : ''} aria-hidden />
+            </button>
           )}
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            disabled={!bizId || off}
+            placeholder={state.paused ? 'Paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : `Ask your agent about ${b.name}`}
+            aria-label={`Message your agent about ${b.name}`}
+            autoComplete="off"
+            className="field min-w-0 flex-1"
+          />
+          <button type="submit" className="btn btn-icon shrink-0" aria-label="Send message" disabled={!bizId || busy || off}><SendHorizontal size={18} /></button>
         </div>
-      )}
-      <div className="flex items-center gap-2 rounded-2xl border border-line bg-[var(--fill)] px-3">
-        <Sparkles size={20} className="text-muted" aria-hidden />
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={1000}
-          disabled={!bizId || off}
-          placeholder={state.paused ? 'Everything is paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : b ? `Message your agent about ${b.name}...` : 'Start a business and your agent will work on it with you'}
-          aria-label="Message your agent"
-          autoComplete="off"
-          className="h-12 min-w-0 flex-1 bg-transparent px-2 outline-none placeholder:text-faint disabled:cursor-not-allowed"
-        />
-        <button type="submit" className="btn btn-primary !size-10 !px-0" aria-label="Send message" disabled={!bizId || busy || off}><SendHorizontal size={18} /></button>
       </div>
     </form>
   );

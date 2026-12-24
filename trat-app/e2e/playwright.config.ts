@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 30_000,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4319', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:4319', trace: 'retain-on-failure', launchOptions: process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--headless=shell'] } : {} },
   // Sign-in stays off: the Supabase variables are blanked so the app runs on this device only.
   webServer: { command: 'npx vite --port 4319 --strictPort', cwd: '..', url: 'http://localhost:4319', reuseExistingServer: false, env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' } },
   projects: [

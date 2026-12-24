@@ -115,7 +115,7 @@ export async function handleAction(req: { method: string; token?: string; id: st
     return { status: 200, body: { status: 'rejected' } };
   }
 
-  // Kill switches: the operator's, then the person's own. A paused person's waiting actions are cancelled.
+  // Kill switches: the user's, then the person's own. A paused person's waiting actions are cancelled.
   if (env.AGENT_PAUSED === '1') return { status: 503, body: { error: 'paused' } };
   const paused = await store.paused(user);
   if (paused === null) return { status: 503, body: { error: 'store_unavailable' } };

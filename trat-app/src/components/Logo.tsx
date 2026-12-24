@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import logoSrc from '../assets/logo.webp';
 
 // The logo file is a gold "$" on a black square. Make the black transparent and crop to the glyph once,
@@ -76,16 +76,21 @@ export function useLogo() {
   return l;
 }
 
-/** The "$" mark followed by TRAT. */
+/** TRAT in the logo's own letters (Lexend, extra bold), drawn as a shape so the app does not have to load that font. */
+const WORD = { w: 2819, h: 700, em: 1000, d: 'M243 700V171H31V0H660V171H441V700ZM784 700V0H1107Q1178 0 1234 29Q1290 58 1321 108Q1353 158 1353 223Q1353 293 1321 347Q1290 401 1234 432Q1178 462 1107 462H970V700ZM1159 700 981 384 1184 359 1382 700ZM970 320H1080Q1106 320 1124 309Q1141 299 1150 281Q1160 262 1160 237Q1160 213 1150 195Q1140 178 1121 169Q1101 159 1072 159H970ZM1404 700 1683 0H1843L2120 700H1923L1803 375Q1793 348 1785 325Q1777 302 1770 280Q1763 258 1757 235Q1750 212 1745 185L1777 184Q1771 213 1764 236Q1758 259 1751 280Q1744 301 1735 324Q1727 347 1717 375L1597 700ZM1540 584 1599 444H1923L1978 584ZM2361 700V171H2149V0H2778V171H2559V700Z' };
+
+/** The gold "$" mark followed by TRAT, exactly as Sean set it. It is made for a dark ground, so it always sits on pine. */
 export function Logo({ size = 30 }: { size?: number }) {
   const l = useLogo();
+  const id = useId();
+  const k = size / WORD.em;
   return (
-    <span className="inline-flex items-center leading-none" aria-label="$TRAT">
-      <span
-        aria-hidden
-        style={{ width: size * 0.7, height: size * 1.15, background: l ? `url(${l.gold}) center/contain no-repeat` : undefined, filter: 'drop-shadow(0 0 10px rgba(243,210,149,.25))' }}
-      />
-      <span aria-hidden className="gold-text font-extrabold tracking-[0.01em]" style={{ fontSize: size }}>TRAT</span>
+    <span className="inline-flex items-center leading-none" role="img" aria-label="$TRAT">
+      <span aria-hidden style={{ width: size * 0.7, height: size * 1.15, background: l ? `url(${l.gold}) center/contain no-repeat` : undefined }} />
+      <svg aria-hidden width={WORD.w * k} height={WORD.h * k} viewBox={`0 0 ${WORD.w} ${WORD.h}`}>
+        <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f3d295" /><stop offset="1" stopColor="#e5bc75" /></linearGradient></defs>
+        <path d={WORD.d} fill={`url(#${id})`} />
+      </svg>
     </span>
   );
 }

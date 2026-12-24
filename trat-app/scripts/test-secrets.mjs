@@ -23,6 +23,7 @@ export const PATTERNS = [
   ['Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['Private key block', /-----BEGIN (?:RSA |EC |OPENSSH |DSA |)PRIVATE KEY-----/],
   ['JWT (Supabase keys are JWTs)', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+  ['Supabase secret key', /\bsb_secret_[A-Za-z0-9_-]{20,}/],
   ['MailerLite token', /\bmlsn\.[A-Za-z0-9]{40,}/],
 ];
 // Obvious test fixtures used by the unit tests. Anything else that matches fails.

@@ -1,4 +1,4 @@
-// The shops an operator is working with, from first contact to live. Pure functions, erasable TypeScript.
+// The shops a user is working with, from first contact to live. Pure functions, erasable TypeScript.
 // Shops live inside the running copy's Work, so each copy of missed-call recovery keeps its own list.
 import { emptyShop, type ShopSetup } from './shopSetup.ts';
 import { cleanOutreach, EMAIL_RE, type Outreach } from './outreach.ts';
@@ -25,10 +25,10 @@ export interface Shop {
   trade: string;
   phone: string;
   website: string;
-  /** The owner's business email, from their own public pages. Empty until the operator adds it. */
+  /** The owner's business email, from their own public pages. Empty until the user adds it. */
   email: string;
   stage: Stage;
-  /** you: added by the operator. lead: a shop that asked $TRAT for help and was passed to this operator. */
+  /** you: added by the user. lead: a shop that asked $TRAT for help and was passed to this user. */
   source: 'you' | 'lead';
   notes: ShopNote[];
   setup: ShopSetup;

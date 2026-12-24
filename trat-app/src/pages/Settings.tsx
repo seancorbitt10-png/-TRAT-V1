@@ -1,97 +1,55 @@
 import { Moon, Sun } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { useApp } from '../lib/store';
-import type { Skill } from '../types';
 import { useAuth } from '../lib/authctx';
+import { useDesk } from '../lib/deskctx';
 import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
 import { usePause } from '../lib/usePause';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { PlanBilling } from '../components/PlanBilling';
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="glass p-7">
-      <h2 className="text-xl">{title}</h2>
-      {hint && <p className="mt-1 max-w-[64ch] text-muted">{hint}</p>}
-      <div className="mt-5 flex flex-col gap-5">{children}</div>
-    </section>
-  );
-}
-
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className="relative h-7 w-12 shrink-0 rounded-full border border-line transition-colors" style={{ background: on ? 'var(--fg)' : 'var(--fill-strong)' }}>
-      <span className="absolute top-0.5 size-5 rounded-full transition-all" style={{ left: on ? 24 : 3, background: on ? 'var(--bg)' : 'var(--fg)' }} />
-    </button>
-  );
-}
+import { BookingSetup } from '../components/BookingSetup';
+import { Label, PageHead, Panel, SwitchRow } from '../components/ui';
 
 export default function Settings() {
   const { state, set, reset } = useApp();
-  const { session } = useAuth();
+  const { enabled, session, signOut } = useAuth();
+  const { desk } = useDesk();
   const { pause, message: pauseMsg } = usePause();
   const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null));
   return (
-    <div className="flex flex-col gap-4">
-      <header className="glass px-7 py-6 sm:px-9">
-        <h1 className="text-[clamp(28px,3.6vw,44px)] leading-none">Settings</h1>
-      </header>
-
-      <Section title="Appearance">
-        <div className="tile flex w-fit p-1" role="group" aria-label="Theme">
-          <button className="chip !h-10 !px-5" aria-pressed={state.theme === 'dark'} onClick={() => set({ theme: 'dark' })}><Moon size={16} aria-hidden /> Dark</button>
-          <button className="chip !h-10 !px-5" aria-pressed={state.theme === 'light'} onClick={() => set({ theme: 'light' })}><Sun size={16} aria-hidden /> Light</button>
+    <>
+      <PageHead title="Settings" />
+      <Panel title="You">
+        <div className="grid max-w-[640px] gap-5 sm:grid-cols-2">
+          <Label text="Your first name" hint="Used to greet you."><input className="field w-full" value={state.name} maxLength={40} autoComplete="given-name" onChange={(e) => set({ name: e.target.value })} /></Label>
+          {session && <div><span className="mb-1.5 block text-[15px] font-bold">Signed in as</span><p className="m-0 truncate py-2.5">{session.user.email}</p></div>}
+          <div className="sm:col-span-2">
+            <span className="mb-1.5 block text-[15px] font-bold" id="theme">Colors</span>
+            <div className="seg" role="group" aria-labelledby="theme">
+              <button aria-pressed={state.theme === 'dark'} onClick={() => set({ theme: 'dark' })}><Moon size={16} aria-hidden /> Dark</button>
+              <button aria-pressed={state.theme === 'light'} onClick={() => set({ theme: 'light' })}><Sun size={16} aria-hidden /> Light</button>
+            </div>
+          </div>
         </div>
-      </Section>
+      </Panel>
 
-      <Section title="Your profile" hint="Your answers decide which businesses show up under Recommended for you.">
-        <label className="flex max-w-[360px] flex-col gap-1.5"><span className="font-semibold">Name</span><input className="field" value={state.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <label className="flex max-w-[360px] flex-col gap-1.5">
-          <span className="font-semibold">Experience with sales and small businesses</span>
-          <select className="field" value={state.skill} onChange={(e) => set({ skill: e.target.value as Skill })}>
-            <option value="novice">New to it</option>
-            <option value="intermediate">Some experience</option>
-            <option value="advanced">Experienced</option>
-          </select>
-        </label>
-        <label className="flex max-w-[360px] flex-col gap-1.5">
-          <span className="font-semibold">Most you can spend to start: ${state.budget}</span>
-          <input type="range" min={0} max={500} step={10} value={state.budget} onChange={(e) => set({ budget: +e.target.value })} className="accent-[var(--accent-solid)]" />
-        </label>
-        <label className="flex max-w-[360px] flex-col gap-1.5">
-          <span className="font-semibold">How hands-on do you want to be?</span>
-          <select className="field" value={state.autonomy} onChange={(e) => set({ autonomy: e.target.value as typeof state.autonomy })}>
-            <option value="hands-on">Hands-on: approve everything</option>
-            <option value="balanced">Balanced: approve the important parts</option>
-            <option value="hands-off">Hands-off: do as much as possible</option>
-          </select>
-        </label>
-      </Section>
+      <Panel title="Billing"><div className="flex flex-col gap-4"><PlanBilling /></div></Panel>
 
-      <Section title="Plan">
-        <PlanBilling />
-      </Section>
+      <Panel title="Pause">
+        <div className="-my-3"><SwitchRow title="Pause everything" on={state.paused} onChange={(v) => void pause(v)}>Stops the AI and every email from your businesses, and cancels anything waiting for your approval, until you switch it back on.</SwitchRow></div>
+        {pauseMsg && <p className="m-0 mt-3 font-bold" role="status" aria-live="polite">{pauseMsg}</p>}
+      </Panel>
 
-      <Section title="Safety">
-        <div className="flex items-center justify-between gap-6">
-          <div><div className="font-bold">Pause everything</div><p className="m-0 max-w-[56ch] text-muted">Stops the agent and cancels every action waiting for your approval, until you turn it back on. Your accounts and money stay yours.</p></div>
-          <Switch on={state.paused} onChange={(v) => void pause(v)} label="Pause everything" />
+      {session && !!desk?.copies.length && <Panel title="Calls"><BookingSetup link={desk.copies.some((c) => c.salesCall) ? 'on' : ''} /></Panel>}
+
+      <Panel title="Your data">
+        <div className="flex flex-col gap-6">
+          <div><button className="btn" onClick={exportData}>Download my data</button><p className="m-0 mt-2 text-sm text-muted">Everything $TRAT saves for you, as one file (JSON).</p></div>
+          <DeleteAccount />
+          <div className="border-t border-line pt-5"><LegalLinks /><p className="m-0 mt-2 text-sm text-muted">These are drafts that a lawyer has not reviewed yet.</p></div>
         </div>
-        {pauseMsg && <p className="m-0 text-sm" role="status" aria-live="polite">{pauseMsg}</p>}
-      </Section>
-
-      <Section title="Your data" hint="Download a copy of everything $TRAT saves for you, or delete it. The legal pages are drafts that a lawyer has not reviewed yet.">
-        <div className="flex flex-wrap items-center gap-3">
-          <button className="btn" onClick={exportData}>Export my data (JSON)</button>
-        </div>
-        <DeleteAccount />
-        <LegalLinks />
-      </Section>
-
-      <Section title="Prototype tools">
-        <div><button className="btn" onClick={() => { if (window.confirm('Reset all prototype data on this device?')) reset(); }}>Reset prototype data</button></div>
-      </Section>
-    </div>
+      </Panel>
+      {enabled && session && <div className="lg:hidden"><button className="btn" onClick={() => { void signOut().then(reset); }}>Sign out</button></div>}
+    </>
   );
 }

@@ -1,14 +1,25 @@
 # $TRAT security and threat model
 
-First written Nov 29, 2026. Status updated Dec 17, 2026. Older sections below are kept as a record; where they say something does not exist yet, this section is current.
+First written Nov 29, 2026. Status updated Dec 24, 2026. Older sections below are kept as a record; where they differ, the newest section is current.
+
+## Email, payments and admin (added Dec 24, 2026)
+- **Inbox passwords** are encrypted with `CONNECTIONS_KEY` (AES-GCM) before they are saved, never returned by any endpoint, and only used on the server.
+- **Admin** needs a confirmed sign-in whose address is in `ADMIN_EMAILS`. Everyone else is refused, and the page says it doesn't exist. It returns which settings are missing, never a value.
+- **Cold email** checks, before each send: the switch, who may send, opt-outs, the claim on the company, the inbox's limit for the day, and the order of follow-ups. Any check that can't be made stops the send.
+- **What the AI may say:** links other than the user's own are removed, replies from companies are treated as data, at most a few automatic answers per conversation, and it never claims to be a person.
+- **Stripe:** two signed webhooks with separate secrets, five-minute window, constant-time compare. A payment notice only ever touches the clients of the account it came from. $TRAT never sees a card.
+- **The scheduled run** starts only with `CRON_SECRET`.
+- **Database:** every table has row-level security, server-only tables have no browser access, and one user can't read another's rows (tested against the real schema in `test-cold.mjs` and `test-desk.mjs` with a stand-in, and by hand in PGlite).
+- **The repository is public.** It holds no keys and no personal data, but anyone can read how $TRAT works. The company list is kept out of it.
+- **Not done:** a penetration test, a screen-reader pass, and a lawyer's review.
 
 ## Missed-call recovery (added Dec 17, 2026)
 - **Twilio webhooks** (`/api/twilio?event=voice` and `?event=sms`) return 404 unless `RECOVERY_LINES_ENABLED=1`, and 403 unless Twilio's HMAC-SHA1 signature matches `RECOVERY_WEBHOOK_BASE` plus the path (constant-time compare).
 - **Texting rules:** STOP, START and HELP are handled before anything else and STOP is stored per line; the greeting says the text is automated and how to stop. Callers texting something that looks like a secret get no AI reply.
 - **Cost caps:** 15 AI replies per caller and 300 per line a day, one greeting per caller per 10 minutes, all failing closed if the database check errors; 11-second timeout and 300-token cap per reply.
 - **Prompt injection:** shop details and caller texts are wrapped as data; the alert marker is stripped from shop data; the model may not invent prices, bookings or a human identity.
-- **Data access:** `recovery_lines` rows are created only with the service-role key; operators can read their own lines and change only `shop` and `alert_phone`. Opt-outs are server-only. Message logs are readable only by the line's owner.
-- **Shop requests:** public form, consent required, hidden bot field, 5 per IP per hour, IP stored as a hash, written only with the service-role key; operators read only rows assigned to them.
+- **Data access:** `recovery_lines` rows are created only with the service-role key; users can read their own lines and change only `shop` and `alert_phone`. Opt-outs are server-only. Message logs are readable only by the line's owner.
+- **Shop requests:** public form, consent required, hidden bot field, 5 per IP per hour, IP stored as a hash, written only with the service-role key; users read only rows assigned to them.
 - **Not done yet:** a lawyer's review of the texting and consent wording, A2P 10DLC registration, message retention period, and an admin screen for assigning leads.
 
 ## Where things stood (Dec 16, 2026)

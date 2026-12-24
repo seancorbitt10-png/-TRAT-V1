@@ -1,5 +1,5 @@
 // Cold email to shops: the shared rules for the app and the server. Pure functions, erasable TypeScript.
-// The AI drafts three short emails; the operator reads and edits them; each one goes out only on the operator's click.
+// The AI drafts three short emails; the user reads and edits them; each one goes out only on the user's click.
 // US email law (CAN-SPAM) needs an honest sender, the sender's postal address and a working way to unsubscribe in
 // every commercial email, so the footer below is added by code, not by the AI, and sending refuses without an address.
 
@@ -35,7 +35,7 @@ export interface Outreach {
   /** When each email went out, as an ISO date, or '' if not yet. */
   sent: string[];
   stop?: StopReason;
-  /** When the operator approved the sequence for $TRAT to send on schedule (ISO). */
+  /** When the user approved the sequence for $TRAT to send on schedule (ISO). */
   queued?: string;
 }
 
@@ -99,7 +99,7 @@ export function footer(s: Sender, unsubUrl?: string): string {
 /** A subject must not pretend to be a reply or a forward. */
 export const honestSubject = (s: string) => clip(s, OL.subject).replace(/^((re|fw|fwd)\s*:\s*)+/i, '').trim();
 
-/** Removes any link that is not the operator's own booking link, so the AI cannot slip in a made-up address. */
+/** Removes any link that is not the user's own booking link, so the AI cannot slip in a made-up address. */
 export function keepOnlyBooking(text: string, booking: string): string {
   return text.replace(/\b(?:https?:\/\/|www\.)[^\s<>()]+/gi, (m) => {
     const bare = m.replace(/[.,!?)]+$/, '');

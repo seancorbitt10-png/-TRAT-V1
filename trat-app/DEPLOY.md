@@ -1,146 +1,178 @@
-# Deploying $TRAT (Vercel)
+# Setting up $TRAT: every key, in order
 
-The Vercel project is **hellostrat**. Every push to `main` deploys to hellostrat.com. The build command is `npm run test && tsc --noEmit && vite build`, so a failing test stops the deploy and the previous deployment stays live. Pull request branches get preview deployments; they are protected by Vercel login.
+Everything in this file is built. Each part stays off until its key is in Vercel, and says so on screen. Do the steps in order: each one works on its own, so you can stop after any of them.
 
-Keys live only in Vercel environment variables. Never put a value in a file in the repo, a chat or a commit. `.env.example` lists names only.
+Never put a real key in this file, in the repository or in a chat. Keys go into Vercel only.
 
-## 1. AI (needed for the agent)
-| Variable | Where it is read | Notes |
-|---|---|---|
-| `AI_PROVIDER` | server | `openai` (default) or `anthropic` |
-| `OPENAI_API_KEY` | server | sensitive |
-| `OPENAI_MODEL` | server | the code does not guess a model |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | server | only with `AI_PROVIDER=anthropic` |
-| `AGENT_MAX_OUTPUT_TOKENS` | server | output cap per call, 200 to 3000 (default 1000) |
-| `AGENT_USER_DAILY_CAP` | server | per-user daily calls (default 60). On main this is in memory, so only a speed bump |
-| `AGENT_PAUSED` | server | `1` stops every AI call at once (global kill switch) |
+**How to add a setting in Vercel.** vercel.com, project **hellostrat**, **Environment Variables** in the sidebar. Type the name and the value, choose **Production**, press **Save**. New settings only work after a new deployment: **Deployments**, the three dots next to the newest one, **Redeploy**.
 
-`VITE_LIVE_AI` is no longer read by anything and can be deleted from Vercel. `/api/chat` is retired (410).
+**How to tell that it worked.** After step 2, sign in at hellostrat.com and open **Admin** in the menu. It tests every key and names what is missing.
 
-Set a monthly spend limit on the AI provider's dashboard.
+**Already set on Dec 24, 2026:** `AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
-Since Dec 17 the agent refuses every AI call with `sign_in_not_set_up` until sign-in (section 2) is set up, so nobody can run up the bill without an account. `AGENT_ALLOW_ANONYMOUS=1` turns that off; it exists for tests and must never be set in Vercel.
+| Step | Turns on | Cost | First real test? |
+|---|---|---|---|
+| 1. Database update | set-up, the chart, clients, prospects | free | yes, first |
+| 2. Admin and secrets | the Admin page, the scheduled run | free | yes |
+| 3. OpenAI spending limit | a ceiling on the AI bill | free | yes |
+| 4. Service email (Resend) | AI answers to clients' customers, alerts | free up to 100 emails a day | yes |
+| 5. Sign-in emails | anyone can make an account; the new email look | free | yes |
+| 6. Company list | companies to write to | free | yes |
+| 7. Sending inboxes | email to new companies | about $58 the first month, then $30 a month | yes; start it early, it needs 2 weeks |
+| 8. Payments from users (Stripe) | monthly fees, extra inboxes | Stripe's fee per charge; Vercel Pro $20 a month | before anyone else pays |
+| 9. Clients pay through $TRAT | the 10% cut | nothing extra | before the first client pays |
+| 10. Enquiries from shop owners | passing enquiries to users | free; ads cost money | can wait |
+| 11. Med spa | selling the med spa business | a lawyer | can wait |
 
-## 2. Sign-in and saved data (Supabase)
-1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor (run the whole file again after a PR that changes it; it is written to be re-run). Keep email confirmation on.
-2. In Vercel, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public-safe; security comes from row-level security in the schema). They are read at **build** time, so redeploy after adding them. The build also adds the Supabase origin to the Content-Security-Policy.
-3. In Supabase, open Authentication, then URL Configuration. Set **Site URL** to `https://hellostrat.com` and add `https://hellostrat.com/**` under Redirect URLs. Without this, the confirmation and password reset emails send people to `localhost:3000`.
-4. Sign-in emails (confirm account, reset password): Supabase's built-in sender sends only 2 emails an hour for the whole project, and only to members of your Supabase team. Before real users sign up, connect your own sender: Supabase > Authentication > Emails > SMTP Settings, turn on custom SMTP and enter a provider's SMTP details (Resend works: host `smtp.resend.com`, port 465, user `resend`, password your Resend API key, sender on your verified domain). Then raise the email rate limit under Authentication > Rate Limits.
-5. With these set, sign-in appears, state syncs to the `app_state` table, and the agent works for signed-in people only. New people choose **Create account**, open the confirmation email, and land back on the site signed in.
+## 1. Database update (Supabase)
+1. Open `supabase/schema.sql` in this repository on GitHub and press the copy button.
+2. supabase.com, your $TRAT project, **SQL Editor**, new query. Paste the whole file and press **Run**. It is safe to run again at any time and deletes nothing.
+3. Check: `https://hellostrat.com/api/health` shows `"databaseReady":true`.
 
-## 3. Server-only keys
-Mark each as sensitive. Never put them in a `VITE_` variable, because those are sent to the browser.
-| Variable | Turns on | Without it |
-|---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the hard daily allowance, account deletion, the "For shops" request form and the phone lines | in-memory limit only; the request form says "not set up yet" |
-| `GOOGLE_PLACES_API_KEY` | "Find shops for me" on the Shops page, ranked by fit. Enable "Places API (New)" in Google Cloud, restrict the key to that API, and set a daily quota and a budget alert. Each search asks for rating, review count and hours, which Google bills at its Text Search Enterprise rate | the finder says it is off and shops are added by hand |
-| `CONNECTIONS_KEY` | the connections layer (MailerLite, parked with the Newsletter business) | not used by the live business |
-| `LEADS_PAUSED` | `1` stops new shop requests | |
-| `AGENT_RETRY_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`, `OPENAI_REASONING_EFFORT`, `OPENAI_RETRY_REASONING_EFFORT` | optional tuning | safe defaults |
+Until this is done the site works, but set-up and the chart say they are waiting for an update.
 
-## 4. Missed-call recovery lines (Twilio)
-The code is in `server/lines.ts` and stays off (404) until every step below is done. Each step is Sean's: it opens accounts, buys numbers or registers a business.
-1. Supabase (section 2) with the service-role key, and run `supabase/schema.sql` again (it adds `shop_requests`, `recovery_lines`, `recovery_optouts`, `recovery_messages`).
-2. A Twilio account, upgraded from trial, with a spend limit and usage alerts.
-3. A2P 10DLC registration (brand and campaign) in Twilio before any business texts go out. Unregistered texts to US numbers are blocked or filtered.
-4. One Twilio number per shop. On the number: "A call comes in" webhook `POST https://hellostrat.com/api/twilio?event=voice`, "A message comes in" webhook `POST https://hellostrat.com/api/twilio?event=sms`.
-5. In Supabase, insert one `recovery_lines` row per shop: `owner_id` (the operator's user id), `twilio_number` (E.164, for example +14045550123), `enabled=true`. The operator then fills the shop's setup and alert phone in the app.
-6. In Vercel: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `RECOVERY_WEBHOOK_BASE=https://hellostrat.com`, optional `RECOVERY_VOICE_NOTE_URL`, then `RECOVERY_LINES_ENABLED=1`. Redeploy.
-7. The shop sets "forward when not answered" from its main line to the Twilio number. Test with a call from your own phone first.
+If you ever replace the Supabase key: **Settings**, **API Keys**. Both the older `service_role` key and the newer secret key (`sb_secret_...`) work in `SUPABASE_SERVICE_ROLE_KEY`. Supabase plans to retire the older ones in early 2027.
 
-Limits built in: Twilio's signature is checked on every request; STOP, START and HELP are handled; one greeting per caller per 10 minutes; 15 replies per caller and 300 per line per day, failing closed; the owner gets a text alert for each new need, marked urgent when it is.
-
-## 5. Lead supply (shops asking for the service)
-Shops fill in the public page `hellostrat.com/#/for-shops`. Requests land in `shop_requests` (consent recorded, IP stored only as a hash, 5 per IP per hour, a hidden field drops bots). To hand one to an operator, set `assigned_to` to their user id and `status` to `assigned` in Supabase. It then shows on their Leads page, which they can read only for their own rows. There is no admin screen yet.
-
-## 5b. Cold email to shops (Resend), off until you turn it on
-The AI drafts a first email and two follow-ups (day 3 and day 7) for each shop; that works as soon as the AI and sign-in are set up. Until sending is on, the app has you copy each email and send it from your own inbox, then press "I sent it".
-
-To let $TRAT send, one email per click:
-1. Make a Resend account and verify a sending domain. Use a subdomain such as `mail.hellostrat.com`, not your main domain, so cold email can't hurt your other mail. Add the SPF, DKIM and DMARC records Resend gives you.
-2. Run `supabase/schema.sql` again in the SQL editor. It adds `outreach_messages` and `outreach_optouts` and changes nothing else.
-3. In Vercel (Production), add:
-
-| Variable | Value |
+## 2. Admin page and the scheduled run
+| Name | Value |
 |---|---|
-| `RESEND_API_KEY` | from Resend |
-| `OUTREACH_FROM` | e.g. `Sean at $TRAT <sean@mail.hellostrat.com>`, on the verified domain. Must be honest about who is writing |
-| `OUTREACH_ALLOWED_EMAILS` | the sign-in emails allowed to send, comma-separated. Nobody else can, even with sending on |
-| `OUTREACH_DAILY_MAX` | optional, default 40 per person per day, at most 200 |
-| `OUTREACH_SENDING` | `1` turns sending on. Remove it to turn sending off at once |
+| `ADMIN_EMAILS` | the email address you sign in to hellostrat.com with |
 
-4. Redeploy, then fill in "Your email details" on the Shops page, including a real mailing address.
+Redeploy, sign in, open **Admin**. Press **Make one** under "Make a random secret" twice, once for each of these:
 
-What the code enforces: every email ends with your name, business, mailing address, a line saying it is a business offer, and an unsubscribe link, plus one-click unsubscribe headers. Unsubscribes are kept as one-way hashes and apply to every sender; an unsubscribed address is never emailed again. Emails go in order, follow-ups wait their days, the same email never goes twice, and each send needs a click. Subjects can't start with Re: or Fwd: on a first email. Only the booking link survives in the AI's text. No cold texts and no AI calls.
-
-What the law still asks of you (CAN-SPAM, a lawyer should confirm): honor unsubscribe replies too, within 10 business days; don't buy lists; send only to business addresses you found on the shop's own public pages. Google's terms limit storing Places data, so check that with the lawyer before relying on saved shops.
-
-## 5c. Booking the 15-minute call
-Run `supabase/schema.sql` again (adds `booking_pages` and `bookings`). Then on the Shops page open "Your booking page", pick a link name, days and hours, tick Open and save. Your link is `hellostrat.com/#/book/<link name>`; saving fills it into "Your email details" so the cold emails carry it. Shop owners need no account. Bookings show under "Your booking page"; nobody is emailed automatically, so confirm each call yourself. 5 bookings per address per hour, one booking per slot (a database rule), a hidden field drops bots. No new keys.
-
-## 5d. Plans and payment (Stripe), off until you add the keys
-Use Stripe's test mode first, then repeat with live keys.
-1. Run `supabase/schema.sql` again (adds `stripe_customer`, `stripe_subscription`, `billing_status`, `billing_event_at` to `profiles`).
-2. In Stripe, create one product per paid plan (Go, Plus, Pro) with a monthly recurring price. The app's prices in `src/lib/pricing.ts` are placeholders; Stripe charges what you set there, so decide real prices first.
-3. Stripe > Developers > Webhooks > Add endpoint: `https://hellostrat.com/api/account?op=stripe-webhook`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy its signing secret.
-4. Stripe > Settings > Billing > Customer portal: turn it on and allow cancel, card updates and switching between your three prices.
-5. Vercel env vars (Production): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_GO`, `STRIPE_PRICE_PLUS`, `STRIPE_PRICE_PRO` (price ids, `price_...`; leave one out to hide that plan), and `PUBLIC_URL=https://hellostrat.com`. Redeploy.
-
-Billing stays off until the secret key, the webhook secret, the service-role key and at least one price are all set; until then Settings shows the prototype plan switch. Once on, a plan changes only from Stripe's signed webhook, never from the browser. People pay and manage cards on Stripe's own pages. Deleting an account cancels its subscription first, and nothing is deleted if Stripe can't be reached. Vercel Hobby doesn't allow charging anyone: move to Pro first. Refund terms in `docs/legal/` still need the lawyer.
-
-## 5e. The six AI desks, price per business, and fully automated sending (Dec 23, 2026)
-
-Everything here is built and **off**. Nothing sends email, charges anyone or calls Google until you add the keys below. Do the steps in order; each one works on its own.
-
-**Step 1. Database (Supabase).** Open the SQL editor and run the whole `supabase/schema.sql` again. It is safe to repeat. It adds the desk tables, per-business billing, monthly allowances and prospect claims, and raises the cap on running businesses from 3 to 25. Until you run it, the Clients page says it cannot load.
-
-**Step 2. AI.** Already set if `/api/health` shows `aiConfigured: true` (`OPENAI_API_KEY`, `OPENAI_MODEL`). Put a monthly spending limit on the OpenAI account before step 4.
-
-**Step 3. Google Maps search.** `GOOGLE_PLACES_API_KEY`, as in section 3. Set a daily quota in Google Cloud too; the app also caps searches per business each month.
-
-**Step 4. Email (Resend), one account for both kinds of email.**
-1. Resend Pro plan (needed above 3,000 emails a month or 100 a day).
-2. Verify two subdomains in Resend: one for cold email (e.g. `mail.hellostrat.com`, already in 5b) and one for the desks, e.g. `desk.hellostrat.com`. Add the DNS records Resend shows (SPF, DKIM, and the **MX record for receiving** on the desk subdomain).
-3. In Resend, turn on receiving for the desk subdomain and add a webhook for the event `email.received` pointing to `https://hellostrat.com/api/desk?op=inbound`. Copy its signing secret (starts with `whsec_`).
-4. Vercel env vars:
-
-| Variable | What it does |
+| Name | Value |
 |---|---|
-| `RESEND_API_KEY` | sending and reading received email |
-| `DESK_DOMAIN` | the desk subdomain, e.g. `desk.hellostrat.com`. Client lead addresses and prospect reply addresses live here |
-| `RESEND_WEBHOOK_SECRET` | the `whsec_...` secret from the webhook |
-| `DESK_SENDING` | `1` lets the desks email leads and owners. Remove it to stop all desk email at once |
-| `OUTREACH_FROM`, `OUTREACH_SENDING`, `OUTREACH_ALLOWED_EMAILS` | cold email, as in 5b |
-| `OUTREACH_PAID_OPERATORS` | optional. `1` lets anyone who owns a paid business send cold email, not only the allow-list. Leave it off until you have checked a few operators yourself |
-| `OUTREACH_AUTOREPLY` | optional. `1` sends the AI's answers to interested prospects without waiting for the operator. Leave it off at first |
+| `CRON_SECRET` | the first random secret |
+| `CONNECTIONS_KEY` | the second one. It protects the inbox passwords. If you change it later, load the inboxes again |
 
-**Step 5. The daily run.** Vercel runs `/api/desk?op=tick` once a day (14:00 UTC, set in `vercel.json`) to send follow-ups and scheduled cold email. Add `CRON_SECRET` (any long random string) in Vercel; without it the run refuses to start. The Hobby plan allows one run a day; Vercel Pro allows more often (change the schedule then).
+Vercel's free plan starts the scheduled run once a day, at 9 AM Eastern in winter. To send through the day and answer replies quickly, let the database start it every 10 minutes: open `supabase/cron.sql`, put your `CRON_SECRET` where it says `PASTE_CRON_SECRET_HERE`, and run it in the Supabase SQL Editor. Do this before step 7.
 
-**Step 6. Price per business (Stripe).** In Stripe, create one Product per business, each with a monthly recurring price in US dollars that matches `BUSINESS_FEES` in `src/lib/pricing.ts`: commercial roofing $60, commercial maintenance $60, cleaning contracts $65, collision follow-up $79, med spa replies $95, paid-lead desk $105. Add each price id in Vercel next to the keys from 5d: `STRIPE_PRICE_ROOFING`, `STRIPE_PRICE_MAINTENANCE`, `STRIPE_PRICE_CLEANING`, `STRIPE_PRICE_COLLISION`, `STRIPE_PRICE_MED_SPA` (leave it out until the lawyer clears med spa), `STRIPE_PRICE_PAID_LEAD`. A business with no price id set can't be bought. In the Stripe billing portal settings, allow customers to change quantity. The webhook from 5d must also send `customer.subscription.created`, `.updated` and `.deleted`. If you ever change a price, change it in Stripe and in `BUSINESS_FEES` together. Rerun `supabase/schema.sql` first (adds `profiles.paid_by_business`).
+## 3. A spending limit on the AI
+platform.openai.com, **Settings**, **Organization**, **Limits**, **Edit spend limit**. Enter a monthly amount, turn on **Enforce a hard limit** and save. $20 is plenty for a first test.
 
-**Step 7. Legal.** Have the lawyer review: the client terms each operator uses, CAN-SPAM handling, and the med spa desk (HIPAA business associate question). The med spa business cannot be bought until `needsLawyer` is removed from its profile in `src/lib/desk.ts`.
+## 4. Service email (Resend)
+This sends the AI's answers to clients' customers and the alerts. It never sends email to new companies: Resend's rules forbid that.
+1. Make an account at resend.com. The free plan covers 3,000 emails a month and 100 a day.
+2. **Domains**, **Add domain**: `desk.hellostrat.com`. Turn on **Enable Receiving**.
+3. Resend lists DNS records. hellostrat.com's DNS is at Porkbun: porkbun.com, your domain, **DNS**. Add each record. In **Host**, leave out `.hellostrat.com`, so `send.desk.hellostrat.com` becomes `send.desk`. Copy the receiving (MX) record exactly as Resend shows it.
+4. Back in Resend press **Verify DNS Records**. It often takes minutes, sometimes a few hours.
+5. **API Keys**, **Create API key**, with **Full access** (a sending-only key can't read incoming email).
+6. **Webhooks**, **Add Webhook**. Address `https://hellostrat.com/api/desk?op=inbound`, event `email.received`. Open it and copy the signing secret.
 
-**What stays manual by design:** operators approve each cold email sequence before it is scheduled, and put each new client live after checking they paid. Their clients' payments go to the operator's own Stripe payment link, so $TRAT takes no cut of them yet (see the pricing doc).
+| Name | Value |
+|---|---|
+| `RESEND_API_KEY` | the key from 5 (`re_...`) |
+| `DESK_DOMAIN` | `desk.hellostrat.com` |
+| `RESEND_WEBHOOK_SECRET` | the signing secret from 6 (`whsec_...`) |
+| `DESK_SENDING` | `1` |
 
-## 6. Checks after a deploy
-- `https://hellostrat.com/` loads.
-- `GET /api/agent` returns 405. `GET /api/chat` returns 410.
-- `POST /api/agent` with no sign-in returns 503 `sign_in_not_set_up` until Supabase is set up.
-- `POST /api/leads` returns 503 `not_configured` until the service-role key is set. `POST /api/twilio?event=voice` returns 404 until the lines are on.
-- `GET /api/leads?op=book-slots&slug=x` returns 404 (or 503 before the service key is set).
-- `GET /api/leads?op=outreach-status` with no sign-in returns 401. `GET /api/leads?op=unsub&id=x` returns a "Link not recognized" page.
-- `GET /api/account?op=billing` returns `{"enabled":false}` until Stripe is set up, then 401 without sign-in.
-- `GET /api/health` returns `{ok, aiConfigured, paused, supabaseConfigured}` (booleans only).
-- Headers: `curl -sI https://hellostrat.com/ | grep -i -E 'strict|frame|nosniff|referrer|permissions|content-security'`.
+Check: both email lines on Admin have a tick.
 
-## 7. Reading usage and cost
-Each AI call writes one `agent_call` line to the Vercel function logs with token counts, model, latency and result, never message text. Vercel > hellostrat > Logs, filter `/api/agent`, search `agent_call`. Field meanings and the cost formula are in `docs/usage-logs.md`; plan math is in `docs/cost-model.md`.
+## 5. Sign-in emails and their look (Supabase)
+Supabase's own sender reaches only your team and sends 2 emails an hour, so nobody else can confirm an account until this is done.
+1. **Authentication**, **URL Configuration**. Site URL `https://hellostrat.com`, Redirect URLs `https://hellostrat.com/**`.
+2. **Authentication**, **Emails**, **SMTP Settings**. Turn on custom SMTP. Sender `hello@desk.hellostrat.com`, name `$TRAT`, host `smtp.resend.com`, port `465`, user `resend`, password: your Resend key.
+3. **Authentication**, **Emails**, **Templates**. Paste each file over the matching template:
 
-## 8. Kill switches
-- Everyone: set `AGENT_PAUSED=1` and redeploy. Every AI call is refused before the provider is called.
-- One user: Settings > "Pause all businesses".
-- Phone lines: unset `RECOVERY_LINES_ENABLED` (all lines) or set `enabled=false` on one `recovery_lines` row. Forwarding on the shop's phone should be turned off too, so calls ring as before.
-- Shop requests: `LEADS_PAUSED=1`.
+| Template | File | Subject |
+|---|---|---|
+| Confirm signup | `supabase/emails/confirm-signup.html` | Confirm your $TRAT email |
+| Reset password | `supabase/emails/reset-password.html` | Choose a new $TRAT password |
+| Change email address | `supabase/emails/change-email.html` | Confirm your new $TRAT email |
 
-## Before anyone else uses it or pays
-Vercel Hobby is for non-commercial use only: move to Pro before charging anyone. Turn on sign-in before sharing the URL. Have a lawyer review the drafts in `docs/legal/` (see `docs/legal/lawyer-brief.md`).
+New projects on Supabase's free plan can edit templates only after step 2 here. The limit is then 30 emails an hour; raise it under **Rate Limits** when you need to.
+
+Check: make an account with another address of yours. The dark green email arrives and its button signs you in.
+
+## 6. Company list
+Admin, **Company list**, **Choose the company file**. The file is kept with the project's files, not in this public repository. Pick the states to load; start with one. Loading a file again updates it.
+
+The list holds 206,491 companies from Overture Maps' open data (release 2026-12-16), which may be stored and used. No Google key is needed. The whole list takes about 80 MB of the 500 MB in Supabase's free plan.
+
+## 7. Sending inboxes, for email to new companies
+Start this early. New inboxes need about two weeks before they may send.
+1. Make an account at mailforge.ai. The smallest order is 10 mailboxes at $3 a month each, plus $14 a year for each domain. Two domains with five mailboxes each is a good start: $58 the first month, $30 after.
+2. Choose domains close to your name but not hellostrat.com, so a spam complaint can't hurt the main one. Mailforge sets up their DNS.
+3. In Mailforge open **Mailboxes**, **Export**, **Export to Salesforge**, **Download CSV**.
+4. Admin, **Sending inboxes**: choose that file, leave 14 days and add them. Press **Check** on one.
+5. Ask Mailforge how they want new mailboxes warmed up. Their site lists warm-up as a separate product. $TRAT also starts each inbox at 5 emails a day and works up to 30.
+
+| Name | Value | When |
+|---|---|---|
+| `OUTREACH_ALLOWED_EMAILS` | your own sign-in email | now. It lets you send before billing is on |
+| `OUTREACH_SENDING` | `1` | when Admin says an inbox is ready |
+
+Maildoso (from $3.50 a mailbox, at least 10) works the same way: **Email accounts**, **Export accounts**. Any provider that gives SMTP and IMAP sign-in details works.
+
+The law (CAN-SPAM) asks for a real name, a real mailing address and a working unsubscribe in every email. $TRAT adds all three and stops for good when someone unsubscribes. A lawyer should still look at it before other people use it: see `docs/legal/lawyer-brief.md`.
+
+## 8. Users pay for their businesses (Stripe)
+Vercel's free plan is for personal, non-commercial use, so move the project to **Pro** ($20 a month) before you charge anyone.
+
+Do it in a Stripe **sandbox** first, with test cards, then once more in live mode.
+1. Make an account at stripe.com and finish the business details. Stripe tells you if it needs anything more before live payments.
+2. **Product catalog**, **Add product**. One product for each row, a recurring monthly price in US dollars. Open the price and copy its id (`price_...`).
+
+| Name | Product | Price |
+|---|---|---|
+| `STRIPE_PRICE_ROOFING` | Commercial roofing follow-up | $60 |
+| `STRIPE_PRICE_MAINTENANCE` | Maintenance contract follow-up | $60 |
+| `STRIPE_PRICE_CLEANING` | Cleaning contract follow-up | $65 |
+| `STRIPE_PRICE_COLLISION` | Collision estimate follow-up | $79 |
+| `STRIPE_PRICE_PAID_LEAD` | Paid-lead reply desk | $105 |
+| `STRIPE_PRICE_INBOX` | Extra sending inbox | $4.50 |
+
+3. **Developers**, **API keys**, **Create secret key**, with **Full access**. Step 9 needs it, because the smaller choice can't create accounts for users. Stripe shows a live key only once.
+4. **Developers**, **Webhooks**, **Create new destination**. Choose **Events on your account** and the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Choose **Webhook**, address `https://hellostrat.com/api/account?op=stripe-webhook`. Copy its signing secret.
+5. **Settings**, **Billing**, **Customer portal**. Keep cancelling and updating the card on, keep **Switch plan** and **Update quantities** off (people add and remove businesses in $TRAT), and save.
+
+| Name | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | the key from 3 (`sk_...`) |
+| `STRIPE_WEBHOOK_SECRET` | the signing secret from 4 (`whsec_...`) |
+
+Check: Admin says the prices match the app. In a sandbox, buy a business with card 4242 4242 4242 4242, any later date and any code. If you change a price, change it in Stripe and in `src/lib/pricing.ts` together.
+
+Once billing is on, new users can no longer start a business for free.
+
+## 9. Clients pay through $TRAT, and the 10%
+1. Stripe, **Connect**, **Get started**. Register as a **platform**, where your users collect payments directly and pay Stripe's fees. Complete the platform profile and accept Stripe's Connect terms. Add your name, icon and color under the Connect branding settings.
+2. **Developers**, **Webhooks**, **Create new destination** again. This time choose **Events on connected accounts** and the events `account.updated`, `account.application.deauthorized`, `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Address `https://hellostrat.com/api/desk?op=connect-webhook`.
+
+| Name | Value |
+|---|---|
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | the signing secret of this second webhook |
+
+Check: on **Clients**, **Getting paid** offers to connect Stripe. In a sandbox, connect, open your own sign-up page and pay with the test card. The payment shows under **Getting paid**, and the 10% shows in your Stripe under **Collected fees**.
+
+From then on a new client goes live only after paying through $TRAT.
+
+## 10. Enquiries from shop owners
+Shop owners can already ask on `hellostrat.com/#/for-shops`, and requests wait on Admin.
+
+| Name | Value |
+|---|---|
+| `LEADS_ENGINE` | `1` passes each new request to a user who runs that business in that state, in turn |
+| `LEAD_PRICE_USD` | only if you run ads: what one enquiry costs you, for example `80`. Users who switched it on pay exactly this for each one |
+
+Ad links end in `?ad=1`, for example `hellostrat.com/#/for-shops/commercial-roofing?ad=1`. Only those are billed.
+
+## 11. Med spa
+Off until a lawyer has answered question 11 in `docs/legal/lawyer-brief.md`. Then add `STRIPE_PRICE_MED_SPA` ($95) and `MED_SPA_REVIEWED` = `1`.
+
+## Turning things off
+Remove the setting or change it, then redeploy.
+- Everything the AI does: `AGENT_PAUSED` = `1`.
+- Email to new companies: remove `OUTREACH_SENDING`.
+- Answers to clients' customers: remove `DESK_SENDING`.
+- The shop owners' form: `LEADS_PAUSED` = `1`. Booking pages: `BOOKING_PAUSED` = `1`.
+- One user: they have **Pause everything** in Settings.
+
+## For developers
+Every push to `main` deploys to hellostrat.com. The build runs every test, so a failing test stops the deployment and the last one stays live. The Hobby plan allows 12 server functions; 11 are used, and new endpoints go into `api/desk.ts`.
+
+After a deployment: `/` loads, `/api/health` returns `{ok, aiConfigured, paused, supabaseConfigured, databaseReady}`, `GET /api/agent` returns 405, and `GET /api/desk?op=desk` without signing in returns 401.
+
+Optional settings: `AGENT_MAX_OUTPUT_TOKENS`, `AGENT_USER_DAILY_CAP`, `AGENT_TIMEOUT_MS`, `AGENT_RETRY_MAX_OUTPUT_TOKENS`, `OPENAI_REASONING_EFFORT`, `OPENAI_RETRY_REASONING_EFFORT`, `PUBLIC_URL`. `AGENT_ALLOW_ANONYMOUS` is for tests and must never be set in Vercel. `VITE_LIVE_AI` is no longer read and can be deleted. Usage logs: `docs/usage-logs.md`.
+
+Missed-call recovery (Twilio) is parked. Its code is in `server/lines.ts` and stays off without `RECOVERY_LINES_ENABLED` and the `TWILIO_` settings.

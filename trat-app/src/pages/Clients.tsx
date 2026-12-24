@@ -1,264 +1,215 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Copy, Inbox, MessageSquare, Plus, Send, Trash2, TriangleAlert, UserPlus } from 'lucide-react';
+import { ChevronDown, Copy } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
+import { useDesk } from '../lib/deskctx';
 import { pickCopy, useCopies } from '../lib/copies';
-import { DESK_PROFILES, FACT_FIELDS, LEAD_STATUS_LABEL, parseFacts, type ClientFacts, type LeadStatus } from '../lib/desk';
-import { closeReply, deskError, getDesk, removeClient, saveClient, sendReply, setLeadStatus, signupLink, testLead, type DeskClient, type DeskState } from '../lib/deskApi';
+import { DESK_PROFILES, LEAD_STATUS_LABEL, type LeadStatus } from '../lib/desk';
+import { deskError, getConnect, removeClient, saveClient, setLeadStatus, startConnect, testLead, type ConnectView, type DeskClient, type DeskState } from '../lib/deskApi';
+import { PLANNED_CUT } from '../lib/pricing';
+import { FactsForm } from '../components/FactsForm';
+import { copyText, CopyPicker, day, dayTime, Empty, Loading, Notice, PageHead, Panel } from '../components/ui';
 
-const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const STATUS_LABEL: Record<DeskClient['status'], string> = { draft: 'Details missing', ready: 'Ready to go live', live: 'Live', paused: 'Paused' };
+const usd = (cents: number) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const STATUS: Record<DeskClient['status'], { text: string; tone: string }> = { draft: { text: 'Details missing', tone: '' }, ready: { text: 'Ready to go live', tone: 'tag-you' }, live: { text: 'Live', tone: 'tag-pos' }, paused: { text: 'Paused', tone: '' } };
+const PAY: Record<DeskClient['pay'], string> = { none: 'Not paying yet', active: 'Paying', past_due: 'Payment failed', cancelling: 'Ends soon', cancelled: 'Ended' };
 
-async function copyText(text: string, done: (m: string) => void) {
-  try {
-    await navigator.clipboard.writeText(text);
-    done('Copied.');
-  } catch {
-    done('Your browser did not allow copying. Select the text and copy it by hand.');
-  }
-}
-
-/** The clients of each business copy: their details, their leads and what the AI sent. Plus replies from prospects. */
+/** The clients of each business copy: how they sign up and pay, their details, their customers' requests and what the AI sent. */
 export default function Clients() {
   const auth = useAuth();
-  const { state, set } = useApp();
+  const { state } = useApp();
+  const { desk, state: at, error, reload } = useDesk();
   const copies = useCopies();
   const [params, setParams] = useSearchParams();
   const active = pickCopy(copies, params.get('copy'));
   const inst = state.started[active];
   const profile = inst ? DESK_PROFILES[inst.bizId] : undefined;
-  const [desk, setDesk] = useState<DeskState | null>(null);
-  const [err, setErr] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const signedIn = auth.enabled && !!auth.session;
-
-  const load = async () => {
-    const r = await getDesk(await auth.token());
-    if ('error' in r) setErr(deskError(r.error));
-    else { setDesk(r); setErr(''); }
-  };
+  const [msg, setMsg] = useState('');
+  const [connect, setConnect] = useState<ConnectView | null>(null);
   useEffect(() => {
-    if (signedIn) void load();
+    if (!auth.session) return;
+    void auth.token().then(getConnect).then(setConnect);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn]);
+  }, [auth.session?.user.id]);
 
   if (!active || !profile || !inst) {
     return (
-      <div className="glass p-8" role="status">
-        <h1 className="text-3xl">Clients</h1>
-        <p className="mt-2 max-w-prose text-muted">Start a business first. Each business you run has its own clients.</p>
-        <Link to="/businesses" className="btn btn-primary mt-5">See the businesses</Link>
-      </div>
-    );
-  }
-  if (!signedIn) {
-    return (
-      <div className="glass p-8" role="status">
-        <h1 className="text-3xl">Clients</h1>
-        <p className="mt-2 max-w-prose text-muted">{auth.enabled ? 'Sign in to see your clients.' : 'Clients need sign-in, and sign-in is not set up on this site yet.'}</p>
-      </div>
+      <>
+        <PageHead title="Clients">The companies that pay you, and what the AI does for each of them.</PageHead>
+        <Empty title="Start a business first" to="/businesses" action="See the businesses">Each business you run has its own clients.</Empty>
+      </>
     );
   }
   const mine = (desk?.clients ?? []).filter((c) => c.instanceId === active);
-  const replies = (desk?.replies ?? []).filter((r) => r.status === 'new' && (!r.business_id || r.business_id === inst.bizId));
+  const copy = desk?.copies.find((c) => c.instanceId === active);
+  const link = copy?.links.signup || desk?.signupLinks[active] || '';
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="glass p-6 sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-[clamp(26px,3vw,38px)] leading-tight">Clients</h1>
-            <p className="mt-1 max-w-[64ch] text-muted">Each client's desk answers their {profile.lead}s within minutes and follows up until the person books, says no or unsubscribes.</p>
-          </div>
-          {copies.length > 1 && (
-            <label className="text-sm">
-              <span className="mb-1 block font-semibold">Business</span>
-              <select className="field" value={active} onChange={(e) => { setParams({ copy: e.target.value }); setOpen(null); }}>
-                {copies.map(([id, i]) => <option key={id} value={id}>{i.name}{i.niche ? ` (${i.niche})` : ''}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-        {desk && (
-          <ul className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0 text-sm" aria-label="Desk status">
-            <li className="tile px-3 py-1.5">{desk.sending ? 'Email sending is on' : 'Email sending is off: the AI writes drafts, nobody is emailed'}</li>
-            <li className="tile px-3 py-1.5">{desk.inbound ? 'Lead addresses are receiving' : 'Lead addresses switch on once receiving is set up'}</li>
-            <li className="tile px-3 py-1.5">{mine.length} of {desk.caps.clients} clients across your businesses</li>
-            {desk.caps.deskAiLeft !== null && <li className="tile px-3 py-1.5">{desk.caps.deskAiLeft} of {desk.caps.deskAiPerMonth} AI messages left this month</li>}
-          </ul>
-        )}
-        {profile.needsLawyer && <p className="m-0 mt-3 flex items-start gap-2 text-sm"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden style={{ color: 'var(--plan-pro)' }} /> {profile.needsLawyer}</p>}
-        {err && <p className="m-0 mt-3 text-sm" role="alert">{err}</p>}
-      </header>
+    <>
+      <PageHead title="Clients" aside={<CopyPicker copies={copies} active={active} onPick={(id) => { setParams({ copy: id }); setOpen(null); setAdding(false); }} />}>
+        For each client, the AI answers every {profile.lead.replace(/ \(.*\)/, '')} within minutes and follows up until the customer books or says no.
+      </PageHead>
+      {at === 'signed_out' && <Notice>{auth.enabled ? 'Sign in to see your clients.' : "Clients need sign-in, and sign-in isn't set up on this site yet."}</Notice>}
+      {error && <Notice tone="bad" title="Your clients didn't load">{error} <button className="link font-bold" onClick={() => void reload()}>Try again</button></Notice>}
+      {at === 'loading' && <Panel><Loading label="Loading your clients" rows={4} /></Panel>}
+      {desk && (
+        <>
+          {desk.databaseOld && <Notice tone="warn" title="Some parts are waiting for an update">The site owner still has to update the database.</Notice>}
+          {profile.needsLawyer && copy?.held !== false && <Notice tone="warn" title="On hold for a legal review">{profile.needsLawyer}</Notice>}
+          {!desk.sending && <Notice title="The AI is writing drafts only">Answers to customers go out once the site owner switches service email on. Until then you see them here and nobody is emailed.</Notice>}
 
-      {replies.length > 0 && <Replies replies={replies} onDone={load} />}
+          <Panel title="Your clients" aside={<button className="btn" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add one yourself'}</button>}>
+            {adding && (
+              <div className="mb-6 border-b border-line pb-6">
+                <p className="m-0 mb-4 max-w-[66ch] text-muted">Use only details the client gave you. The AI answers from these and nothing else.</p>
+                <FactsForm initial={{}} submitLabel="Save this client" onSubmit={async (facts) => {
+                  const r = await saveClient(await auth.token(), { bizId: inst.bizId, instanceId: active, facts });
+                  if (r.ok) { setAdding(false); setMsg(''); void reload(); } else setMsg(deskError(r.error));
+                }} />
+                {msg && <p className="m-0 mt-2 font-bold" role="alert">{msg}</p>}
+              </div>
+            )}
+            {mine.length === 0 ? <Empty title="No clients yet">When a shop owner is ready, they sign up on the page below and show up here.</Empty> : (
+              <ul className="rule m-0 list-none p-0">
+                {mine.map((c) => (
+                  <li key={c.id}>
+                    <button className="flex min-h-[64px] w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-1.5 border-0 bg-transparent p-0 py-3 text-left text-fg" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
+                      <span className="min-w-0 flex-1 basis-52"><span className="block truncate text-[17px] font-bold">{c.facts.business || 'Unnamed client'}</span><span className="block text-sm text-muted tabular">{[c.price ? `$${c.price} a month` : '', connect?.enabled ? PAY[c.pay] : '', `${desk.leads.filter((l) => l.client_id === c.id).length} requests`].filter(Boolean).join(', ')}</span></span>
+                      <span className={`tag ${c.pay === 'past_due' ? 'tag-neg' : STATUS[c.status].tone}`}>{c.pay === 'past_due' ? 'Payment failed' : STATUS[c.status].text}</span>
+                      <ChevronDown size={20} className={`text-muted ${open === c.id ? 'rotate-180' : ''}`} aria-hidden />
+                    </button>
+                    {open === c.id && <ClientPanel client={c} desk={desk} onChange={reload} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {desk.caps.deskAiLeft !== null && <p className="m-0 mt-4 text-sm text-muted tabular">Room for {desk.caps.clients} clients across your businesses. {desk.caps.deskAiLeft.toLocaleString('en-US')} of {desk.caps.deskAiPerMonth.toLocaleString('en-US')} AI messages left this month.</p>}
+          </Panel>
 
-      <SignupLink bizId={inst.bizId} instanceId={active} existing={desk?.signupLinks[active]} onSaveToSender={(link) => set({ sender: { ...state.sender, signup: link } })} />
-
-      <section className="glass p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl">Your clients</h2>
-          <button className="btn" onClick={() => setAdding(!adding)}><Plus size={16} aria-hidden /> Add a client yourself</button>
-        </div>
-        {adding && <ClientForm bizId={inst.bizId} instanceId={active} onSaved={() => { setAdding(false); void load(); }} />}
-        {mine.length === 0 ? (
-          <p className="m-0 mt-3 text-sm text-muted">No clients yet. When a prospect is ready, send them your sign-up link above, or add them yourself.</p>
-        ) : (
-          <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-            {mine.map((c) => (
-              <li key={c.id} className="tile p-3">
-                <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
-                  <span className="font-bold">{c.facts.business || 'Unnamed client'}</span>
-                  <span className="text-sm text-muted">{STATUS_LABEL[c.status]} · {(desk?.leads ?? []).filter((l) => l.client_id === c.id).length} leads</span>
-                </button>
-                {open === c.id && desk && <ClientPanel client={c} desk={desk} onChange={load} />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function SignupLink({ bizId, instanceId, existing, onSaveToSender }: { bizId: string; instanceId: string; existing?: string; onSaveToSender: (l: string) => void }) {
-  const auth = useAuth();
-  const [link, setLink] = useState(existing ?? '');
-  const [msg, setMsg] = useState('');
-  useEffect(() => setLink(existing ?? ''), [existing]);
-  const make = async () => {
-    const r = await signupLink(await auth.token(), bizId, instanceId);
-    if (r.ok) setLink(String(r.j.link));
-    else setMsg(deskError(r.error));
-  };
-  return (
-    <section className="glass p-5" aria-label="Client sign-up link">
-      <h2 className="flex items-center gap-2 text-xl"><UserPlus size={20} aria-hidden /> Client sign-up link</h2>
-      <p className="m-0 mt-1 max-w-prose text-sm text-muted">New clients fill in their business details here after they pay you. Each one appears below as Ready to go live, and starts once you put it live.</p>
-      {link ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <code className="tile max-w-full truncate px-3 py-2 text-sm">{link}</code>
-          <button className="btn" onClick={() => void copyText(link, setMsg)}><Copy size={16} aria-hidden /> Copy</button>
-          <button className="btn" onClick={() => { onSaveToSender(link); setMsg('Saved to Your email details, so the AI can send it to prospects who are ready.'); }}>Use in my emails</button>
-        </div>
-      ) : (
-        <button className="btn btn-primary mt-3" onClick={() => void make()}>Make my sign-up link</button>
+          <SignupPage link={link} price={copy?.price ?? null} setupTo={`/run/${active}`} canPay={!!connect?.ready} />
+          <Payments connect={connect} clients={desk.clients} />
+        </>
       )}
-      {msg && <p className="m-0 mt-2 text-sm" role="status">{msg}</p>}
-    </section>
+    </>
   );
 }
 
-function FactsForm({ initial, onSubmit, submitLabel, busy }: { initial: Partial<ClientFacts>; onSubmit: (f: Partial<ClientFacts>) => void; submitLabel: string; busy?: boolean }) {
-  const [f, setF] = useState<Partial<ClientFacts>>(initial);
-  const { missing } = parseFacts(f);
-  return (
-    <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
-      {FACT_FIELDS.map((x) => (
-        <label key={x.key} className={`text-sm ${x.max > 300 ? 'sm:col-span-2' : ''}`}>
-          <span className="mb-1 block font-semibold">{x.label}{x.required ? '' : ' (optional)'}</span>
-          {x.max > 300 ? (
-            <textarea className="field min-h-20 w-full" value={f[x.key] ?? ''} maxLength={x.max} placeholder={x.hint} onChange={(e) => setF({ ...f, [x.key]: e.target.value })} />
-          ) : (
-            <input className="field w-full" value={f[x.key] ?? ''} maxLength={x.max} placeholder={x.hint} onChange={(e) => setF({ ...f, [x.key]: e.target.value })} />
-          )}
-        </label>
-      ))}
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button className="btn btn-primary" disabled={busy}>{submitLabel}</button>
-        <span className="text-sm text-muted" role="status">{missing.length ? `Still needed: ${missing.map((k) => FACT_FIELDS.find((x) => x.key === k)?.label).join(', ')}.` : 'Complete.'}</span>
-      </div>
-    </form>
-  );
-}
-
-function ClientForm({ bizId, instanceId, onSaved }: { bizId: string; instanceId: string; onSaved: () => void }) {
-  const auth = useAuth();
+function SignupPage({ link, price, setupTo, canPay }: { link: string; price: number | null; setupTo: string; canPay: boolean }) {
   const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
   return (
-    <div className="mt-3 border-t border-line pt-3">
-      <p className="m-0 text-sm text-muted">Use only details the client gave you. The AI answers from these and nothing else.</p>
-      <FactsForm initial={{}} busy={busy} submitLabel="Save client" onSubmit={async (facts) => {
-        setBusy(true);
-        const r = await saveClient(await auth.token(), { bizId, instanceId, facts });
-        setBusy(false);
-        if (r.ok) onSaved();
-        else setMsg(deskError(r.error));
-      }} />
-      {msg && <p className="m-0 mt-2 text-sm" role="alert">{msg}</p>}
-    </div>
+    <Panel title="Your sign-up page" hint={`Shop owners read what you offer${price ? `, see your price of $${price} a month` : ''}, fill in their details${canPay ? ' and pay' : ''} here. The AI sends them this link when they are ready.`}>
+      {!link ? <p className="m-0 text-muted">It appears once you start the <Link className="link" to={setupTo}>setup</Link>.</p> : (
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="tile min-w-0 max-w-full flex-1 basis-72 truncate px-3 py-2.5 font-sans">{link.replace('https://', '')}</code>
+          <button className="btn" onClick={() => void copyText(link, setMsg)}><Copy size={16} aria-hidden /> Copy</button>
+          <a className="btn" href={link} target="_blank" rel="noopener noreferrer">See it</a>
+        </div>
+      )}
+      {link && !price && <p className="m-0 mt-3">It shows no price yet. <Link className="link font-bold" to={setupTo}>Set your price</Link></p>}
+      {msg && <p className="m-0 mt-2" role="status">{msg}</p>}
+    </Panel>
   );
 }
 
-function ClientPanel({ client, desk, onChange }: { client: DeskClient; desk: DeskState; onChange: () => void }) {
+function Payments({ connect, clients }: { connect: ConnectView | null; clients: DeskClient[] }) {
+  const auth = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const go = async () => {
+    setBusy(true);
+    setMsg('');
+    const r = await startConnect(await auth.token());
+    if (r.ok && typeof r.j.url === 'string') { window.location.assign(r.j.url); return; }
+    setBusy(false);
+    setMsg(r.ok ? 'Stripe did not answer. Try again in a minute.' : deskError(r.error));
+  };
+  const pay = connect?.payments ?? [];
+  const total = pay.reduce((a, p) => a + p.amount_cents - p.fee_cents, 0);
+  return (
+    <Panel id="payments" title="Getting paid">
+      {!connect ? <p className="m-0 text-muted">This didn't load. Refresh the page to try again.</p> : !connect.enabled ? (
+        <Notice title="Not set up yet">Once the site owner connects Stripe, clients pay you by card on your sign-up page. Until then, agree on payment with each client yourself.</Notice>
+      ) : !connect.ready ? (
+        <>
+          <p className="m-0 max-w-[66ch]">{connect.needs === 'review' ? 'Stripe is checking your details. This can take a day or two, and nothing is needed from you.' : `Clients pay by card into your own Stripe account. Stripe passes ${PLANNED_CUT * 100}% of each payment to $TRAT and keeps its card fee. You need your ID and bank details, and it takes about ten minutes.`}</p>
+          {connect.needs !== 'review' && <button className="btn btn-primary mt-4" disabled={busy} onClick={() => void go()}>{busy ? 'Opening Stripe…' : connect.started ? 'Finish on Stripe' : 'Connect Stripe'}</button>}
+        </>
+      ) : pay.length === 0 ? <p className="m-0 text-muted">Stripe is connected. Payments from the last 30 days show up here.</p> : (
+        <>
+          <p className="m-0"><span className="num text-[30px]">{usd(total)}</span> <span className="text-muted">to you in the last 30 days, after $TRAT's {PLANNED_CUT * 100}% and before Stripe's card fee</span></p>
+          <ul className="rule m-0 mt-3 list-none p-0 tabular">{pay.slice(0, 12).map((p, i) => <li key={i} className="flex justify-between gap-4 py-2.5"><span>{clients.find((c) => c.id === p.client_id)?.facts.business ?? 'A client'} <span className="text-muted">{day(p.paid_at)}</span></span><span>{usd(p.amount_cents - p.fee_cents)}</span></li>)}</ul>
+        </>
+      )}
+      {msg && <p className="m-0 mt-2 font-bold" role="alert">{msg}</p>}
+    </Panel>
+  );
+}
+
+function ClientPanel({ client, desk, onChange }: { client: DeskClient; desk: DeskState; onChange: () => Promise<void> }) {
   const auth = useAuth();
   const [msg, setMsg] = useState('');
   const [sure, setSure] = useState(false);
   const [edit, setEdit] = useState(false);
   const leads = desk.leads.filter((l) => l.client_id === client.id);
-  const msgs = useMemo(() => desk.messages, [desk.messages]);
+  const base = { id: client.id, bizId: client.bizId, instanceId: client.instanceId };
   const setStatus = async (status: 'live' | 'paused') => {
-    const r = await saveClient(await auth.token(), { id: client.id, bizId: client.bizId, instanceId: client.instanceId, facts: client.facts, status });
+    const r = await saveClient(await auth.token(), { ...base, facts: client.facts, status });
     if (!r.ok) return setMsg(deskError(r.error));
-    setMsg(r.j.status === 'live' ? 'Live. New leads to this client are answered from now on.' : r.j.status === 'paused' ? 'Paused. Leads are kept, nobody is emailed.' : 'Some details are still missing, so it could not go live.');
-    onChange();
+    setMsg(r.j.status === 'live' ? 'Live. New requests to this client are answered from now on.' : r.j.status === 'paused' ? 'Paused. New requests are kept and nobody is emailed.' : 'Some details are still missing, so it could not go live.');
+    void onChange();
   };
   return (
-    <div className="mt-3 flex flex-col gap-5 border-t border-line pt-3">
-      <div className="flex flex-wrap gap-2">
-        {client.status !== 'live' && <button className="btn btn-primary" onClick={() => void setStatus('live')}>Put live</button>}
+    <div className="flex flex-col gap-7 pb-7 pt-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {client.status !== 'live' && client.status !== 'draft' && <button className="btn btn-primary" onClick={() => void setStatus('live')}>Put live</button>}
         {client.status === 'live' && <button className="btn" onClick={() => void setStatus('paused')}>Pause</button>}
-        <button className="btn" onClick={() => setEdit(!edit)}>Edit details</button>
+        <button className="btn" aria-expanded={edit} onClick={() => setEdit(!edit)}>{edit ? 'Close details' : 'Edit details'}</button>
+        <button className="btn" onClick={() => void copyText(client.intakeLink, setMsg)}><Copy size={16} aria-hidden /> Copy their page</button>
         {sure ? (
-          <span className="flex items-center gap-2"><button className="btn" onClick={async () => { const r = await removeClient(await auth.token(), client.id); if (r.ok) onChange(); else setMsg(deskError(r.error)); }}>Yes, remove</button><button className="btn" onClick={() => setSure(false)}>Cancel</button></span>
-        ) : (
-          <button className="btn" onClick={() => setSure(true)}><Trash2 size={16} aria-hidden /> Remove</button>
-        )}
+          <span className="flex flex-wrap items-center gap-2"><span>This stops the AI and any payment for them.</span><button className="btn btn-danger" onClick={async () => { const r = await removeClient(await auth.token(), client.id); if (r.ok) void onChange(); else setMsg(deskError(r.error)); }}>Yes, remove</button><button className="btn" onClick={() => setSure(false)}>Keep</button></span>
+        ) : <button className="btn btn-quiet" onClick={() => setSure(true)}>Remove</button>}
       </div>
-      {msg && <p className="m-0 text-sm" role="status">{msg}</p>}
+      {msg && <p className="m-0 -mt-4 font-bold" role="status">{msg}</p>}
       {edit && (
         <FactsForm initial={client.facts} submitLabel="Save details" onSubmit={async (facts) => {
-          const r = await saveClient(await auth.token(), { id: client.id, bizId: client.bizId, instanceId: client.instanceId, facts, status: client.status === 'live' ? 'live' : undefined });
-          if (r.ok) { setEdit(false); onChange(); } else setMsg(deskError(r.error));
+          const r = await saveClient(await auth.token(), { ...base, facts, status: client.status === 'live' ? 'live' : undefined });
+          if (r.ok) { setEdit(false); setMsg('Saved.'); void onChange(); } else setMsg(deskError(r.error));
         }} />
       )}
       <div>
-        <h3 className="text-lg">How leads reach this desk</h3>
-        <ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
-          <li>{client.leadAddress ? <>Forward lead emails (from Angi, Thumbtack, web forms, ad forms) to <code className="text-fg">{client.leadAddress}</code>. The AI reads each one and answers the customer.</> : 'A forwarding address appears here once receiving is set up for this site.'}</li>
-          <li>Or send form entries to this webhook (name, email, phone, message as JSON): <code className="break-all text-fg">{client.webhook}</code></li>
-          {client.status === 'draft' && <li>Or send the client this form to fill in their details: <code className="break-all text-fg">{client.intakeLink}</code></li>}
-        </ul>
+        <h3>Connect their requests</h3>
+        <p className="m-0 mt-1 max-w-[70ch] text-muted">{client.leadAddress ? 'Ask the client to forward their request emails here, from their website form, Angi or Thumbtack:' : 'An address for forwarding request emails appears here once the site owner switches receiving on.'}</p>
+        {client.leadAddress && <div className="mt-2 flex flex-wrap items-center gap-2"><code className="tile min-w-0 max-w-full truncate px-3 py-2.5 font-sans">{client.leadAddress}</code><button className="btn" onClick={() => void copyText(client.leadAddress, setMsg)}><Copy size={16} aria-hidden /> Copy</button></div>}
+        <details className="mt-2 text-muted"><summary className="w-fit cursor-pointer">For their web developer</summary><p className="m-0 mt-1">Post form entries (name, email, phone, message as JSON) to <code className="break-all text-fg">{client.webhook}</code></p></details>
       </div>
       <TestLead client={client} />
       <div>
-        <h3 className="flex items-center gap-2 text-lg"><Inbox size={18} aria-hidden /> Leads</h3>
-        {leads.length === 0 ? <p className="m-0 mt-1 text-sm text-muted">No leads yet.</p> : (
-          <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+        <h3>Customer requests</h3>
+        {leads.length === 0 ? <p className="m-0 mt-1 text-muted">None yet.</p> : (
+          <ul className="rule m-0 mt-1 list-none p-0">
             {leads.map((l) => {
-              const sent = msgs.filter((m) => m.lead_id === l.id);
+              const sent = desk.messages.filter((m) => m.lead_id === l.id);
               return (
-                <li key={l.id} className="rounded-2xl border border-line p-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">{l.urgent && <span style={{ color: 'var(--neg, #ff6b6b)' }}>Urgent · </span>}{l.name || l.email || l.phone} <span className="font-normal text-muted">· {l.source} · {when(l.created_at)}</span></span>
-                    <label>
-                      <span className="sr-only">Status for {l.name || 'this lead'}</span>
-                      <select className="field" value={l.status} disabled={l.status === 'opted_out'} onChange={async (e) => { const r = await setLeadStatus(await auth.token(), l.id, e.target.value); if (r.ok) onChange(); else setMsg(deskError(r.error)); }}>
+                <li key={l.id} className="py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0"><span className="flex flex-wrap items-center gap-2 font-bold">{l.name || l.email || l.phone}{l.urgent && <span className="tag tag-neg">Urgent</span>}</span><span className="block text-sm text-muted">{dayTime(l.created_at)}, from {l.source}</span></span>
+                    <label><span className="sr-only">Status of {l.name || 'this request'}</span>
+                      <select className="field !min-h-[40px] !py-1.5" value={l.status} disabled={l.status === 'opted_out'} onChange={async (e) => { const r = await setLeadStatus(await auth.token(), l.id, e.target.value); if (r.ok) void onChange(); else setMsg(deskError(r.error)); }}>
                         {(Object.keys(LEAD_STATUS_LABEL) as LeadStatus[]).filter((s) => s !== 'opted_out' || l.status === 'opted_out').map((s) => <option key={s} value={s}>{LEAD_STATUS_LABEL[s]}</option>)}
                       </select>
                     </label>
                   </div>
-                  {l.message && <p className="m-0 mt-1 whitespace-pre-wrap text-muted">{l.message}</p>}
-                  {l.summary && <p className="m-0 mt-1">{l.summary}</p>}
+                  {l.summary && <p className="m-0 mt-1.5">{l.summary}</p>}
+                  {l.message && <p className="m-0 mt-1.5 max-w-[70ch] whitespace-pre-wrap text-muted">{l.message}</p>}
                   {sent.length > 0 && (
-                    <details className="mt-1"><summary className="cursor-pointer text-muted">{sent.length} message{sent.length > 1 ? 's' : ''} from the AI{sent.some((m) => m.kind === 'draft') ? ' (drafts were not sent)' : ''}</summary>
-                      <ul className="m-0 mt-1 flex list-none flex-col gap-2 p-0">{sent.map((m, i) => <li key={i} className="whitespace-pre-wrap"><strong>{m.kind === 'draft' ? 'Draft, not sent' : m.kind === 'reply' ? 'First reply' : 'Follow-up'}:</strong> {m.subject}{'\n'}{m.body}</li>)}</ul>
+                    <details className="mt-2"><summary className="w-fit cursor-pointer">{sent.length} {sent.length > 1 ? 'messages' : 'message'} from the AI{sent.some((m) => m.kind === 'draft') ? ', drafts not sent' : ''}</summary>
+                      <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">{sent.map((m, i) => <li key={i} className="tile max-w-[760px] whitespace-pre-wrap p-4"><strong>{m.kind === 'draft' ? 'Draft, not sent' : m.kind === 'reply' ? 'First answer' : 'Follow-up'}: {m.subject}</strong>{'\n'}{m.body}</li>)}</ul>
                     </details>
                   )}
-                  {l.next_at && l.status === 'open' && <p className="m-0 mt-1 text-xs text-faint">Next follow-up {when(l.next_at)}</p>}
+                  {l.next_at && l.status === 'open' && <p className="m-0 mt-1.5 text-sm text-muted">Next follow-up {day(l.next_at)}</p>}
                 </li>
               );
             })}
@@ -277,9 +228,9 @@ function TestLead({ client }: { client: DeskClient }) {
   const [err, setErr] = useState('');
   return (
     <div>
-      <h3 className="flex items-center gap-2 text-lg"><MessageSquare size={18} aria-hidden /> Try a test lead</h3>
-      <p className="m-0 mt-1 text-sm text-muted">Write what a customer might send. You see the AI's reply here. Nothing is saved or sent, and it counts as one AI message.</p>
-      <form className="mt-2 flex gap-2" onSubmit={async (e) => {
+      <h3>Try it</h3>
+      <p className="m-0 mt-1 max-w-[70ch] text-muted">Write what a customer might send and see the AI's answer. Nothing is saved or sent. It uses one AI message.</p>
+      <form className="mt-2 flex max-w-[760px] flex-wrap gap-2" onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         setErr('');
@@ -287,40 +238,11 @@ function TestLead({ client }: { client: DeskClient }) {
         setBusy(false);
         if (r.ok) setOut(r.j.draft); else setErr(deskError(r.error));
       }}>
-        <input aria-label="Test message" className="field flex-1" value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} placeholder="Hi, how soon could you come out?" />
-        <button className="btn btn-primary" disabled={busy || !text.trim()}>{busy ? 'Writing…' : 'Try it'}</button>
+        <input aria-label="Test message" className="field min-w-0 flex-1 basis-64" value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} placeholder="Hi, how soon could you come out?" />
+        <button className="btn" disabled={busy || !text.trim()}>{busy ? 'Writing…' : 'See the answer'}</button>
       </form>
-      {err && <p className="m-0 mt-2 text-sm" role="alert">{err}</p>}
-      {out && <div className="mt-2 whitespace-pre-wrap rounded-2xl border border-line p-3 text-sm"><strong>{out.urgent ? 'Urgent · ' : ''}{out.subject}</strong>{'\n'}{out.body}</div>}
+      {err && <p className="m-0 mt-2 font-bold" role="alert">{err}</p>}
+      {out && <div className="tile mt-3 max-w-[760px] whitespace-pre-wrap p-4" role="status"><strong>{out.urgent ? 'Urgent: ' : ''}{out.subject}</strong>{'\n'}{out.body}</div>}
     </div>
-  );
-}
-
-function Replies({ replies, onDone }: { replies: DeskState['replies']; onDone: () => void }) {
-  const auth = useAuth();
-  const [text, setText] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState('');
-  return (
-    <section className="glass p-5" aria-label="Replies from prospects">
-      <h2 className="flex items-center gap-2 text-xl"><Send size={20} aria-hidden /> Replies from prospects</h2>
-      <p className="m-0 mt-1 text-sm text-muted">The AI sorted these and wrote an answer. Read it, change anything, then send it or close it. Their follow-ups already stopped.</p>
-      <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
-        {replies.map((r) => (
-          <li key={r.id} className="tile p-3 text-sm">
-            <p className="m-0 font-semibold">{r.from_email} · {r.kind.replace('_', ' ')} · {when(r.created_at)}</p>
-            {r.summary && <p className="m-0 mt-1">{r.summary}</p>}
-            <p className="m-0 mt-1 whitespace-pre-wrap text-muted">{r.text}</p>
-            <label className="mt-2 block"><span className="mb-1 block font-semibold">Your answer</span>
-              <textarea className="field min-h-24 w-full" value={text[r.id] ?? r.draft} maxLength={2500} onChange={(e) => setText({ ...text, [r.id]: e.target.value })} />
-            </label>
-            <div className="mt-2 flex gap-2">
-              <button className="btn btn-primary" onClick={async () => { const x = await sendReply(await auth.token(), r.id, text[r.id] ?? r.draft); if (x.ok) { setMsg('Sent.'); onDone(); } else setMsg(deskError(x.error)); }}>Send</button>
-              <button className="btn" onClick={async () => { const x = await closeReply(await auth.token(), r.id); if (x.ok) onDone(); else setMsg(deskError(x.error)); }}>Close without answering</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {msg && <p className="m-0 mt-2 text-sm" role="status">{msg}</p>}
-    </section>
   );
 }

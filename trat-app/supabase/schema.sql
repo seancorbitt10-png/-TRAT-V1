@@ -205,8 +205,8 @@ create trigger audit_log_append_only before update or delete on public.audit_log
 -- ============================================================================================================
 
 -- Lead supply: shops that asked for missed-call help on the public "For shops" page.
--- Written only by the server (service key). $TRAT assigns each one to an operator by setting assigned_to;
--- the operator can read only the requests assigned to them.
+-- Written only by the server (service key). $TRAT assigns each one to a user by setting assigned_to;
+-- the user can read only the requests assigned to them.
 create table if not exists public.shop_requests (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -228,8 +228,8 @@ drop policy if exists "assigned read" on public.shop_requests;
 create policy "assigned read" on public.shop_requests for select using (auth.uid() = assigned_to);
 create index if not exists shop_requests_assigned on public.shop_requests (assigned_to, created_at desc);
 
--- Recovery lines: one Twilio number per shop, bought and added by $TRAT, assigned to the operator who runs the shop.
--- The operator may change only the shop setup and the alert phone. Turning a line on is $TRAT's step.
+-- Recovery lines: one Twilio number per shop, bought and added by $TRAT, assigned to the user who runs the shop.
+-- The user may change only the shop setup and the alert phone. Turning a line on is $TRAT's step.
 create table if not exists public.recovery_lines (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -256,7 +256,7 @@ create table if not exists public.recovery_optouts (
 );
 alter table public.recovery_optouts enable row level security;
 
--- Every text in and out of a line. Server writes; the line's operator can read.
+-- Every text in and out of a line. Server writes; the line's user can read.
 create table if not exists public.recovery_messages (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
@@ -291,8 +291,8 @@ create table if not exists public.outreach_optouts (
 );
 alter table public.outreach_optouts enable row level security;
 
--- Booking the 15-minute call. One page per operator; shop owners book on hellostrat.com/#/book/<slug>.
--- The server reads and writes these with its own key; operators read their own rows.
+-- Booking the 15-minute call. One page per user; shop owners book on hellostrat.com/#/book/<slug>.
+-- The server reads and writes these with its own key; users read their own rows.
 create table if not exists public.booking_pages (
   user_id uuid primary key references auth.users on delete cascade,
   slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
@@ -358,7 +358,7 @@ create table if not exists public.usage_events (
 alter table public.usage_events enable row level security;
 create index if not exists usage_events_by_user on public.usage_events (user_id, kind, created_at desc);
 
--- A client of an operator: one local business whose leads the desk answers.
+-- A client of a user: one local business whose leads the desk answers.
 create table if not exists public.desk_clients (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users on delete cascade,
@@ -447,7 +447,7 @@ create table if not exists public.outreach_queue (
 alter table public.outreach_queue enable row level security;
 create index if not exists outreach_queue_due on public.outreach_queue (next_at) where status = 'queued';
 
--- Replies from prospects to cold email, sorted by the AI, with a suggested answer for the operator.
+-- Replies from prospects to cold email, sorted by the AI, with a suggested answer for the user.
 create table if not exists public.outreach_replies (
   id uuid primary key,
   user_id uuid not null references auth.users on delete cascade,
@@ -464,7 +464,7 @@ create table if not exists public.outreach_replies (
 alter table public.outreach_replies enable row level security;
 create index if not exists outreach_replies_by_user on public.outreach_replies (user_id, created_at desc);
 
--- One operator per company per business: whoever emails it first holds it for 60 days.
+-- One user per company per business: whoever emails it first holds it for 60 days.
 create table if not exists public.prospect_claims (
   business_id text not null,
   prospect_key text not null,
@@ -473,3 +473,223 @@ create table if not exists public.prospect_claims (
   primary key (business_id, prospect_key)
 );
 alter table public.prospect_claims enable row level security;
+
+-- ===========================================================================================
+-- Added Dec 24, 2026: settings per business copy, dedicated cold-email inboxes, autopilot, client payments
+-- (Stripe Connect), the owner-enquiry (paid lead) engine and the prospect pool.
+-- Run this whole file again in the Supabase SQL editor; every statement is safe to repeat and deletes nothing.
+-- Only the server (service role) reads and writes these tables. None has grants for browsers.
+-- ===========================================================================================
+
+-- Which version of this file the database has. The app shows "database update needed" when it is older than the code.
+create table if not exists public.trat_meta (
+  key text primary key,
+  value text not null
+);
+alter table public.trat_meta enable row level security;
+revoke all on public.trat_meta from anon, authenticated;
+
+-- One row per business copy a user runs: where it works, how deals close, its price, its approved emails, its switches.
+create table if not exists public.desk_copies (
+  user_id uuid not null references auth.users on delete cascade,
+  instance_id text not null check (char_length(instance_id) <= 80),
+  business_id text not null check (char_length(business_id) <= 80),
+  state text not null default '' check (char_length(state) <= 2),
+  places text not null default '' check (char_length(places) <= 400),
+  -- true: the user takes a 15-minute call with each interested shop owner. false: fully AI, no call.
+  sales_call boolean not null default false,
+  -- What this copy charges each client a month, in cents. Set by the user.
+  price_cents integer check (price_cents is null or price_cents between 2000 and 500000),
+  sender jsonb not null default '{}'::jsonb check (pg_column_size(sender) < 8000),
+  -- The approved email sequence: {"subject": "...", "emails": ["...", "...", "..."]} with {company} and {city}.
+  campaign jsonb not null default '{}'::jsonb check (pg_column_size(campaign) < 20000),
+  campaign_at timestamptz,
+  autopilot boolean not null default false,
+  auto_reply boolean not null default false,
+  -- Sending inboxes this copy should have: one is in the fee, the rest are paid for by the user.
+  inboxes smallint not null default 1 check (inboxes between 1 and 5),
+  buy_leads boolean not null default false,
+  leads_max smallint not null default 2 check (leads_max between 0 and 20),
+  leads_agreed_at timestamptz,
+  last_lead_at timestamptz,
+  last_fill_at timestamptz,
+  removed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, instance_id)
+);
+alter table public.desk_copies enable row level security;
+revoke all on public.desk_copies from anon, authenticated;
+create index if not exists desk_copies_by_business on public.desk_copies (business_id) where removed_at is null;
+
+-- Dedicated cold-email inboxes. Bought by the site owner, one or more assigned to each business copy.
+-- The password is encrypted with CONNECTIONS_KEY before it is stored.
+create table if not exists public.cold_inboxes (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (char_length(email) <= 200),
+  smtp_host text not null, smtp_port integer not null default 465,
+  imap_host text not null default '', imap_port integer not null default 993,
+  username text not null,
+  secret_ct text not null, secret_iv text not null, key_version integer not null default 1,
+  user_id uuid references auth.users on delete set null,
+  instance_id text,
+  status text not null default 'ready' check (status in ('ready', 'paused', 'failed')),
+  -- Warm-up ends here. Nothing is sent from the inbox before this time.
+  ready_at timestamptz not null default now(),
+  daily_limit smallint not null default 30 check (daily_limit between 1 and 100),
+  last_sent_at timestamptz,
+  last_check_at timestamptz,
+  last_uid bigint not null default 0,
+  uid_validity text not null default '',
+  fails smallint not null default 0,
+  note text not null default '' check (char_length(note) <= 300),
+  created_at timestamptz not null default now()
+);
+alter table public.cold_inboxes enable row level security;
+revoke all on public.cold_inboxes from anon, authenticated;
+create index if not exists cold_inboxes_by_copy on public.cold_inboxes (user_id, instance_id);
+
+-- Which copy and company each scheduled email belongs to, and which inbox carries it.
+alter table public.outreach_queue add column if not exists instance_id text not null default '';
+alter table public.outreach_queue add column if not exists company text not null default '';
+alter table public.outreach_queue add column if not exists city text not null default '';
+alter table public.outreach_queue add column if not exists website text not null default '';
+alter table public.outreach_queue add column if not exists prospect_key text not null default '';
+alter table public.outreach_queue add column if not exists inbox_id uuid references public.cold_inboxes on delete set null;
+alter table public.outreach_queue add column if not exists thread_id text not null default '';
+alter table public.outreach_queue add column if not exists source text not null default 'you';
+alter table public.outreach_queue add column if not exists last_sent_at timestamptz;
+alter table public.outreach_queue add column if not exists stop_reason text not null default '';
+create index if not exists outreach_queue_by_copy on public.outreach_queue (user_id, instance_id, created_at desc);
+create index if not exists outreach_queue_by_hash on public.outreach_queue (user_id, email_hash);
+alter table public.outreach_messages add column if not exists inbox_id uuid;
+alter table public.outreach_messages add column if not exists instance_id text not null default '';
+create index if not exists outreach_messages_by_inbox on public.outreach_messages (inbox_id, created_at desc);
+alter table public.outreach_replies add column if not exists instance_id text not null default '';
+alter table public.outreach_replies add column if not exists company text not null default '';
+alter table public.outreach_replies add column if not exists inbox_id uuid;
+alter table public.outreach_replies add column if not exists message_id text not null default '';
+create unique index if not exists outreach_replies_once on public.outreach_replies (inbox_id, message_id) where message_id <> '';
+alter table public.prospect_claims add column if not exists instance_id text not null default '';
+create index if not exists prospect_claims_by_key on public.prospect_claims (prospect_key);
+create index if not exists prospect_claims_by_user on public.prospect_claims (user_id, instance_id, claimed_at desc);
+
+-- Stripe Connect: the user's own Stripe account, where their clients' payments go.
+alter table public.profiles add column if not exists connect_account text;
+alter table public.profiles add column if not exists connect_ready boolean not null default false;
+alter table public.profiles add column if not exists paid_inboxes integer not null default 0;
+create unique index if not exists profiles_connect_account on public.profiles (connect_account) where connect_account is not null;
+
+-- Each client's subscription to the user, on the user's own Stripe account.
+alter table public.desk_clients add column if not exists price_cents integer;
+alter table public.desk_clients add column if not exists pay_status text not null default 'none';
+alter table public.desk_clients drop constraint if exists desk_clients_pay_status_check;
+alter table public.desk_clients add constraint desk_clients_pay_status_check check (pay_status in ('none', 'active', 'past_due', 'cancelling', 'cancelled'));
+alter table public.desk_clients add column if not exists pay_customer text;
+alter table public.desk_clients add column if not exists pay_subscription text;
+alter table public.desk_clients add column if not exists pay_event_at timestamptz;
+alter table public.desk_clients add column if not exists went_live_at timestamptz;
+
+-- What clients actually paid, written only from Stripe's signed notices.
+create table if not exists public.client_payments (
+  invoice_id text primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  client_id uuid references public.desk_clients on delete set null,
+  business_id text not null default '',
+  amount_cents integer not null,
+  fee_cents integer not null default 0,
+  currency text not null default 'usd',
+  paid_at timestamptz not null
+);
+alter table public.client_payments enable row level security;
+revoke all on public.client_payments from anon, authenticated;
+create index if not exists client_payments_by_user on public.client_payments (user_id, paid_at desc);
+
+-- Shop owners who asked for one of the services on a public page or an ad. Routed to one user, billed at cost.
+alter table public.shop_requests add column if not exists business_id text not null default '';
+alter table public.shop_requests add column if not exists state text not null default '';
+alter table public.shop_requests add column if not exists website text not null default '';
+alter table public.shop_requests add column if not exists instance_id text not null default '';
+alter table public.shop_requests add column if not exists source text not null default '';
+alter table public.shop_requests add column if not exists paid_ad boolean not null default false;
+alter table public.shop_requests add column if not exists price_cents integer not null default 0;
+alter table public.shop_requests add column if not exists billed_at timestamptz;
+alter table public.shop_requests add column if not exists bill_ref text not null default '';
+alter table public.shop_requests add column if not exists report text not null default '';
+alter table public.shop_requests add column if not exists reported_at timestamptz;
+alter table public.shop_requests add column if not exists credited_at timestamptz;
+create index if not exists shop_requests_open on public.shop_requests (business_id, created_at) where assigned_to is null;
+
+-- Companies the finder can suggest: open business listings loaded by the site owner (Overture Maps Foundation data).
+create table if not exists public.prospect_pool (
+  id text primary key,
+  cat text not null,
+  name text not null,
+  city text not null default '',
+  state text not null default '',
+  zip text not null default '',
+  phone text not null default '',
+  website text not null default '',
+  host text not null default '',
+  email text not null default '',
+  -- 1 when the name says the company does commercial work, so it can be offered first.
+  commercial smallint not null default 0,
+  bad boolean not null default false
+);
+alter table public.prospect_pool enable row level security;
+revoke all on public.prospect_pool from anon, authenticated;
+create index if not exists prospect_pool_find on public.prospect_pool (state, cat, commercial desc, id);
+create index if not exists prospect_pool_city on public.prospect_pool (state, city);
+
+alter table public.usage_events drop constraint if exists usage_events_kind_check;
+alter table public.usage_events add constraint usage_events_kind_check check (kind in ('desk_ai', 'search', 'draft'));
+
+-- How many listings the pool holds, by state and kind. Read by the owner's Admin page.
+create or replace function public.pool_counts() returns table (state text, cat text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select state, cat, count(*) from public.prospect_pool group by state, cat;
+$$;
+revoke all on function public.pool_counts() from public, anon, authenticated;
+grant execute on function public.pool_counts() to service_role;
+
+-- Suggests companies for one business copy: in its area, not marked bad, and not already claimed by anyone running the
+-- same business in the last 180 days, nor contacted by anyone for any business in the last 30.
+create or replace function public.pick_prospects(p_business text, p_cats text[], p_state text, p_places text[], p_limit integer, p_after text default '')
+returns setof public.prospect_pool
+language sql stable security definer set search_path = public as $$
+  select p.* from public.prospect_pool p
+  where p.state = p_state and p.cat = any (p_cats) and not p.bad
+    and (coalesce(array_length(p_places, 1), 0) = 0 or lower(p.city) = any (p_places) or p.zip = any (p_places))
+    and (p.host <> '' or p.email <> '')
+    and p.id > p_after
+    and not exists (
+      select 1 from public.prospect_claims c
+      where c.prospect_key = 'w:' || p.host
+        and ((c.business_id = p_business and c.claimed_at > now() - interval '180 days') or c.claimed_at > now() - interval '30 days'))
+  order by p.commercial desc, (p.email <> '') desc, p.id
+  limit least(greatest(p_limit, 1), 100);
+$$;
+revoke all on function public.pick_prospects(text, text[], text, text[], integer, text) from public, anon, authenticated;
+grant execute on function public.pick_prospects(text, text[], text, text[], integer, text) to service_role;
+
+-- Everything the home screen's chart counts, for one user, in hours: emails sent, replies, requests answered, client
+-- payments and so on. One row per kind, business copy and hour.
+create or replace function public.desk_stats(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with e as (
+    select 'emails'::text as k, instance_id as i, created_at as t, 1::bigint as n from public.outreach_messages where user_id = p_user and status <> 'failed'
+    union all select 'replies', instance_id, created_at, 1 from public.outreach_replies where user_id = p_user
+    union all select 'requests', coalesce(c.instance_id, ''), l.created_at, 1 from public.desk_leads l join public.desk_clients c on c.id = l.client_id where l.user_id = p_user
+    union all select 'answers', coalesce(c.instance_id, ''), m.created_at, 1 from public.desk_messages m join public.desk_clients c on c.id = m.client_id where m.user_id = p_user and m.kind in ('reply', 'followup')
+    union all select 'booked', '', b.created_at, 1 from public.bookings b where b.page_user = p_user and b.status = 'booked'
+    union all select 'clients', c.instance_id, coalesce(c.went_live_at, c.updated_at), 1 from public.desk_clients c where c.user_id = p_user and c.status in ('live', 'paused')
+    union all select 'paid', coalesce(c.instance_id, ''), p.paid_at, p.amount_cents - p.fee_cents from public.client_payments p left join public.desk_clients c on c.id = p.client_id where p.user_id = p_user
+  ), h as (
+    select k, i, date_trunc('hour', t) as t, sum(n) as n from e where t > now() - interval '2 years' group by 1, 2, 3
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('k', k, 'i', i, 't', t, 'n', n) order by t), '[]'::jsonb) from h;
+$$;
+revoke all on function public.desk_stats(uuid) from public, anon, authenticated;
+grant execute on function public.desk_stats(uuid) to service_role;
+
+insert into public.trat_meta (key, value) values ('schema', '2026-12-24') on conflict (key) do update set value = excluded.value;

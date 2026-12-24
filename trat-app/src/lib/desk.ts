@@ -8,7 +8,7 @@
 export interface DeskProfile {
   /** Same id as the business blueprint. */
   id: string;
-  /** Who the operator sells to, singular, lower case: "med spa". */
+  /** Who the user sells to, singular, lower case: "med spa". */
   client: string;
   /** What arrives at the desk: "consult request". */
   lead: string;
@@ -20,7 +20,7 @@ export interface DeskProfile {
   goal: string;
   /** Industry rules the AI must keep, on top of the shared ones. */
   rules: string[];
-  /** What the operator's cold email offers, in one honest paragraph, for the AI that drafts it. */
+  /** What the user's cold email offers, in one honest paragraph, for the AI that drafts it. */
   pitch: string;
   /** True while a lawyer has to review the business before anyone charges for it. */
   needsLawyer?: string;
@@ -81,7 +81,7 @@ export const DESK_PROFILES: Record<string, DeskProfile> = {
       'Never quote prices, response times or contract terms the company did not list.',
       'A system that is down, leaking or unsafe is urgent: flag it and give the company\'s service number.',
     ],
-    pitch: 'An AI that follows up on maintenance agreements for commercial HVAC and plumbing shops: replies to new inquiries, reminders before renewals, and check-ins on open proposals with the buildings the shop already serves.',
+    pitch: 'An AI that follows up on maintenance agreements for commercial HVAC and plumbing shops: quick replies to new inquiries, and steady, polite check-ins on the renewals and open proposals the shop sends in, until the building decides.',
   },
   'collision-follow-up': {
     id: 'collision-follow-up',
@@ -149,7 +149,7 @@ export const FACT_FIELDS: { key: keyof ClientFacts; label: string; max: number; 
 export const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[a-z]{2,24}$/i;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
-/** Cleans what a client or operator typed. Returns the facts and which required ones are missing or invalid. */
+/** Cleans what a client or user typed. Returns the facts and which required ones are missing or invalid. */
 export function parseFacts(raw: unknown): { facts: ClientFacts; missing: (keyof ClientFacts)[] } {
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const facts = Object.fromEntries(FACT_FIELDS.map((f) => [f.key, clip(o[f.key], f.max)])) as unknown as ClientFacts;

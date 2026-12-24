@@ -152,7 +152,7 @@ export interface Prospect {
   reviews?: number;
   hours?: string[];
   fit?: number;
-  /** Another operator of the same business is already working this one. */
+  /** Another user of the same business is already working this one. */
   taken?: boolean;
   why?: string[];
 }
@@ -183,29 +183,6 @@ export async function textbackTest(token: string, shop: import('./shopSetup').Sh
   return { reply: r.j.reply, alert: a && typeof a.summary === 'string' ? { urgent: !!a.urgent, summary: a.summary } : undefined };
 }
 
-/** Cold email drafts for one shop: a subject and three emails. Nothing is sent. */
-export async function draftOutreach(token: string, prospect: { name: string; trade: string; area: string; website: string; notes: string[] }, sender: import('./outreach').Sender, bizId?: string): Promise<{ subject: string; emails: string[] }> {
-  const r = await call('/api/agent', 'POST', token, { mode: 'outreach', message: 'Write the emails.', prospect, sender: { name: sender.name, company: sender.company, booking: sender.booking }, bizId });
-  if (!r.ok || typeof r.j.subject !== 'string' || !Array.isArray(r.j.emails)) throw new AgentError(r.j.error || 'failed');
-  return { subject: r.j.subject, emails: r.j.emails.map(String) };
-}
-
-export interface OutreachStatus {
-  sending: boolean;
-  reason?: string;
-  dailyMax?: number;
-  unsubscribed: string[];
-}
-export async function outreachStatus(token: string): Promise<OutreachStatus | { error: string }> {
-  const r = await call('/api/leads?op=outreach-status', 'GET', token);
-  return r.ok ? { sending: r.j.sending === true, reason: r.j.reason, dailyMax: r.j.dailyMax, unsubscribed: Array.isArray(r.j.unsubscribed) ? r.j.unsubscribed : [] } : { error: String(r.j.error || 'failed') };
-}
-/** Sends one reviewed email. The server checks sign-in, order, timing, unsubscribes and the daily limit again. */
-export async function sendOutreach(token: string, input: { to: string; subject: string; body: string; step: number; sender: import('./outreach').Sender }): Promise<{ ok: true; sentAt: string } | { ok: false; error: string; dueAt?: string }> {
-  const r = await call('/api/leads?op=outreach-send', 'POST', token, input);
-  return r.ok && typeof r.j.sentAt === 'string' ? { ok: true, sentAt: r.j.sentAt } : { ok: false, error: String(r.j.error || 'failed'), dueAt: typeof r.j.dueAt === 'string' ? r.j.dueAt : undefined };
-}
-
 export interface BillingInfo {
   enabled: boolean;
   /** True when each business is billed on its own. */
@@ -220,6 +197,8 @@ export interface BillingInfo {
   plan?: string;
   status?: string;
   subscribed?: boolean;
+  /** True when extra sending inboxes can be bought. */
+  inboxesForSale?: boolean;
 }
 export async function getBilling(token: string): Promise<BillingInfo | { error: string }> {
   const r = await call('/api/account?op=billing', 'GET', token);
@@ -232,9 +211,9 @@ export async function billingPage(token: string, op: 'checkout' | 'portal', plan
 }
 
 /** One more business copy (or one fewer). With no subscription yet, the answer is a Stripe Checkout page. */
-export async function changeBusinesses(token: string, op: 'buy' | 'release', bizId: string): Promise<{ url: string } | { ok: true; quantity: number } | { error: string }> {
+export async function changeBusinesses(token: string, op: 'buy' | 'release', bizId: string): Promise<{ url: string } | { ok: true; quantity: number; endsAt?: string } | { error: string }> {
   const r = await call('/api/account?op=' + op, 'POST', token, { bizId });
   if (r.ok && typeof r.j.url === 'string') return { url: r.j.url };
-  if (r.ok && typeof r.j.quantity === 'number') return { ok: true, quantity: r.j.quantity };
+  if (r.ok && typeof r.j.quantity === 'number') return { ok: true, quantity: r.j.quantity, ...(typeof r.j.endsAt === 'string' ? { endsAt: r.j.endsAt } : {}) };
   return { error: String(r.j.error || 'failed') };
 }

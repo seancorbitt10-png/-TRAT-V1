@@ -19,6 +19,8 @@ export interface AppState {
   /** Saved-state format, see lib/instances.ts. */
   v: number;
   theme: Theme;
+  /** Which design the color choice was made in. */
+  look: number;
   /** Demo mode fills the dashboard with sample numbers. Off shows what a brand-new user sees. */
   demo: boolean;
   plan: PlanId;
@@ -45,13 +47,18 @@ export interface AppState {
 }
 
 const KEY = 'trat.proto.v1';
+/** Version of the design. Someone coming from an older one starts on its default colors once, then keeps their own choice. */
+const LOOK = 2;
+export const themeFrom = (p: { theme?: unknown; look?: unknown }): Pick<AppState, 'theme' | 'look'> => ({ theme: p.look === LOOK && p.theme === 'dark' ? 'dark' : 'light', look: LOOK });
 const DEFAULT: AppState = {
   v: STATE_VERSION,
-  theme: 'dark',
+  // Both main colors side by side: a pine menu and chart on warm paper. Dark is the other choice in Settings.
+  theme: 'light',
+  look: LOOK,
   // Off by default: a new user sees only their own businesses, not made-up numbers. Settings has the switch.
   demo: false,
-  plan: 'go',
-  name: 'Sean',
+  plan: 'free',
+  name: '',
   skill: 'novice',
   budget: 100,
   autonomy: 'balanced',
@@ -78,6 +85,7 @@ function load(): AppState {
         audit: Array.isArray(p.audit) ? p.audit : [],
         notes: Array.isArray(p.notes) ? p.notes : [],
         chat: Array.isArray(p.chat) ? p.chat : [],
+        ...themeFrom(p),
         v: STATE_VERSION,
         started: normalizeStarted(p.started),
         work: p.work && typeof p.work === 'object' ? p.work : {},

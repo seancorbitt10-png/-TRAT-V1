@@ -2,6 +2,19 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 24, 2026 (The rest of the platform, and a new look)
+- **New look on every page:** dark pine and warm paper, with marigold only where something is to be pressed or waits for you. Same logo. Light and dark, phone and desktop, public pages, password reset and sign-in emails included. See DESIGN.md.
+- **Home** shows six live numbers with a chart (line, candles or bars, 1D to All) from what really happened, then what needs you.
+- **Set-up in five steps** for each business, with a clear choice: a 15-minute call from you (recommended) or fully by AI.
+- **Email to new companies** goes out from inboxes of its own, not through Resend, whose rules forbid it. One inbox is in the fee and more can be added at cost. New inboxes wait two weeks, then work up from 5 to 30 emails a day.
+- **Company list** of 206,491 US companies from open data, so nothing depends on Google Maps. The AI picks new companies every weekday, and no company is written to by two users of the same business within 180 days, or by anyone within 30.
+- **Clients pay through $TRAT** into the user's own Stripe account, and the 10% is taken from each payment. A client goes live by itself once paid.
+- **Enquiries from shop owners** are passed to users in turn. Paid ones are billed at cost. Off, and no ads run.
+- **Admin page** for the site owner: tests every key, loads inboxes and companies, hands out enquiries.
+- Works with Supabase's newer secret keys and Stripe's newer Accounts API.
+- "Operators" are now called users everywhere.
+- Needs `supabase/schema.sql` run again. Until then the site works and says what waits.
+
 ## Dec 23, 2026 (Six AI desks, price per business, automation)
 - The six businesses that passed the fully-AI screen are open: fast replies for med spas, commercial roofing follow-up, cleaning contract follow-up, maintenance contract follow-up, collision estimate follow-up and the paid-lead reply desk. The home-service recovery suite and missed-call recovery moved to Coming soon, with four other ideas.
 - Each open business runs on one AI desk: a client forwards leads to its own address (or a webhook), the AI answers within minutes from the client's own details, alerts the owner, and follows up on a schedule until the person books, says no or unsubscribes.

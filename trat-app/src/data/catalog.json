@@ -2,14 +2,14 @@
   "note": "The AI-run businesses on $TRAT. The six open ones passed the fully-AI screen in the Dec 22 catalog. Coming soon ones are not built yet. Nothing here is a promise or a date.",
   "openRule": "Coming soon businesses aren't built yet and can't be bought.",
   "youDo": [
-    "Create the accounts the business needs, in your name.",
-    "Set up billing, and handle anything that involves money.",
-    "Approve anything that goes out in your name before it is sent."
+    "Set it up once: area, price, mailing address and emails.",
+    "Take a 15-minute call with interested owners, if you choose that way.",
+    "Connect Stripe so clients can pay you, and keep an eye on your clients."
   ],
   "aiDoes": [
-    "Finds and researches the local businesses that fit.",
-    "Writes the outreach and follow-ups for you to approve.",
-    "Sets up each client and runs the service day to day."
+    "Looks for companies in your area and writes to them.",
+    "Answers their questions, and stops when someone says no.",
+    "Answers each client's customers by email, every day."
   ],
   "suites": {
     "missed-call-recovery": {

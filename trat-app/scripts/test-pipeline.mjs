@@ -1,4 +1,4 @@
-// The operator pipeline: open shop list, prospecting, outreach email, booking and billing.
+// The user pipeline: open shop list, prospecting, outreach email, booking and billing.
 import { readFileSync } from 'node:fs';
 import { fitScore, rankProspects, googlePlacesSource, FIT_NOTE } from '../server/prospects.ts';
 
@@ -11,8 +11,8 @@ const shops = read('../src/pages/Shops.tsx');
 const leads = read('../src/pages/Leads.tsx');
 ok(!/Start missed-call recovery first/.test(shops + leads), 'no Start business step on Shops or Leads');
 ok(/Start a business first/.test(shops) && /to="\/businesses"/.test(shops), 'with nothing running, Prospects points to Businesses');
-ok(/bizId=\{inst\.bizId\}/.test(shops) && /searches=\{profile\.searches\}/.test(shops), 'finder searches for the business being run');
-ok(/<ShopEmails[^>]*bizId=\{bizId\}/.test(shops), 'cold email knows which business it offers');
+ok(/<Find [^>]*copy=\{copy\}/.test(shops) && /queueCompanies\(/.test(shops), 'finding and emailing companies works for the business on screen');
+ok(/instanceId: copy\.instanceId/.test(shops), 'cold email knows which business it offers');
 
 // Prospecting: rank shops by how likely they are to miss calls, from the listing alone.
 const mid = { name: 'Acme Heating & Air', phone: '(770) 555-0100', website: 'https://acme.example', reviews: 120, hours: ['Monday: 8:00 AM – 5:00 PM', 'Saturday: Closed', 'Sunday: Closed'] };
@@ -45,12 +45,10 @@ ok(/rough guess/.test(FIT_NOTE) && /not a prediction/.test(FIT_NOTE), 'fit is la
   ok(o.placeId === 'ChIJabc' && o.reviews === 80 && o.rating === 4.7 && o.hours.length === 1 && typeof o.fit === 'number', 'listing fields carried, rating rounded');
   ok(!res.prospects.find((p) => p.name === 'Odd Id').placeId, 'odd ids dropped');
 }
-const finder = read('../src/components/ShopFinder.tsx');
-ok(/Google Places key/.test(finder) && /prospectsEnabled\(\)/.test(finder), 'finder shows an "add your key" state when off');
-ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops page');
+ok(/Overture Maps Foundation/.test(shops), 'the page says where company details come from');
 
 
-// Cold email: AI drafts, the operator sends one at a time, unsubscribe and address required, off by default.
+// Cold email: AI drafts, the user sends one at a time, unsubscribe and address required, off by default.
 {
   const O = await import('../src/lib/outreach.ts');
   const S = await import('../server/outreach.ts');
@@ -91,72 +89,16 @@ ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops p
   const r = await A.handleAgent({ method: 'POST', ip: '1', token: 't', body: { mode: 'outreach', message: 'go', prospect: { name: 'Acme HVAC' }, sender } }, env, prov, { log: () => {}, usage: { kind: 'memory', reserve: async () => 'ok', record: async () => {}, profile: async () => null } });
   ok(r.status === 200 && r.body.emails.length === 3 && r.body.subject === 'Missed calls at Acme', 'agent returns three drafts');
 
-  // Sending: off by default; on only with every key, for allowed confirmed accounts, in order, with an unsubscribe.
-  ok(S.sendingState({}).reason === 'off' && S.sendingState({ OUTREACH_SENDING: '1' }).reason === 'no_provider', 'sending is off until turned on and connected');
-  const body = { to: 'owner@acme.example', subject: 'Missed calls', body: 'Hi Pat, a short note about missed calls at Acme.', step: 0, sender };
-  ok(S.parseSend({ ...body, sender: { ...sender, address: '' } }) === 'sender_incomplete', 'no address, no send');
-  ok(S.parseSend({ ...body, to: 'not-an-email' }) === 'bad_email' && S.parseSend({ ...body, step: 5 }) === 'bad_request', 'bad recipient or step refused');
-  ok(S.parseSend({ ...body, step: 1 }).subject === 'Re: Missed calls', 'follow-ups reply in the same thread');
-  const off = await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body }, {}, async () => { throw new Error('no calls'); });
-  ok(off.status === 503 && off.body.error === 'sending_off', 'send refused while off, with no network call');
-  const db = (opts = {}) => {
-    const calls = [];
-    const f = async (url, init) => {
-      calls.push({ url, init });
-      if (url.includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'u1', email: opts.email ?? 'sean@example.com', email_confirmed_at: '2026-12-01' }) };
-      if (url.includes('outreach_optouts?select')) return { ok: true, json: async () => opts.optout ? [{ email_hash: 'h' }] : [] };
-      if (url.includes('outreach_messages?select=id')) return { ok: true, json: async () => Array.from({ length: opts.today ?? 0 }, (_, i) => ({ id: String(i) })) };
-      if (url.includes('outreach_messages?select=step')) return { ok: true, json: async () => opts.prior ?? [] };
-      if (url.includes('api.resend.com')) return { ok: true, json: async () => ({ id: 're_1' }) };
-      return { ok: true, json: async () => ({}) };
-    };
-    f.calls = calls;
-    return f;
-  };
-  const on = { OUTREACH_SENDING: '1', RESEND_API_KEY: 're_key', OUTREACH_FROM: 'Sean <sean@mail.example.com>', OUTREACH_ALLOWED_EMAILS: 'sean@example.com', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's' };
-  const now = Date.parse('2026-12-18T15:00:00Z');
-  let f1 = db({ email: 'stranger@example.com' });
-  ok((await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body, now }, on, f1)).body.error === 'not_allowed' && !f1.calls.some((c) => c.url.includes('resend')), 'only allowed accounts can send');
-  f1 = db({ optout: true });
-  ok((await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body, now }, on, f1)).body.error === 'unsubscribed', 'unsubscribed addresses are never emailed');
-  f1 = db({ today: 40 });
-  ok((await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body, now }, on, f1)).body.error === 'daily_limit', 'daily limit enforced');
-  f1 = db({ prior: [{ step: 0, created_at: new Date(now - 86400000).toISOString(), status: 'sent' }] });
-  const nd = await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body: { ...body, step: 1 }, now }, on, f1);
-  ok(nd.body.error === 'not_due' && typeof nd.body.dueAt === 'string', 'follow-up refused before day 3');
-  f1 = db();
-  ok((await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body: { ...body, step: 1 }, now }, on, f1)).body.error === 'out_of_order', 'no follow-up before the first email');
-  f1 = db({ prior: [{ step: 0, created_at: new Date(now - 3600000).toISOString(), status: 'sent' }] });
-  ok((await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body, now }, on, f1)).body.error === 'already_sent', 'the same email never goes twice');
-  f1 = db();
-  const sent = await S.handleOutreach({ method: 'POST', op: 'outreach-send', token: 't', body, now }, on, f1);
-  const rc = f1.calls.find((c) => c.url.includes('api.resend.com'));
-  const rb = JSON.parse(rc.init.body);
-  ok(sent.status === 200 && sent.body.ok, 'email sent when everything checks out');
-  ok(/To stop these emails: https:\/\/hellostrat\.com\/api\/leads\?op=unsub&id=[0-9a-f-]{36}/.test(rb.text) && rb.text.includes('123 Main St'), 'sent email carries the unsubscribe link and address');
-  ok(/^<https:\/\/hellostrat\.com\/api\/leads\?op=unsub&id=/.test(rb.headers['List-Unsubscribe']) && rb.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click', 'one-click unsubscribe headers');
-  ok(rb.reply_to === 'sean@example.com' && rb.from === on.OUTREACH_FROM && rb.to[0] === 'owner@acme.example', 'from, reply-to and recipient set');
-  const ins = f1.calls.find((c) => c.init?.method === 'POST' && c.url.endsWith('/rest/v1/outreach_messages'));
-  ok(ins && !ins.init.body.includes('owner@acme.example') && /"email_hash":"[0-9a-f]{64}"/.test(ins.init.body), 'the address is stored only as a hash');
-
-  // Unsubscribe link: opening shows a button, pressing (or one-click) records it, no sign-in.
-  const id = '0b6f2f7e-1c1a-4d1e-9a7b-2b2f7e1c1a4d';
-  const g = await S.handleUnsub({ method: 'GET', id }, on, async () => { throw new Error('GET must not touch the database'); });
-  ok(g.status === 200 && /<form method="post"/.test(g.html), 'opening the link only shows a button (mail scanners open links)');
-  f1 = async (url, init) => { f1.calls.push({ url, init }); return url.includes('select=email_hash') ? { ok: true, json: async () => [{ email_hash: 'a'.repeat(64) }] } : { ok: true, json: async () => ({}) }; };
-  f1.calls = [];
-  const p = await S.handleUnsub({ method: 'POST', id }, on, f1);
-  ok(p.status === 200 && /unsubscribed/.test(p.html) && f1.calls.some((c) => c.url.includes('outreach_optouts') && c.init.method === 'POST'), 'pressing it records the unsubscribe');
-  ok((await S.handleUnsub({ method: 'POST', id: 'nope' }, on, f1)).status === 400, 'bad ids refused');
-
+  // Sending, inboxes, replies and unsubscribes are tested in test-cold.mjs.
   const api = read('../api/leads.ts');
-  ok(/op === 'unsub'/.test(api) && /handleOutreach/.test(api), 'outreach and unsubscribe share the leads function');
+  ok(/op === 'unsub'/.test(api), 'the unsubscribe link is public');
   const schema = read('../supabase/schema.sql');
   ok(/create table if not exists public\.outreach_messages/.test(schema) && /create table if not exists public\.outreach_optouts/.test(schema), 'outreach tables in the schema');
-  const ui = read('../src/components/Outreach.tsx');
-  ok(/Mailing address/.test(ui) && /US email law/.test(ui) && /I sent it/.test(ui), 'the app asks for the address and explains why');
+  const ui = read('../src/components/Setup.tsx') + shops;
+  ok(/Mailing address/.test(ui) && /US email law/.test(ui), 'the app asks for the address and explains why');
+  ok(/Approve these emails/.test(ui) && /Send the emails yourself instead/.test(ui), 'emails are approved by the user, who can also send them by hand');
+  ok(/Recommended/.test(ui) && /With a short call from you/.test(ui) && /Fully by AI/.test(ui), 'set-up offers both ways to sign clients and recommends the call');
   ok(!/sms|text message to the shop|call the shop for you/i.test(ui), 'no cold texts or AI calls in the email flow');
-  ok(/<SenderForm/.test(read('../src/pages/Shops.tsx')) && /<ShopEmails/.test(read('../src/pages/Shops.tsx')), 'cold email is on the Shops page');
 }
 
 
@@ -213,10 +155,10 @@ ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops p
   K.resetBookingLimits();
   for (let i = 0; i < 5; i++) await K.handleBooking(req({ method: 'POST', op: 'book', ip: '7', body: good }), env, db());
   ok((await K.handleBooking(req({ method: 'POST', op: 'book', ip: '7', body: good }), env, db())).body.error === 'rate_limited', '5 bookings per address per hour');
-  ok((await K.handleBooking(req({ op: 'booking', token: 'bad' }), env, db())).status === 401, 'operator side needs sign-in');
+  ok((await K.handleBooking(req({ op: 'booking', token: 'bad' }), env, db())).status === 401, 'user side needs sign-in');
   ok((await K.handleBooking(req({ method: 'POST', op: 'booking-save', token: 'good', body: page }), env, db({ owner: 'u2' }))).body.error === 'slug_taken', "can't take someone else's link");
   f = db();
-  ok((await K.handleBooking(req({ method: 'POST', op: 'booking-save', token: 'good', body: page }), env, f)).status === 200 && f.calls.some((c) => c.url.includes('booking_pages?on_conflict=user_id') && JSON.parse(c.init.body).user_id === 'u1'), 'operator saves their own page');
+  ok((await K.handleBooking(req({ method: 'POST', op: 'booking-save', token: 'good', body: page }), env, f)).status === 200 && f.calls.some((c) => c.url.includes('booking_pages?on_conflict=user_id') && JSON.parse(c.init.body).user_id === 'u1'), 'user saves their own page');
   f = db();
   await K.handleBooking(req({ method: 'POST', op: 'booking-cancel', token: 'good', body: { id: '0b6f2f7e-1c1a-4d1e-9a7b-2b2f7e1c1a4d' } }), env, f);
   ok(f.calls.some((c) => c.init.method === 'PATCH' && c.url.includes('page_user=eq.u1')), 'cancel only touches your own bookings');
@@ -224,7 +166,7 @@ ok(/<ShopFinder/.test(read('../src/pages/Shops.tsx')), 'finder is on the Shops p
   ok(/path="book\/:slug"/.test(app) && /startsWith\('\/book\/'\)/.test(app), 'booking page is public');
   ok(/BOOKING_OPS/.test(read('../api/leads.ts')), 'booking shares the leads function');
   ok(/create table if not exists public\.bookings/.test(read('../supabase/schema.sql')) && /bookings_one_per_slot/.test(read('../supabase/schema.sql')), 'bookings table with one booking per slot');
-  ok(/<BookingSetup/.test(read('../src/pages/Shops.tsx')), 'booking setup is on the Shops page');
+  ok(/<BookingSetup/.test(read('../src/components/Setup.tsx')) && /<BookingSetup/.test(read('../src/pages/Settings.tsx')), 'booking setup is part of the business setup and in Settings');
 }
 
 // Plans and payment through Stripe, off until the keys are added.

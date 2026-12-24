@@ -4,7 +4,7 @@
 // and makes no network call without it. Erasable TypeScript only.
 import type { Fetch } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
-import { dailyCap, serviceConfig, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
+import { bearer, dailyCap, serviceConfig, usageStore, type UsageEnv, type UsageStore } from './usage.ts';
 import { entitlement, type BillingEnv } from './billing.ts';
 import { BUSINESS_CAPS } from '../src/lib/pricing.ts';
 import { CLAIM_DAYS, prospectKey } from './claims.ts';
@@ -12,7 +12,7 @@ import { CLAIM_DAYS, prospectKey } from './claims.ts';
 type Svc = { url: string; key: string };
 async function svcRows<T>(doFetch: Fetch, s: Svc, path: string): Promise<T[] | null> {
   try {
-    const r = await doFetch(s.url + '/rest/v1/' + path, { method: 'GET', headers: { apikey: s.key, authorization: 'Bearer ' + s.key }, body: undefined as never });
+    const r = await doFetch(s.url + '/rest/v1/' + path, { method: 'GET', headers: { apikey: s.key, ...bearer(s.key) }, body: undefined as never });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j) ? (j as T[]) : null;
@@ -22,7 +22,7 @@ async function svcRows<T>(doFetch: Fetch, s: Svc, path: string): Promise<T[] | n
 }
 async function svcPost(doFetch: Fetch, s: Svc, table: string, row: Record<string, unknown>): Promise<void> {
   try {
-    await doFetch(s.url + '/rest/v1/' + table, { method: 'POST', headers: { apikey: s.key, authorization: 'Bearer ' + s.key, 'content-type': 'application/json', prefer: 'return=minimal' }, body: JSON.stringify(row) });
+    await doFetch(s.url + '/rest/v1/' + table, { method: 'POST', headers: { apikey: s.key, ...bearer(s.key), 'content-type': 'application/json', prefer: 'return=minimal' }, body: JSON.stringify(row) });
   } catch {
     /* counted best effort; the cap check above already ran */
   }
@@ -43,7 +43,7 @@ export interface Prospect {
   fit?: number;
   /** Why it got that score, in plain words. */
   why?: string[];
-  /** Another operator of the same business is already working this one. */
+  /** Another user of the same business is already working this one. */
   taken?: boolean;
 }
 export interface ProspectResult {
@@ -230,7 +230,7 @@ export async function handleProspects(req: { method: string; token?: string; bod
 
   const out = await source.search({ category, place }, doFetch);
   if (out === 'error') return { status: 502, body: { error: 'source_error' } };
-  // Businesses another operator of the same business is already working are marked, so nobody emails them twice.
+  // Businesses another user of the same business is already working are marked, so nobody emails them twice.
   const bizId = clean(b?.bizId, 80);
   if (svc && bizId && out.prospects.length) {
     const keys = out.prospects.map((p) => prospectKey({ website: p.website }));

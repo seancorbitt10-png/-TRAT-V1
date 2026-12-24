@@ -32,6 +32,11 @@ export interface UsageStore {
 }
 
 const PLANS: PlanId[] = ['free', 'go', 'plus', 'pro'];
+/**
+ * Supabase's older service_role key is a signed token and goes in the Authorization header too. Its newer secret keys
+ * (sb_secret_...) are not, and are refused there: they go in the apikey header alone.
+ */
+export const bearer = (key: string): { authorization?: string } => (key.startsWith('sb_') ? {} : { authorization: 'Bearer ' + key });
 export const serviceConfig = (env: UsageEnv) => {
   const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -79,7 +84,7 @@ export function memoryUsage(): UsageStore & { reset(): void } {
 
 export function supabaseUsage(env: UsageEnv, doFetch: Fetch): UsageStore {
   const cfg = serviceConfig(env)!;
-  const head = { 'content-type': 'application/json', apikey: cfg.key, authorization: 'Bearer ' + cfg.key };
+  const head = { 'content-type': 'application/json', apikey: cfg.key, ...bearer(cfg.key) };
   const rpc = async (p: { p_user: string; p_in: number; p_out: number; p_cap: number | null }) => {
     const r = await doFetch(cfg.url + '/rest/v1/rpc/increment_usage', { method: 'POST', headers: head, body: JSON.stringify(p) });
     if (!r.ok) throw new Error('rpc_' + r.status);

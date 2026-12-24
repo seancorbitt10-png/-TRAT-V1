@@ -3,7 +3,7 @@
 // Everything here is off until RECOVERY_LINES_ENABLED=1, the Twilio keys and the Supabase service key are set, and
 // every request must carry Twilio's signature. Erasable TypeScript only (node tests import it directly).
 import { callProvider, type Env, type Fetch } from './provider.ts';
-import { serviceConfig, type UsageEnv } from './usage.ts';
+import { bearer, serviceConfig, type UsageEnv } from './usage.ts';
 import { defaultGreeting, HELP_REPLY, keyword, parseShop, RECOVERY_PROMPT, shopContext, splitAlert, type ShopSetup } from './recovery.ts';
 import { looksLikeSecret } from '../src/lib/secrets.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
@@ -180,7 +180,7 @@ async function reply(store: LineStore, line: Line, caller: string, text: string)
 /** The lines, opt-outs and message log in Supabase, read and written only with the server's own key. */
 export function supabaseLineStore(env: LineEnv, doFetch: Fetch): LineStore {
   const svc = serviceConfig(env)!;
-  const h = { apikey: svc.key, authorization: 'Bearer ' + svc.key, 'content-type': 'application/json' };
+  const h = { apikey: svc.key, ...bearer(svc.key), 'content-type': 'application/json' };
   const get = async (path: string) => {
     const r = await doFetch(svc.url + '/rest/v1/' + path, { method: 'GET', headers: h, body: undefined as never });
     if (!r.ok) throw new Error('read');
@@ -225,8 +225,8 @@ export function supabaseLineStore(env: LineEnv, doFetch: Fetch): LineStore {
 }
 
 /**
- * GET /api/lines: the signed-in operator's lines. POST /api/lines: save one line's shop setup and alert phone.
- * Lines are created by $TRAT (a number bought in Twilio and assigned to an operator), never from here.
+ * GET /api/lines: the signed-in user's lines. POST /api/lines: save one line's shop setup and alert phone.
+ * Lines are created by $TRAT (a number bought in Twilio and assigned to a user), never from here.
  * Row-level security and column grants in the database enforce the same limits.
  */
 export async function handleMyLines(req: { method: string; token?: string; body?: unknown }, env: LineEnv, doFetch: Fetch): Promise<{ status: number; body: Record<string, unknown> }> {

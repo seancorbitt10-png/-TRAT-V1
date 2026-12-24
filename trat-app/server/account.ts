@@ -5,7 +5,7 @@
 // Erasable TypeScript only.
 import type { Fetch } from './provider.ts';
 import { authConfig, verifyUser, type AuthEnv } from './auth.ts';
-import { serviceConfig, type UsageEnv } from './usage.ts';
+import { bearer, serviceConfig, type UsageEnv } from './usage.ts';
 import { cancelBeforeDelete, type BillingEnv } from './billing.ts';
 
 type Out = { status: number; body: Record<string, unknown> };
@@ -21,7 +21,7 @@ export async function handleDeleteAccount(req: { method: string; token?: string;
   const billing = await cancelBeforeDelete(env, doFetch, user.id);
   log({ op: 'cancel_plan', result: billing });
   if (billing === 'failed') return { status: 502, body: { error: 'billing_cancel_failed' } };
-  const head = { apikey: svc.key, authorization: 'Bearer ' + svc.key, 'content-type': 'application/json' };
+  const head = { apikey: svc.key, ...bearer(svc.key), 'content-type': 'application/json' };
   try {
     // The saved state is removed explicitly first, so it is gone even if the database was set up without the cascade.
     await doFetch(`${svc.url}/rest/v1/app_state?user_id=eq.${encodeURIComponent(user.id)}`, { method: 'DELETE', headers: head, body: undefined as never });

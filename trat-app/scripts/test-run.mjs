@@ -84,9 +84,9 @@ ok(mcr.steps.find((x) => x.id === 'reach').instructions.some((l) => /Do Not Call
   eq(open.length, 6, 'six open businesses');
   for (const f of open) {
     const b = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
-    eq(b.steps.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' '), 'trat:area trat:list YOU:sender YOU:reach trat:replies YOU:payment trat:onboard trat:connect', `${b.id} step order`);
+    eq(b.steps.map((x) => `${x.who === 'you' ? 'YOU' : 'trat'}:${x.id}`).join(' '), 'YOU:area YOU:close YOU:price YOU:sender YOU:reach trat:list trat:replies YOU:payment trat:onboard trat:connect', `${b.id} step order`);
     for (const x of b.steps.filter((y) => y.who === 'you')) ok(x.gate && x.why && x.instructions.length >= 2, `${b.id} step ${x.id} has gate, why and directions`);
-    ok(b.steps.find((x) => x.id === 'reach').instructions.some((l) => /unsubscribe/i.test(l)), `${b.id} outreach step mentions unsubscribe`);
+    ok(b.steps.find((x) => x.id === 'reach').faq.some((q) => /unsubscribe/i.test(q.a)), `${b.id} outreach step mentions unsubscribe`);
   }
 }
 

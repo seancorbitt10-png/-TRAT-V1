@@ -1,41 +1,45 @@
 # $TRAT design
 
-The look, layout and color scheme of the app. Data is not part of this file: businesses come from `src/data/businesses/`, and every number on screen is labeled as demo data or comes from the user.
+Two main colors and one accent, taken from what the product is: a business you own, on paper, with an AI working behind it. The references are engraved certificates and bank notes: deep green, warm paper, fine line work, wide confident type.
 
 ## Color
-Black and gold, taken from the logo (a gold slanted "$" on black). Tokens live in `src/index.css`.
+Tokens live in `src/index.css`. Pages use the tokens, never a hex value.
 
-| Token | Dark | Use |
-|---|---|---|
-| `--bg` | `#050404` | Page ground behind the map |
-| `--fg` | `#f4ebda` | Warm off-white text |
-| `--muted` / `--faint` | `#a89f8e` / `#6f675a` | Secondary text, axis labels |
-| `--gold` / `--gold-2` | `#f3d295` / `#e5bc75` | Sampled from the logo file: top and bottom of its gradient. Accents, active nav icon, chart, primary buttons |
-| `--chart` | `#f4dba2` | Chart line |
-| `--pos` / `--neg` | `#7fd3a0` / `#f08a72` | Gains and losses only. Never used as the accent |
+| Token | Paper side | Pine side | Use |
+|---|---|---|---|
+| `--bg` | `#f4f0e6` | `#0b2a22` | page ground |
+| `--surface` | `#fffdf8` | a lighter pine | panels |
+| `--fg` | `#0b2a22` | `#f4f0e6` | text, and fills for a chosen tab or a done step |
+| accent | `#ffb81c` | `#ffb81c` | see below |
 
-The light theme keeps the same roles with a deeper gold (`#86601c` for gold text, `#a87a26` for gold buttons with dark text) so text stays readable. `node scripts/test-contrast.mjs --table` checks every colour pair in both themes against WCAG 2.2.
+**Pine** and **paper** are the two mains, and they swap roles: the light theme is paper with a pine menu and a pine chart, the dark theme is pine throughout. Public pages are pine with one paper sheet.
 
-`.gold-text` paints text with the gold gradient (the TRAT wordmark, the name in the greeting).
+**Marigold** is the accent, and it means one thing: look here. It is only used for the button to press next (one to a section), the chart line, the current tab's marker, and tags for something that waits for the person. Never for decoration, headings or borders. A screen where nothing waits has almost none.
+
+Green and red for gains and losses are kept for states and never used as an accent. `node scripts/test-contrast.mjs --table` checks every color pair in both themes.
 
 ## Type
-Lexend (variable, bundled with `@fontsource-variable/lexend`). Headings 600 to 700, body 350, numbers tabular.
+Archivo, one variable font, bundled. Headings and figures use its wide cut (`font-stretch` 112 to 118%), text the normal one. Figures that line up use tabular numbers. Headings are in sentence case.
 
-## Glass panels
-Every box is `.glass`: dark translucent fill, 26px backdrop blur, a 1.5px rim that is bright gold-white at the top-left and bottom-right and fades between, a soft sheen from the top-left, and a deep drop shadow. Inner cards use `.tile`; the selected nav item and pressed toggles use `.pill-on` / `.chip[aria-pressed=true]`.
+## Line work
+`Rosette.tsx` draws a guilloché, the engraved pattern on certificates, from a business's id, so every business has its own. It sits at the corner of a business's card and behind public pages, always faint, never behind text that matters.
+
+## Parts
+`.panel` (a section), `.cert` (a certificate: double border, for things you own or can buy), `.tile`, `.seg` (choose one), `.tag`, `.btn` with `-primary`, `-quiet`, `-danger`, `-lg`. In React: `PageHead`, `Panel`, `Empty`, `Notice`, `Loading`, `SwitchRow` in `src/components/ui.tsx`; `PublicShell` and `Sheet` for pages without a sign-in.
 
 ## Layout
-- Sidebar (248px glass): logo, nav (Dashboard, Agents, Businesses, Automation, Results, Content, Analytics, Finance, Settings), profile at the bottom. Below 1024px it becomes a slide-in menu.
-- Main column: page header panel, page content, and the agent message bar pinned at the bottom.
-- Dashboard: greeting header with the date, then the performance panel (Line / Candles / Bar, ranges 1D to All, big total, change vs the previous period, chart), then the business ticker.
+- Desktop: a pine menu on the left, one column of panels, the agent's message bar at the bottom once a business runs.
+- Phone: a pine top bar and five tabs at the bottom. Everything works at 390 pixels wide with no sideways scrolling.
+- Home: the numbers and chart first, then what needs the person, then their businesses.
 
-## Background
-`src/assets/bg.webp` is a topographic map. `TopoBackground.tsx` draws it on a canvas and finds the separate layers between contour lines. The layer under the cursor rises about 8px, gets a soft shadow below it, and its lines turn faintly gold; it settles back when the cursor leaves. Dense or very large areas lift a local patch instead.
+## Every screen has four states
+Loading (grey bars in the shape of what comes), empty (what will be here and the one thing to do), error (what happened, that nothing was lost, and a way to try again), and not set up yet (what is missing and who adds it). The chart shows only what really happened and never sample numbers.
+
+## Words
+"Users" pay $TRAT. "Shop owners" are the people users sell to. Plain words, no income claims anywhere.
 
 ## Logo
-`src/assets/logo.webp` is the gold "$" on black. `Logo.tsx` removes the black square and crops to the glyph at runtime, then shows the mark followed by "TRAT" in gold. The card uses a dark version of the same mark.
+`src/assets/logo.webp` is the gold "$". `Logo.tsx` cuts it out and sets TRAT beside it, unchanged from the first version. `public/logo-email.png` is the same mark on pine, for emails.
 
-## Motion
-- Business ticker (`BusinessStrip.tsx`): flows right to left at 45px per second without stopping. Clicking a card charts that business alone; "All businesses" goes back to the combined view.
-- Gold business card (`GoldCard.tsx`, Finance): tilts toward the cursor with a moving sheen and flips on click.
-- All motion turns off for people who ask for reduced motion: the ticker becomes a scrollable row and the background stays flat.
+## Emails
+`supabase/emails/*.html`: a pine header with the logo, a paper sheet, one marigold button.

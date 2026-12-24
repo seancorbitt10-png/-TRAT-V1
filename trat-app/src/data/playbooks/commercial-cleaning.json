@@ -1,5 +1,5 @@
 {
-  "intro": "Here is how we run cleaning contract follow-up together. I find commercial cleaning companies, write your emails, answer replies and run each client's desk. You approve what goes out in your name, set your price and check in with clients.",
+  "intro": "I look for commercial cleaning companies, send the emails you approved, answer replies and do the daily work for each client. You approve what goes out in your name and set your price.",
   "tasks": [
     {
       "id": "area",
@@ -22,35 +22,29 @@
     },
     {
       "id": "prospects",
-      "title": "Build your prospect list",
+      "title": "Know who to contact",
       "who": "both",
-      "blurb": "Find businesses worth emailing. Nobody is contacted yet.",
+      "blurb": "The app finds the companies. I help you choose well.",
       "fromSteps": [
         "list"
       ],
-      "focus": "Help the person build a list of commercial cleaning companies from public information only. Never invent businesses or contact details.",
+      "focus": "Help the person decide which commercial cleaning companies to start with. The app picks companies from its own list on the Prospects page. Never invent businesses or contact details.",
       "actions": [
         {
           "id": "phrases",
-          "label": "Give me search phrases",
+          "label": "Who should I start with?",
           "kind": "ai",
-          "saveAs": "Search phrases",
-          "instruction": "Write ten Google Maps search phrases for commercial cleaning companies in the person's area and a short checklist of signs a business would want faster replies to quote requests. Do not list real businesses."
-        },
-        {
-          "id": "auto",
-          "label": "Find prospects for me",
-          "kind": "locked",
-          "reason": "This uses Google Maps search. It switches on once the search key is set up for $TRAT, and then the finder appears on the Prospects page."
+          "saveAs": "Who to start with",
+          "instruction": "Write a short checklist of signs that a cleaning company would want faster replies to its quote requests, and three kinds to skip. Do not list real businesses."
         }
       ]
     },
     {
       "id": "emails",
-      "title": "Write your email sequence",
+      "title": "Improve your emails",
       "who": "agent",
       "gate": "approval",
-      "blurb": "Three short, honest emails. You approve them before anything is sent.",
+      "blurb": "Three short, honest emails wait under Setup. I can suggest changes.",
       "fromSteps": [
         "sender",
         "reach"
@@ -59,10 +53,10 @@
       "actions": [
         {
           "id": "sequence",
-          "label": "Write my sequence",
+          "label": "Suggest better emails",
           "kind": "ai",
-          "saveAs": "Cold email sequence",
-          "instruction": "Write a first email and two short follow-ups to the owner of a commercial cleaning company. Under 120 words each, plain, no hype, no invented facts, statistics or results. Offer a short demo. Leave [brackets] for the person's name and booking link. Do not add an address or unsubscribe line; the app adds those."
+          "saveAs": "Email ideas",
+          "instruction": "Write a first email and two short follow-ups to the owner of a commercial cleaning company. Under 120 words each, plain, no hype, no invented facts, statistics or results. Use {company} and {city} where the company name and city go. Use no other brackets and no links. Do not add an address or unsubscribe line; the app adds those."
         }
       ]
     },
@@ -81,27 +75,21 @@
           "label": "Write my reply guide",
           "kind": "ai",
           "saveAs": "Reply guide",
-          "instruction": "List the eight questions a commercial cleaning company owner is most likely to ask about the service (price, setup, what the AI says, privacy, cancelling) and write a short honest answer to each. Never promise results."
+          "instruction": "List the eight questions a commercial cleaning company owner is most likely to ask about the service (price, setup, what the AI says, privacy, cancelling) and write a short honest answer to each. Never promise results. Say plainly that an AI writes the answers."
         }
       ]
     },
     {
       "id": "payment",
-      "title": "Set up your payment link",
+      "title": "Get ready to be paid",
       "who": "you",
       "gate": "billing",
-      "blurb": "Clients pay you through your own Stripe account.",
+      "blurb": "Clients pay you by card through your own Stripe account.",
       "fromSteps": [
         "payment"
       ],
-      "focus": "Help the person set up a Stripe Payment Link for their monthly price.",
+      "focus": "Help the person connect Stripe from the Clients page and explain their price plainly.",
       "actions": [
-        {
-          "id": "stripe",
-          "label": "Open Stripe Payment Links",
-          "kind": "link",
-          "url": "https://dashboard.stripe.com/payment-links"
-        },
         {
           "id": "terms",
           "label": "Draft my one-page terms",
@@ -127,7 +115,7 @@
           "label": "Write the welcome email",
           "kind": "ai",
           "saveAs": "Welcome email",
-          "instruction": "Write a short welcome email to a new commercial cleaning company: what happens next, the sign-up form link as [form link], and plain steps to forward their quote requests to [lead address]. No promises of results."
+          "instruction": "Write a short welcome email to a new commercial cleaning company: what happens next, and plain steps to forward their quote requests to [lead address]. No promises of results."
         }
       ]
     }

@@ -1,184 +1,213 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChartCandlestick, ChartLine, ChartNoAxesColumn, Inbox, Store, TrendingDown, TrendingUp } from 'lucide-react';
-import { RunsSummary } from '../components/RunsSummary';
+import { ArrowRight, ChartCandlestick, ChartLine, ChartNoAxesColumn } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
-import { getBusiness } from '../lib/businesses';
-import { PlanBadge } from '../components/Badges';
-import { getPlaybook } from '../lib/playbook';
-import { emptyWork, progress } from '../lib/work';
-import { cleanShops, stageCounts, STAGE_LABEL, STAGES } from '../lib/shops';
-import { getLeads } from '../lib/leads';
-import { DESK_PROFILES } from '../lib/desk';
-import { PerfChart, type ChartMode } from '../components/PerfChart';
+import { useDesk } from '../lib/deskctx';
+import { BUSINESSES } from '../lib/businesses';
+import { useCopies } from '../lib/copies';
+import { getConnect, type ConnectView, type CopyView, type DeskState } from '../lib/deskApi';
+import { getLeads, type Lead } from '../lib/leads';
+import { PerfChart, plainCount, type ChartMode } from '../components/PerfChart';
 import { RangeBar } from '../components/RangeBar';
-import { activityRange, compareLabel, METRICS, RANGES, type Metric, type RangeKey } from '../lib/activity';
-import type { Shop } from '../lib/shops';
+import { BizCert } from '../components/BizCert';
+import { Rosette } from '../components/Rosette';
+import { Loading, Notice, PageHead, Panel } from '../components/ui';
+import { activityRange, compareLabel, eventsOf, METRICS, RANGES, type Metric, type RangeKey, type StatRow } from '../lib/activity';
+import { todos } from '../lib/todo';
+import type { Instance } from '../lib/instances';
 
-function useMyShops(): Shop[] {
-  const { state } = useApp();
-  return useMemo(() => Object.entries(state.started).filter(([, i]) => i.bizId in DESK_PROFILES).flatMap(([id]) => cleanShops(state.work[id]?.shops)), [state.started, state.work]);
-}
+const MODES: { id: ChartMode; label: string; Icon: typeof ChartLine }[] = [
+  { id: 'line', label: 'Line', Icon: ChartLine },
+  { id: 'candles', label: 'Candles', Icon: ChartCandlestick },
+  { id: 'bar', label: 'Bar', Icon: ChartNoAxesColumn },
+];
 
-/**
- * The chart, in the old format (big number, change, Line / Candles / Bar), counting real activity from the shop
- * list. With nothing to count yet it says so instead of drawing made-up numbers.
- */
-function Activity() {
-  const shops = useMyShops();
+/** The numbers and the chart: one figure per thing that happened, and the one you press is drawn below. */
+function Analytics({ rows, copies }: { rows: StatRow[]; copies: [string, Instance][] }) {
   const [range, setRange] = useState<RangeKey>('1M');
   const [mode, setMode] = useState<ChartMode>('line');
-  const [metric, setMetric] = useState<Metric>('added');
-  const m = METRICS.find((x) => x.id === metric)!;
-  const data = useMemo(() => activityRange(shops, metric, range), [shops, metric, range]);
-  const diff = data.prevTotal === null ? null : data.total - data.prevTotal;
+  const [metric, setMetric] = useState<Metric>('emails');
+  const [only, setOnly] = useState('');
+  const all = useMemo(() => METRICS.map((m) => ({ m, r: activityRange(eventsOf(rows, m.id, m.id === 'booked' ? '' : only), range) })), [rows, range, only]);
+  const { m, r } = all.find((x) => x.m.id === metric)!;
+  const diff = r.prevTotal === null || !r.any ? null : r.total - r.prevTotal;
+  const quiet = all.every((x) => !x.r.any);
   return (
-    <section className="glass p-6 sm:p-8" aria-labelledby="activity">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="activity" className="text-3xl">Activity</h2>
-          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="What to count">
-            {METRICS.map((x) => (
-              <button key={x.id} className="chip" aria-pressed={metric === x.id} onClick={() => setMetric(x.id)}>{x.label}</button>
-            ))}
+    <section className="pine cert !border-[var(--line)]" aria-labelledby="numbers">
+      <div className="relative z-[1] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="numbers">Your numbers</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            {copies.length > 1 && (
+              <select aria-label="Which business to count" className="field !min-h-[40px] !py-1.5 !text-[15px]" value={only} onChange={(e) => setOnly(e.target.value)}>
+                <option value="">All businesses</option>
+                {copies.map(([id, i]) => <option key={id} value={id}>{i.name}</option>)}
+              </select>
+            )}
+            <div className="seg" role="group" aria-label="Chart type">
+              {MODES.map(({ id, label, Icon }) => <button key={id} aria-pressed={mode === id} aria-label={label} onClick={() => setMode(id)}><Icon size={16} aria-hidden /><span className="hidden sm:inline">{label}</span></button>)}
+            </div>
           </div>
         </div>
-        <div className="tile flex p-1" role="group" aria-label="Chart type">
-          <button className="chip" aria-pressed={mode === 'line'} onClick={() => setMode('line')}><ChartLine size={15} /> Line</button>
-          <button className="chip" aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}><ChartCandlestick size={15} /> Candles</button>
-          <button className="chip" aria-pressed={mode === 'bar'} onClick={() => setMode('bar')}><ChartNoAxesColumn size={15} /> Bar</button>
-        </div>
-      </div>
 
-      <div className="mt-5 flex flex-wrap items-end gap-x-5 gap-y-1">
-        <div className="text-[clamp(36px,5vw,58px)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{data.total}</div>
-        <div className="pb-1 text-sm font-semibold tabular-nums">
-          <span className="text-muted">{m.noun}</span>
-          {diff !== null && data.any && (
-            <span className="ml-3" style={{ color: diff >= 0 ? 'var(--pos)' : 'var(--neg)' }}>
-              {diff >= 0 ? <TrendingUp className="mr-1 inline" size={15} aria-hidden /> : <TrendingDown className="mr-1 inline" size={15} aria-hidden />}
-              {diff >= 0 ? '+' : ''}{diff} <span className="font-normal text-muted">{compareLabel(range)}</span>
-            </span>
+        <div className="mt-5 grid grid-cols-3 border-y border-line lg:grid-cols-6" role="group" aria-label="What the chart shows">
+          {all.map(({ m: x, r: k }) => (
+            <button key={x.id} aria-pressed={metric === x.id} onClick={() => setMetric(x.id)} className={`flex cursor-pointer flex-col items-start justify-between gap-2 border-0 border-b-[3px] bg-transparent px-2 py-3 text-left text-fg sm:px-3 ${metric === x.id ? 'border-[var(--accent-solid)]' : 'border-transparent hover:bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]'}`}>
+              <span className="text-[13px] font-semibold leading-tight text-muted">{x.label}</span>
+              <span className="num text-[clamp(22px,2.6vw,32px)] leading-none">{plainCount(x.money ? Math.round(k.total) : k.total, x.money)}</span>
+            </button>
+          ))}
+        </div>
+
+        <p className="m-0 mt-4 min-h-[22px] text-muted" aria-live="polite">
+          {!r.any ? `No ${m.noun} yet.` : diff === null ? `${plainCount(r.total, m.money)} ${m.noun} since the start.` : diff === 0 ? `The same as the period before.` : <><strong className="text-fg tabular">{plainCount(Math.abs(diff), m.money)} {diff > 0 ? 'more' : 'fewer'}</strong> {compareLabel(range)}.</>}
+        </p>
+        <div className="relative mt-2">
+          <PerfChart points={r.points} mode={mode} label={`${m.label}, ${range === 'ALL' ? 'all time' : range}`} noun={m.noun} money={m.money} unit={range === '1D' ? 'that hour' : 'that day'} />
+          {quiet && (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center px-4">
+              <p className="m-0 max-w-[38ch] rounded-lg border border-line bg-surface px-5 py-3 text-center">The chart starts with your first email. It only ever shows what really happened.</p>
+            </div>
           )}
         </div>
-      </div>
-
-      <div className="relative mt-4">
-        <PerfChart points={data.points} mode={mode} label={`${m.label}, ${range}`} noun={m.noun} />
-        {!data.any && (
-          <div className="absolute inset-0 grid place-items-center">
-            <p className="tile m-0 max-w-[40ch] px-5 py-3 text-center text-sm text-muted">
-              Nothing to show yet. The chart fills in as you add prospects and move them along.{' '}
-              <Link to="/prospects" className="underline">Open prospects</Link>
-            </p>
+        <div className="mt-4"><RangeBar options={RANGES} value={range} onChange={setRange} label="Time range" /></div>
+        <details className="mt-3 text-sm text-muted">
+          <summary className="w-fit cursor-pointer">See these numbers as a table</summary>
+          <div className="scroll-thin mt-2 max-h-60 overflow-y-auto">
+            <table className="w-full border-collapse text-left tabular">
+              <thead><tr><th scope="col" className="py-1 font-semibold">When</th><th scope="col" className="py-1 text-right font-semibold">{m.label}</th></tr></thead>
+              <tbody>{r.points.filter((p) => p.value).map((p) => <tr key={p.label} className="border-t border-line"><td className="py-1">{p.label}</td><td className="py-1 text-right">{plainCount(p.value, m.money)}</td></tr>)}</tbody>
+            </table>
+            {!r.points.some((p) => p.value) && <p className="m-0 py-1">Nothing in this range.</p>}
           </div>
-        )}
+        </details>
       </div>
-      <div className="mt-4"><RangeBar options={RANGES} value={range} onChange={setRange} label="Time range" /></div>
-      <p className="mt-2 text-xs text-faint">Counted from your own prospect lists. This chart shows activity, not money.</p>
     </section>
   );
 }
 
-function SetupPhase() {
-  const { state } = useApp();
-  const ids = Object.keys(state.started);
-  if (ids.length === 0) {
-    return (
-      <section className="glass p-8 text-center">
-        <h2 className="text-3xl">Launch your first AI-run business</h2>
-        <p className="mx-auto mt-3 max-w-[56ch] text-muted">
-          Six are open. Each is an AI desk you sell to one kind of local business: it answers their leads within minutes and follows up until the customer books or says no. You set it up and own it; the AI finds prospects, writes your emails and runs each client's desk.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Link to="/businesses" className="btn btn-primary">See the businesses</Link>
-        </div>
-      </section>
-    );
-  }
+/** The same frame for someone who has no business yet: it says what will be here, and shows no figures. */
+function NumbersPreview() {
   return (
-    <section className="glass p-6 sm:p-8">
-      <h2 className="text-2xl">Your plan</h2>
-      <ul className="mt-4 flex list-none flex-col gap-3 p-0">
-        {ids.map((id) => {
-          const inst = state.started[id];
-          const b = getBusiness(inst.bizId);
-          if (!b) return null;
-          const tasks = getPlaybook(inst.bizId)?.tasks ?? [];
-          const { done, pct } = progress(tasks, state.work[id] ?? emptyWork());
+    <section className="pine cert !border-[var(--line)]" aria-labelledby="numbers">
+      <Rosette seed="strat" rings={20} className="absolute -right-24 -top-28 w-[520px] max-w-none sm:-right-10" />
+      <div className="relative z-[1] flex min-h-[300px] flex-col justify-end p-6 sm:p-9">
+        <h2 id="numbers" className="max-w-[17ch] text-[clamp(28px,4vw,42px)] leading-[1.05]">Your numbers start with your first business</h2>
+        <p className="m-0 mt-3 max-w-[54ch] text-[16.5px] text-muted">Emails sent, replies, clients, customers answered and what clients paid you, on one chart. It stays empty until something real happens.</p>
+        <div className="mt-6"><Link to="/businesses" className="btn btn-primary btn-lg">Choose a business <ArrowRight size={18} aria-hidden /></Link></div>
+      </div>
+    </section>
+  );
+}
+
+function NeedsYou({ desk, connect, leads, failed }: { desk: DeskState | null; connect: ConnectView | null; leads: Lead[]; failed: boolean }) {
+  const { state } = useApp();
+  const list = todos(state.started, state.work, desk, connect, leads);
+  return (
+    <Panel title="Needs you" className="h-full">
+      {list.length === 0 && !desk ? (failed ? <p className="m-0 text-muted">I couldn't check this just now.</p> : <Loading label="Checking what needs you" />) : list.length === 0 ? (
+        <p className="m-0 text-muted">Nothing right now. The AI carries on, and anything that needs you shows up here.</p>
+      ) : (
+        <ul className="rule m-0 list-none p-0">
+          {list.slice(0, 6).map((t, i) => (
+            <li key={t.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+              <span className="min-w-0 flex-1"><span className="block font-bold">{t.title}</span>{t.about && <span className="block text-sm text-muted">{t.about}</span>}</span>
+              <Link to={t.to} className={`btn shrink-0 ${i === 0 ? 'btn-primary' : ''}`}>{t.action}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/** What one business is doing right now, in a few words. */
+export function copyStatus(c: CopyView | undefined, desk: DeskState | null, paused: boolean): { text: string; tone: '' | 'tag-pos' | 'tag-you' } {
+  if (paused) return { text: 'Paused', tone: '' };
+  if (!desk) return { text: 'Not checked', tone: '' };
+  if (c?.held) return { text: 'In legal review', tone: '' };
+  if (!c || c.missing.length) return { text: c ? `${c.missing.length} setup ${c.missing.length === 1 ? 'step' : 'steps'} left` : 'Not set up', tone: 'tag-you' };
+  if (!desk.cold.on) return { text: 'Ready, email not switched on', tone: '' };
+  if (!c.autopilot) return { text: 'Ready to start', tone: 'tag-you' };
+  if (!c.boxes.some((b) => b.status === 'ready')) return { text: c.boxes.length ? 'Inbox warming up' : 'Waiting for an inbox', tone: '' };
+  return { text: 'Finding clients', tone: 'tag-pos' };
+}
+
+function MyBusinesses({ copies, desk }: { copies: [string, Instance][]; desk: DeskState | null }) {
+  const { state } = useApp();
+  return (
+    <Panel title="Your businesses" aside={<Link to="/businesses" className="btn">Add another</Link>} className="h-full">
+      <ul className="rule m-0 list-none p-0">
+        {copies.map(([id, i]) => {
+          const c = desk?.copies.find((x) => x.instanceId === id);
+          const s = copyStatus(c, desk, state.paused);
+          const live = desk?.clients.filter((x) => x.instanceId === id && x.status === 'live').length ?? 0;
+          const talking = desk?.queue.filter((q) => q.instance_id === id && q.status === 'queued' && q.step > 0).length ?? 0;
           return (
-            <li key={id} className="tile flex flex-wrap items-center gap-4 p-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="font-bold">{inst.name}</span><PlanBadge plan={b.plan} /></div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--fill-strong)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${inst.name} plan progress`}>
-                  <div className="h-full rounded-full bg-[var(--accent-solid)]" style={{ width: `${pct}%` }} />
-                </div>
-                <div className="mt-1 text-xs text-muted">{tasks.length ? `${done} of ${tasks.length} steps done` : 'Not available yet'}</div>
-              </div>
-              <Link to={`/run/${id}`} className="btn">Open</Link>
+            <li key={id} className="py-3 first:pt-0 last:pb-0">
+              <Link to={`/run/${id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 no-underline">
+                <span className="min-w-0 flex-1 basis-52"><span className="block font-bold">{i.name}</span><span className="block text-sm text-muted tabular">{live} {live === 1 ? 'client' : 'clients'}, {talking} {talking === 1 ? 'company' : 'companies'} being followed up</span></span>
+                <span className={`tag ${s.tone}`}>{s.text}</span>
+              </Link>
             </li>
           );
         })}
       </ul>
-    </section>
-  );
-}
-
-/** Real counts only: shops by stage from the person's own list, and leads passed to them. No made-up numbers. */
-function Pipeline() {
-  const { state } = useApp();
-  const auth = useAuth();
-  const [leads, setLeads] = useState<number | null>(null);
-  const shops = useMyShops();
-  useEffect(() => {
-    if (!auth.enabled || !auth.session) return;
-    let live = true;
-    void auth.token().then(getLeads).then((r) => live && setLeads('leads' in r ? r.leads.filter((l) => l.status === 'assigned' || l.status === 'new').length : null));
-    return () => { live = false; };
-  }, [auth.enabled, auth.session]);
-  if (!Object.values(state.started).some((i) => i.bizId in DESK_PROFILES)) return null;
-  const c = stageCounts(shops);
-  return (
-    <section className="glass p-6 sm:p-8" aria-labelledby="pipeline">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="pipeline" className="flex items-center gap-2 text-2xl"><Store size={22} aria-hidden /> Your prospects</h2>
-        <div className="flex gap-2">
-          <Link to="/prospects" className="btn">Open prospects</Link>
-          <Link to="/clients" className="btn"><Inbox size={16} aria-hidden /> Clients</Link>
-        </div>
-      </div>
-      <dl className="m-0 mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6">
-        {STAGES.map((s) => (
-          <div key={s} className="tile p-3">
-            <dt className="text-xs text-muted">{STAGE_LABEL[s]}</dt>
-            <dd className="m-0 text-2xl font-extrabold tabular-nums">{c[s]}</dd>
-          </div>
-        ))}
-      </dl>
-      {shops.length === 0 && <p className="m-0 mt-4 text-sm text-muted">No prospects yet. Ask your agent to help you build your first list.</p>}
-    </section>
+    </Panel>
   );
 }
 
 export default function Dashboard() {
   const { state } = useApp();
+  const auth = useAuth();
+  const { desk, stats, state: at, error, reload } = useDesk();
+  const copies = useCopies();
+  const [connect, setConnect] = useState<ConnectView | null>(null);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const owns = copies.length > 0;
+  useEffect(() => {
+    if (!owns || at !== 'ready') return;
+    let live = true;
+    void auth.token().then(async (t) => {
+      const [c, l] = await Promise.all([getConnect(t), getLeads(t)]);
+      if (!live) return;
+      setConnect(c);
+      if ('leads' in l) setLeads(l.leads);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owns, at]);
   const now = new Date();
   const hr = now.getHours();
   const greeting = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const others = BUSINESSES.filter((b) => !copies.some(([, i]) => i.bizId === b.id));
+
   return (
-    <div className="flex flex-col gap-4">
-      <header className="glass flex flex-wrap items-center justify-between gap-4 px-7 py-6 sm:px-9">
-        <h1 className="text-[clamp(30px,4.2vw,54px)] leading-none">
-          {greeting}, <span className="gold-text">{state.name}.</span>
-        </h1>
-        <div className="btn !h-12 pointer-events-none !px-5 !font-normal text-[15px]"><CalendarDays size={20} aria-hidden />{now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
-      </header>
-      <RunsSummary />
-      {/* Charts are for businesses you run; before that, the dashboard only points to the catalog. */}
-      {Object.values(state.started).some((i) => i.bizId in DESK_PROFILES) && <Activity />}
-      <Pipeline />
-      <SetupPhase />
-    </div>
+    <>
+      <PageHead title={state.name ? `${greeting}, ${state.name}` : greeting}>
+        {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+      </PageHead>
+      {error && <Notice tone="bad" title="Your numbers didn't load">{error} <button className="link font-bold" onClick={() => void reload()}>Try again</button></Notice>}
+      {owns && desk?.databaseOld && <Notice tone="warn" title="Some parts are waiting for an update">The site owner still has to update the database. Until then, setup and the chart stay empty. Nothing you saved is lost.</Notice>}
+
+      {!owns ? <NumbersPreview /> : stats === null && at === 'loading' ? <Panel title="Your numbers"><Loading label="Loading your numbers" rows={4} /></Panel> : <Analytics rows={stats ?? []} copies={copies} />}
+
+      {owns ? (
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          <NeedsYou desk={desk} connect={connect} leads={leads} failed={at !== 'loading'} />
+          <MyBusinesses copies={copies} desk={desk} />
+        </div>
+      ) : (
+        <>
+          <section aria-labelledby="open" className="mt-3">
+            <h2 id="open" className="text-[24px]">Open now</h2>
+            <p className="m-0 mt-1 max-w-[62ch] text-muted">Each one is a service that an AI runs for one kind of local company. Look around for free. You pay only for the ones you run.</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{others.map((b) => <BizCert key={b.id} b={b} />)}</div>
+          </section>
+          <p className="m-0 max-w-[70ch] text-muted"><strong className="text-fg">No income promises.</strong> A business still needs clients who decide to pay, and most new businesses earn little or nothing at first.</p>
+        </>
+      )}
+    </>
   );
 }

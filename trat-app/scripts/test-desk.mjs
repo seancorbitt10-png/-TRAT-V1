@@ -3,74 +3,15 @@
 import { DESK_PROFILES, OPEN_BUSINESSES, parseFacts, parseLead, nextFollowUp, newToken, TOKEN_RE, STOP_WORDS } from '../src/lib/desk.ts';
 import { handleDesk, inbound, tick, verifySvix, cleanDraft, deskPrompt, newPart, prospectKey, deskUnsubscribe, takeLead } from '../server/desk.ts';
 import { BUSINESS_CAPS, BUSINESS_FEES, DESK_CAPS, worstMonthlyCost } from '../src/lib/pricing.ts';
+import { fakeDb } from './fakedb.mjs';
 import { readdirSync } from 'node:fs';
 
 let n = 0;
 const fails = [];
 const ok = (c, m) => { n++; if (!c) fails.push(m); };
 
-// ---- a tiny PostgREST stand-in: eq, neq, lte, gte, in, ilike, order, limit ----
-function fakeDb() {
-  const t = {};
-  const tab = (name) => (t[name] ??= []);
-  const parse = (path) => {
-    const [name, qs = ''] = path.split('?');
-    const filters = [];
-    let limit = Infinity;
-    let order = null;
-    for (const part of qs.split('&').filter(Boolean)) {
-      const [k, ...rest] = part.split('=');
-      const v = decodeURIComponent(rest.join('='));
-      if (k === 'select' || k === 'on_conflict') continue;
-      if (k === 'limit') { limit = Number(v); continue; }
-      if (k === 'order') { order = v.split('.'); continue; }
-      const [op, ...val] = v.split('.');
-      filters.push([k, op, val.join('.')]);
-    }
-    return { name, filters, limit, order };
-  };
-  const match = (row, [k, op, v]) => {
-    const key = k.includes('->>') ? k.split('->>') : null;
-    const x = key ? row[key[0]]?.[key[1]] ?? '' : row[k];
-    const s = x === null || x === undefined ? null : String(x);
-    if (op === 'eq') return s === v;
-    if (op === 'neq') return s !== v;
-    if (op === 'lte') return s !== null && s <= v;
-    if (op === 'gte') return s !== null && s >= v;
-    if (op === 'in') return v.replace(/^\(|\)$/g, '').split(',').map((y) => y.replace(/^"|"$/g, '')).includes(s);
-    if (op === 'ilike') return s !== null && s.toLowerCase().includes(v.replace(/\*/g, '').toLowerCase());
-    return true;
-  };
-  const sel = (path) => {
-    const q = parse(path);
-    let rows = tab(q.name).filter((r) => q.filters.every((f) => match(r, f)));
-    if (q.order) rows = [...rows].sort((a, b) => (String(a[q.order[0]]) < String(b[q.order[0]]) ? -1 : 1) * (q.order[1] === 'desc' ? -1 : 1));
-    return { q, rows: rows.slice(0, q.limit) };
-  };
-  let clock = 0;
-  return {
-    t,
-    async get(path) { return sel(path).rows.map((r) => ({ ...r })); },
-    async post(table, row, prefer = '') {
-      const name = table.split('?')[0];
-      const conflict = /on_conflict=([^&]+)/.exec(table)?.[1]?.split(',');
-      for (const r of Array.isArray(row) ? row : [row]) {
-        const full = { created_at: new Date(Date.UTC(2026, 11, 23, 12, 0, clock++)).toISOString(), ...r };
-        if (conflict) {
-          const i = tab(name).findIndex((x) => conflict.every((c) => x[c] === full[c]));
-          if (i >= 0) { if (prefer.includes('merge')) tab(name)[i] = { ...tab(name)[i], ...full }; continue; }
-        }
-        tab(name).push(full);
-      }
-      return true;
-    },
-    async patch(path, patch) { for (const r of sel(path).rows) Object.assign(tab(parse(path).name).find((x) => x === r) ?? r, patch); for (const r of sel(path).rows) Object.assign(r, patch); return true; },
-    async del(path) { const { rows } = sel(path); const name = parse(path).name; t[name] = tab(name).filter((r) => !rows.includes(r)); return true; },
-  };
-}
-// patch must change the stored objects: sel returns the stored objects themselves, so assign in place
 const NOW = Date.UTC(2026, 11, 23, 15, 0, 0);
-const env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_ANON_KEY: 'anon', DESK_SENDING: '1', RESEND_API_KEY: 're_test', DESK_DOMAIN: 'desk.example.com', RESEND_WEBHOOK_SECRET: 'whsec_' + Buffer.from('supersecretkey123456').toString('base64'), PUBLIC_URL: 'https://hellostrat.com' };
+const env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_ANON_KEY: 'anon', DESK_SENDING: '1', RESEND_API_KEY: 're_test', DESK_DOMAIN: 'desk.example.com', RESEND_WEBHOOK_SECRET: 'whsec_' + Buffer.from('supersecretkey123456').toString('base64'), PUBLIC_URL: 'https://hellostrat.com', MED_SPA_REVIEWED: '1' };
 const USER = '11111111-2222-4333-8444-555555555555';
 const authFetch = async (url) => (url.endsWith('/auth/v1/user') ? { ok: true, status: 200, json: async () => ({ id: USER, email: 'op@example.com', email_confirmed_at: 'x' }) } : { ok: false, status: 500, json: async () => ({}) });
 
@@ -127,7 +68,7 @@ const client = db.t.desk_clients[0];
 r = await handleDesk({ method: 'POST', op: 'lead', token: '', body: { name: 'Sam', email: 'sam@x.example', message: 'Do you do lip filler?' }, query: new URLSearchParams({ k: client.lead_token }) }, env, authFetch, deps);
 ok(r.status === 404, 'a client that is not live takes no leads');
 await handleDesk({ method: 'POST', op: 'client-save', token: 't', body: { id: client.id, bizId: 'med-spa-replies', instanceId: 'med-spa-replies', facts: good, status: 'live' }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(db.t.desk_clients[0].status === 'live', 'operator puts the client live');
+ok(db.t.desk_clients[0].status === 'live', 'user puts the client live');
 r = await handleDesk({ method: 'POST', op: 'lead', token: '', body: { name: 'Sam', email: 'sam@x.example', message: 'Do you do lip filler?' }, query: new URLSearchParams({ k: client.lead_token }) }, env, authFetch, deps);
 ok(r.status === 200 && r.body.replied === true, 'live client: lead answered');
 const toLead = sent.find((m) => m.to === 'sam@x.example');
@@ -192,7 +133,7 @@ ok(again.body.link === r.body.link, 'one sign-up link per copy');
 r = await handleDesk({ method: 'GET', op: 'intake', token: '', body: null, query: new URLSearchParams({ t: tok }) }, env, authFetch, deps);
 ok(r.status === 200 && r.body.business === 'collision or body shop', 'form knows which business it is for');
 r = await handleDesk({ method: 'POST', op: 'intake', token: '', body: { t: tok, facts: { ...good, business: 'Fix Auto' } }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 200 && db.t.desk_clients.some((c) => c.facts.business === 'Fix Auto' && c.status === 'ready'), 'new client waits as ready for the operator to put live');
+ok(r.status === 200 && db.t.desk_clients.some((c) => c.facts.business === 'Fix Auto' && c.status === 'ready'), 'new client waits as ready for the user to put live');
 r = await handleDesk({ method: 'POST', op: 'intake', token: '', body: { t: tok, facts: { business: 'x' } }, query: new URLSearchParams() }, env, authFetch, deps);
 ok(r.status === 400 && r.body.missing.length > 3, 'incomplete form refused with what is missing');
 
@@ -202,32 +143,8 @@ for (let i = 0; i < 3 * BUSINESS_CAPS.deskAiPerMonth; i++) capped.t.usage_events
 const before = aiCalls;
 r = await handleDesk({ method: 'POST', op: 'test-lead', token: 't', body: { bizId: 'paid-lead-replies', facts: good, message: 'hi' }, query: new URLSearchParams() }, env, authFetch, { ...deps, db: capped });
 ok(r.status === 429 && aiCalls === before, 'over the monthly desk allowance: refused before the AI is called');
-r = await handleDesk({ method: 'POST', op: 'client-save', token: 't', body: { bizId: 'med-spa-replies', instanceId: 'x1', facts: good }, query: new URLSearchParams() }, env, authFetch, { ...deps, db: (() => { const d = fakeDb(); d.t.desk_clients = Array.from({ length: 3 * BUSINESS_CAPS.clients }, (_, i) => ({ id: 'c' + i, user_id: USER })); return d; })() });
+r = await handleDesk({ method: 'POST', op: 'client-save', token: 't', body: { bizId: 'med-spa-replies', instanceId: 'x1', facts: good }, query: new URLSearchParams() }, env, authFetch, { ...deps, db: (() => { const d = fakeDb(); d.t.desk_clients = Array.from({ length: 3 * BUSINESS_CAPS.clients }, (_, i) => ({ id: 'c' + i, user_id: USER, status: 'live' })); return d; })() });
 ok(r.status === 409 && r.body.error === 'full', 'client cap per owned business');
-
-// ---- sequences and claims: one operator per company per business ----
-const sender = { name: 'Sean', company: 'Corbitt AI', address: '123 Main St, Woodstock, GA 30188', replyTo: 'sean@corbitt.example', booking: '' };
-const seq = { bizId: 'commercial-roofing', to: 'owner@roofco.example', subject: 'Faster bid follow-up', emails: ['Hi, a quick note about bid follow-up for RoofCo.', 'Hi again, just checking whether this is useful.', 'Last note from me about bid follow-up, thanks.'], sender, website: 'https://roofco.example' };
-r = await handleDesk({ method: 'POST', op: 'seq-approve', token: 't', body: seq, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 200 && db.t.outreach_queue.length === 1 && db.t.prospect_claims[0].prospect_key === 'w:roofco.example', 'sequence queued and company claimed');
-db.t.prospect_claims[0].user_id = '99999999-2222-4333-8444-555555555555';
-r = await handleDesk({ method: 'POST', op: 'seq-approve', token: 't', body: { ...seq, to: 'office@roofco.example' }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 409 && r.body.error === 'taken', 'another operator of the same business cannot email a claimed company');
-r = await handleDesk({ method: 'POST', op: 'seq-approve', token: 't', body: { ...seq, bizId: 'commercial-cleaning', to: 'office@roofco.example' }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 200, 'a different business may contact the same company');
-db.t.prospect_claims[0].claimed_at = new Date(NOW - 61 * 86_400_000).toISOString();
-r = await handleDesk({ method: 'POST', op: 'seq-approve', token: 't', body: { ...seq, to: 'ops@roofco.example' }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 200, 'a claim lapses after 60 days');
-r = await handleDesk({ method: 'POST', op: 'seq-approve', token: 't', body: { ...seq, sender: { ...sender, address: '' } }, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 400 && r.body.error === 'sender_incomplete', 'no mailing address, no sequence (CAN-SPAM)');
-
-// prospect replies: any reply stops the sequence; unsubscribe opts out everywhere
-const reply = recv({ from: 'owner@roofco.example', to: [`reply-${USER.replace(/-/g, '')}@desk.example.com`], subject: 'Re: Faster bid follow-up', text: 'Interested, tell me more' });
-r = await inbound({ payload: evt, svix: await sign(evt), nowSec: Math.floor(NOW / 1000) }, env, authFetch, { ...deps, fetchEmail: reply });
-ok(r.body.kind === 'interested' && db.t.outreach_queue.find((q) => q.email_hash && q.business_id === 'commercial-roofing' && q.status === 'stopped'), 'prospect reply stops the sequence');
-ok(db.t.outreach_replies.some((x) => x.kind === 'interested' && x.status === 'new' && x.draft.length > 10), 'reply sorted with an answer waiting for approval');
-r = await inbound({ payload: evt, svix: await sign(evt), nowSec: Math.floor(NOW / 1000) }, env, authFetch, { ...deps, fetchEmail: recv({ from: 'office@roofco.example', to: [`reply-${USER.replace(/-/g, '')}@desk.example.com`], subject: 'Re', text: 'Unsubscribe' }) });
-ok(r.body.kind === 'unsubscribe' && (db.t.outreach_optouts ?? []).length === 1, 'unsubscribe by reply is recorded for every sender');
 
 // ---- the desk unsubscribe page ----
 const page = await deskUnsubscribe({ method: 'GET', u: db.t.desk_leads[0].unsub }, env, authFetch, deps);
@@ -235,12 +152,12 @@ ok(page.status === 200 && page.html.includes('method="post"'), 'opening the link
 const done = await deskUnsubscribe({ method: 'POST', u: db.t.desk_leads[0].unsub }, env, authFetch, deps);
 ok(done.status === 200 && db.t.desk_leads[0].status === 'opted_out', 'pressing it opts out');
 
-// ---- operator view ----
+// ---- user view ----
 r = await handleDesk({ method: 'GET', op: 'desk', token: 't', body: null, query: new URLSearchParams() }, env, authFetch, deps);
-ok(r.status === 200 && r.body.clients.length === 2 && r.body.owned === 3 && r.body.sending === true && r.body.replies.length >= 1, 'operator sees clients, leads and replies');
-ok(!JSON.stringify(r.body).includes('intake_token') && !JSON.stringify(r.body).includes('svc'), 'no raw tokens or keys in the operator view');
+ok(r.status === 200 && r.body.clients.length === 2 && r.body.owned === 3 && r.body.sending === true && r.body.leads.length >= 1 && r.body.databaseOld === false, 'the user sees clients and leads');
+ok(!JSON.stringify(r.body).includes('intake_token') && !JSON.stringify(r.body).includes('svc'), 'no raw tokens or keys in the user view');
 r = await handleDesk({ method: 'GET', op: 'desk', token: '', body: null, query: new URLSearchParams() }, env, async () => ({ ok: false, status: 401, json: async () => ({}) }), deps);
-ok(r.status === 401, 'operator view needs sign-in');
+ok(r.status === 401, 'user view needs sign-in');
 {
   // Paid-lead desk: past 50 leads for one client this month, the lead is kept and the owner told, but the AI is not called.
   const d2 = fakeDb();

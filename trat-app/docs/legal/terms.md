@@ -6,36 +6,50 @@ Last updated: [date]. These terms are an agreement between you and [company lega
 
 ## What $TRAT is
 
-$TRAT is software that helps you set up and run a small online business. It gives you a step-by-step plan and an AI agent that drafts emails, lists, checklists and other work for you to review.
+$TRAT is software that helps you own and run a service for local companies. You pick a business and set its area, price and wording. The AI looks for companies, sends the emails you approved, answers replies and does the daily work for your clients.
 
 ## What $TRAT is not
 
 - **No promise of income.** We do not promise or predict that you will make any money. Most new businesses earn little or nothing at first, and some never do. Nothing in the app is an earnings claim.
 - **Not professional advice.** Nothing in the app is legal, tax, financial or medical advice. Ask a licensed professional for those.
-- **Not your agent for accounts or money.** You create your own accounts with outside services, pay for them yourself, and approve anything that goes to other people. The agent only writes text for you; it cannot send, post, pay or sign anything on its own.
+- **Not your employer or partner.** The business is yours. Your clients are your customers, not ours, and you are responsible for what you promise them.
 
 ## Your account
 
 You must be 13 or older [lawyer: confirm age]. Give a real email address and keep your password private. You are responsible for what happens in your account.
 
+## What the AI sends in your name
+
+- Emails to new companies go out only after you approve the wording and turn sending on. They carry your name, your business name, your mailing address and an unsubscribe link.
+- You choose whether the AI answers replies by itself or waits for you to press Send.
+- For your clients, the AI answers their customers from the details the client gave. You can pause a client or everything at any time.
+
 ## Your responsibilities
 
-- Check everything the agent writes before you use it. AI can be wrong.
+- Check what the AI writes. AI can be wrong.
 - Follow the law and the rules of every service you use, including anti-spam laws (such as CAN-SPAM), consent rules for texts and calls, and honest-advertising rules.
+- Give your real name, business name and mailing address in the emails sent for you.
 - Do not use $TRAT to send spam, mislead people, break someone else's rules or rights, or attack or overload the service.
 - Do not paste passwords, card numbers or API keys into the chat.
 
-## Plans, fees and refunds
+## Fees
 
-Prices are not final and billing is not live yet. When billing starts, the price of each plan, what it includes, how renewal works and the refund rules will be shown before you pay. The current draft refund rule is in the app under Finance. [Lawyer: review the refund rule, auto-renewal disclosures and cancellation flow.]
+- Looking around is free. Each business you run has its own monthly price, shown before you pay. It renews every month until you cancel in Settings.
+- Extra sending inboxes and paid enquiries from shop owners cost extra, at the price shown before you agree.
+- When your clients pay you through $TRAT, the payment goes to your own Stripe account and we keep 10% of it. Stripe takes its own card fee.
+- [Lawyer: write the refund rule, auto-renewal disclosures and cancellation terms.]
 
-## Daily limits and pausing
+## Limits and pausing
 
-Each plan includes a daily number of AI requests. We may pause the agent for everyone if there is a fault or a cost problem. You can pause your own account at any time.
+Each business includes a set amount of AI work, emails and clients a month, shown on its page. We may pause the AI for everyone if there is a fault or a cost problem.
 
 ## Your content
 
-What you write and what the agent drafts for you are yours to use. You give us permission to store and process them only to run the service for you. You are responsible for making sure you have the right to use anything you put into the app.
+What you write and what the AI drafts for you are yours to use. You give us permission to store and process them only to run the service for you. You are responsible for making sure you have the right to use anything you put into the app.
+
+## Company listings
+
+Company details come from open data of the Overture Maps Foundation and from the companies' own websites. They can be wrong or out of date. Use them only to offer your service, and never contact someone who asked you to stop.
 
 ## Ending your account
 
