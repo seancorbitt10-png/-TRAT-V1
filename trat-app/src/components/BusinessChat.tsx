@@ -42,8 +42,8 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
   }, [w.thread.length, busy]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="panel flex flex-col p-5 sm:p-6" aria-label={`Your agent for ${name}`}>
+    <div className="flex flex-col gap-3 lg:gap-[25px]">
+      <section className="panel flex flex-col p-5 sm:p-7" aria-label={`Your agent for ${name}`}>
         <h2>Your agent</h2>
         <p className="m-0 mt-1 max-w-[66ch] text-muted">Ask it anything about this business, or have it write something. It can be wrong. Never share passwords, card numbers or keys here.</p>
         <div ref={log} role="log" aria-live="polite" className="scroll-thin mt-4 flex max-h-[55vh] min-h-[200px] flex-col gap-3 overflow-y-auto pr-1">
@@ -55,7 +55,7 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
           )}
           {w.thread.map((m) => (
             <div key={m.id} className={`flex max-w-[92%] flex-col gap-1.5 ${m.role === 'user' ? 'self-end' : 'self-start'}`}>
-              <p className={`m-0 whitespace-pre-wrap rounded-lg px-4 py-2.5 leading-relaxed ${m.role === 'user' ? 'bg-surface-2' : 'border border-line'}`}>
+              <p className={`m-0 whitespace-pre-wrap rounded-[18px] border px-4 py-2.5 leading-relaxed ${m.role === 'user' ? 'border-[#6a22e4] bg-[#2a0f68]' : 'border-[var(--edge-faint)] bg-[#0c0c0d]'}`}>
                 <span className="sr-only">{m.role === 'user' ? 'You: ' : 'Agent: '}</span>
                 {m.text}
               </p>
@@ -67,14 +67,14 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
       </section>
 
       {pending.length > 0 && (
-        <section className="panel p-5 sm:p-6" aria-label="Waiting for your approval">
+        <section className="panel p-5 sm:p-7" aria-label="Waiting for your approval">
           <h2>Waiting for your approval</h2>
           <p className="m-0 mt-1 max-w-[66ch] text-muted">The agent proposed these. Nothing happens unless you press Approve, and you approve each one every time.</p>
           <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
             {pending.map((a) => (
-              <li key={a.id} className="tile p-4" style={a.customerFacing ? { borderColor: 'var(--plan-pro)' } : undefined}>
+              <li key={a.id} className="tile p-4" style={a.customerFacing ? { borderColor: 'var(--purple-text)' } : undefined}>
                 <div className="flex items-start gap-2">
-                  {a.customerFacing && <ShieldAlert size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--plan-pro)' }} aria-hidden />}
+                  {a.customerFacing && <ShieldAlert size={18} className="mt-0.5 shrink-0" style={{ color: 'var(--purple-text)' }} aria-hidden />}
                   <div className="min-w-0 flex-1">
                     <div className="font-bold">{a.label}</div>
                     <p className="m-0 mt-1">{a.summary}</p>
@@ -93,7 +93,7 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
         </section>
       )}
       {decided.length > 0 && (
-        <section className="panel p-5 sm:p-6" aria-label="Recent actions">
+        <section className="panel p-5 sm:p-7" aria-label="Recent actions">
           <h2>Recent actions</h2>
           <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm">
             {decided.map((a) => (
@@ -103,7 +103,7 @@ export function BusinessChat({ id, name }: { id: string; name: string }) {
         </section>
       )}
 
-      <section className="panel p-5 sm:p-6">
+      <section className="panel p-5 sm:p-7">
         <h2>Saved work</h2>
         <p className="m-0 mt-1 max-w-[66ch] text-muted">Drafts your agent wrote. Edit anything. Approving only marks it reviewed: nothing is sent or posted on its own.</p>
         {w.artifacts.length === 0 ? (

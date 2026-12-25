@@ -2,6 +2,16 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 25, 2026 (Black, white and purple)
+- **New look on every page**, built from Sean's picture of the dashboard and measured against it: black ground with faint map lines, glass panels, one purple. New "$" logo, browser icon and app icons. Replaces the green, paper and marigold look. One dark look, no light one.
+- **Dashboard:** what clients paid the user, with the change against the period before, line, candles or bars, 1D to All or any two days from the calendar, and a card for each business. Pressing a card shows that business alone.
+- **Menu:** Dashboard, Businesses, Prospects, Clients, Leads, Analytics, Settings. Only pages that exist.
+- **Analytics** is a page of its own with the six counts that were on the home page.
+- **Bell** shows what needs the user and the agent's notes. **Date** opens a calendar with booked calls and what happened each day.
+- **Message bar** on every page, with a text file (TXT, CSV, Markdown and the like, first 6,000 characters) and speech turned into text by the browser (Chrome, Edge and Safari).
+- Your businesses and the to-do list moved from the home page to Businesses.
+- Sign-in emails, the unsubscribe page and password reset match.
+
 ## Dec 24, 2026 (The rest of the platform, and a new look)
 - **New look on every page:** dark pine and warm paper, with marigold only where something is to be pressed or waits for you. Same logo. Light and dark, phone and desktop, public pages, password reset and sign-in emails included. See DESIGN.md.
 - **Home** shows six live numbers with a chart (line, candles or bars, 1D to All) from what really happened, then what needs you.

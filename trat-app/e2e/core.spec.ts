@@ -39,12 +39,36 @@ test('med spa cannot be started before the legal review', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Waiting for legal review' })).toBeDisabled();
 });
 
-test('colors switch and stay', async ({ page }) => {
-  await page.goto('/#/settings');
-  await page.getByText('Dark', { exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+test('the chart types, ranges and own dates all work', async ({ page }) => {
+  await page.getByRole('button', { name: 'Candles' }).click();
+  await expect(page.getByRole('button', { name: 'Candles' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('radio', { name: '90D' }).click();
+  await expect(page.getByRole('radio', { name: '90D' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Pick your own dates' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pick your own dates' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Pick your own dates' })).toBeHidden();
+});
+
+test('the bell and the calendar open', async ({ page }) => {
+  await page.getByRole('button', { name: /^Inbox/ }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { name: 'From your agent' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Calendar/ }).filter({ visible: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('the message bar sends a message and a text file to the agent', async ({ page }) => {
+  await page.goto(BIZ);
+  await page.getByRole('button', { name: 'Start this business' }).click();
+  await expect(page).toHaveURL(/#\/run\//);
+  await page.locator('input[type=file][aria-label="File for your agent"]').setInputFiles({ name: 'prices.csv', mimeType: 'text/csv', buffer: Buffer.from('job,price\nroof,900\n') });
+  await expect(page.getByText('prices.csv')).toBeVisible();
+  const sent = page.waitForRequest((r) => r.url().includes('/api/agent') && (r.postData() ?? '').includes('roof,900'));
+  await page.getByRole('textbox', { name: /^Message your agent/ }).fill('What is in this file?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await sent;
+  await expect(page.getByText('Hi, I am your agent (mocked).').first()).toBeVisible();
 });
 
 test('the shop owners\' form asks for consent before it sends', async ({ page }) => {
@@ -54,7 +78,7 @@ test('the shop owners\' form asks for consent before it sends', async ({ page })
   await expect(page.getByRole('heading', { name: 'See how it would work for you' })).toBeVisible();
 });
 
-for (const [name, path] of [['home', '/#/'], ['businesses', '/#/businesses'], ['detail', BIZ], ['prospects', '/#/prospects'], ['clients', '/#/clients'], ['leads', '/#/leads'], ['settings', '/#/settings'], ['for shops', '/#/for-shops'], ['terms', '/#/legal/terms'], ['not found', '/#/nope']]) {
+for (const [name, path] of [['home', '/#/'], ['businesses', '/#/businesses'], ['detail', BIZ], ['prospects', '/#/prospects'], ['clients', '/#/clients'], ['leads', '/#/leads'], ['analytics', '/#/analytics'], ['settings', '/#/settings'], ['for shops', '/#/for-shops'], ['terms', '/#/legal/terms'], ['not found', '/#/nope']]) {
   test(`${name} fits the screen and raises no error`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

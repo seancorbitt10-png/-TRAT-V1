@@ -23,7 +23,7 @@ export function SetPassword() {
   };
 
   return (
-    <PublicShell seed="password">
+    <PublicShell>
       <Sheet className="mx-auto max-w-[480px]">
         <form onSubmit={(ev) => { ev.preventDefault(); void save(); }}>
           <h1 className="text-[34px]">Choose a new password</h1>

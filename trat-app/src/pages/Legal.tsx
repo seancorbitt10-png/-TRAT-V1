@@ -24,7 +24,7 @@ export default function Legal() {
   const { page } = useParams();
   const doc = LEGAL_PAGES.find((p) => p.id === page);
   return (
-    <PublicShell wide seed="legal">
+    <PublicShell wide>
       <Sheet className="mx-auto max-w-[860px]">
         <p className="m-0 mb-6 border-b border-line pb-4 font-bold" role="note">Draft — not yet reviewed by a lawyer.</p>
         {doc ? <Markdown source={doc.source.replace(/^Draft — not yet reviewed by a lawyer\.[^\n]*\n/m, '')} /> : <><h1>This page doesn't exist</h1><p className="mt-3 text-muted">Pick one of the pages below.</p></>}

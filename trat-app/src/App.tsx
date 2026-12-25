@@ -14,6 +14,7 @@ import Businesses from './pages/Businesses';
 import BusinessDetail from './pages/BusinessDetail';
 import Settings from './pages/Settings';
 import Admin from './pages/Admin';
+import Analytics from './pages/Analytics';
 import NotFound from './pages/NotFound';
 import Legal from './pages/Legal';
 import Run from './pages/Run';
@@ -27,7 +28,7 @@ import Start from './pages/Start';
 /** Pages anyone can open: the legal pages, the pages for shop owners, booking a call and a client's own sign-up page. */
 const isPublic = (pathname: string) => pathname.startsWith('/legal/') || pathname.startsWith('/book/') || pathname.startsWith('/start/') || pathname === '/for-shops' || pathname.startsWith('/for-shops/');
 /** Pages of the app itself. Signed out, these show the front page; any other address is a page that doesn't exist. */
-const APP_PAGE = /^\/($|businesses|run\/|prospects|shops|clients|leads|settings|admin)/;
+const APP_PAGE = /^\/($|businesses|run\/|prospects|shops|clients|leads|analytics|settings|admin)/;
 
 /** When sign-in is turned on, nothing in the app shows until someone is signed in. */
 function Gate({ children }: { children: React.ReactNode }) {
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="shops" element={<Navigate to="/prospects" replace />} />
             <Route path="clients" element={<Clients />} />
             <Route path="leads" element={<Leads />} />
+            <Route path="analytics" element={<Analytics />} />
             <Route path="settings" element={<Settings />} />
             <Route path="admin" element={<Admin />} />
           </Route>

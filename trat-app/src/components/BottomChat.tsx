@@ -1,68 +1,97 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
-import { ChevronUp, SendHorizontal } from 'lucide-react';
+import { ChevronUp, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { pickInstance } from '../lib/instances';
 import { useBusy } from '../lib/busy';
 import { useAgent } from '../lib/useAgent';
 import { emptyWork } from '../lib/work';
 import { useOnline } from '../lib/online';
+import { FILE_TYPES, readFile, type AgentFile } from '../lib/attach';
+import { useVoice } from '../lib/voice';
+import { ClipIcon, MicIcon, SendIcon, SparkIcon } from './glyphs';
 
-/** The agent chat bar. On every page once a business is running. It talks to the running copy you are looking at, or else the one you started most recently. */
+/** The message bar at the foot of every page. It talks to the business you are looking at, or else the one picked on the dashboard. */
 export function BottomChat() {
-  const { state } = useApp();
+  const { state, active } = useApp();
   const { pathname } = useLocation();
   const { send } = useAgent();
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<AgentFile | null>(null);
+  const [note, setNote] = useState('');
+  const pick = useRef<HTMLInputElement>(null);
+  const voice = useVoice((t) => setText(t.slice(0, 1000)));
 
-  const bizId = useMemo(() => pickInstance(state.started, matchPath('/run/:id', pathname)?.params.id), [pathname, state.started]);
+  const bizId = useMemo(() => pickInstance(state.started, matchPath('/run/:id', pathname)?.params.id ?? active), [pathname, state.started, active]);
   const b = bizId ? state.started[bizId] : undefined;
   const busy = useBusy(bizId);
   const online = useOnline();
   const off = state.paused || !online;
   const recent = bizId ? (state.work[bizId] ?? emptyWork()).thread.slice(-4) : [];
+  const many = Object.keys(state.started).length > 1;
 
   const submit = () => {
-    const v = text.trim();
+    const v = text.trim() || (file ? 'Read this file and tell me what matters in it.' : '');
     if (!v || !bizId || busy || off) return;
+    voice.stop();
     setText('');
+    setFile(null);
+    setNote('');
     setOpen(true);
-    void send(bizId, v);
+    void send(bizId, v, file ?? undefined);
   };
+  const attach = async (f: File | undefined) => {
+    if (!f) return;
+    voice.clear();
+    const r = await readFile(f);
+    if ('error' in r) { setFile(null); setNote(r.error); return; }
+    setFile(r);
+    setNote(r.cut ? 'It is a long file, so your agent reads the first 6,000 characters.' : '');
+  };
+  const say = note || voice.say;
 
-  // Nobody to talk to before a business is running, so there is no bar taking up the screen.
-  if (!b) return null;
   return (
-    <form className="shrink-0 border-t border-line bg-surface px-4 py-2 sm:px-7 lg:px-10 lg:py-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div className="mx-auto max-w-[1100px]">
-        {recent.length > 0 && open && (
-          <div role="log" aria-live="polite" className="scroll-thin mb-2 flex max-h-[26vh] flex-col gap-2 overflow-y-auto pr-1 pt-1">
-            {recent.map((m) => (
-              <p key={m.id} className={`m-0 max-w-[88%] whitespace-pre-wrap rounded-lg px-4 py-2 leading-snug ${m.role === 'user' ? 'self-end bg-surface-2' : 'self-start border border-line'}`}><span className="sr-only">{m.role === 'user' ? 'You: ' : 'Agent: '}</span>{m.text}</p>
-            ))}
-            {busy && <p className="m-0 px-2 text-sm text-muted" role="status">Working on it...</p>}
-          </div>
-        )}
-        <div className="flex items-center gap-2">
-          {recent.length > 0 && (
-            <button type="button" className="btn btn-icon btn-quiet shrink-0" aria-label={open ? 'Hide the last messages' : 'Show the last messages'} aria-expanded={open} onClick={() => setOpen(!open)}>
-              <ChevronUp size={20} className={open ? 'rotate-180' : ''} aria-hidden />
+    <form className="panel shrink-0 px-3 py-2.5 max-lg:mx-3 lg:px-[23px] lg:py-4" aria-label="Message your agent" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      {b && open && recent.length > 0 && (
+        <div role="log" aria-live="polite" className="scroll-thin mb-3 flex max-h-[26vh] flex-col gap-2 overflow-y-auto pr-1 pt-1">
+          <p className="m-0 px-1 text-[15px] text-muted">Your agent for {b.name}</p>
+          {recent.map((m) => (
+            <p key={m.id} className={`m-0 max-w-[88%] whitespace-pre-wrap rounded-[18px] border px-4 py-2 leading-snug ${m.role === 'user' ? 'self-end border-[#6a22e4] bg-[#2a0f68]' : 'self-start border-[var(--edge-faint)] bg-[#0c0c0d]'}`}><span className="sr-only">{m.role === 'user' ? 'You: ' : 'Agent: '}</span>{m.text}</p>
+          ))}
+          {busy && <p className="m-0 px-2 text-[15px] text-muted" role="status">Working on it...</p>}
+        </div>
+      )}
+      {(file || say) && (
+        <div className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-[15px]" role="status">
+          {file && <span className="tag !min-h-[34px] max-w-full !pr-1"><ClipIcon size={16} /><span className="max-w-[40ch] truncate">{file.name}</span><button type="button" className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-fg" aria-label={`Take ${file.name} off`} onClick={() => { setFile(null); setNote(''); }}><X size={16} aria-hidden /></button></span>}
+          {say && <span className="text-muted">{say}</span>}
+        </div>
+      )}
+      <div className="flex items-center gap-2 lg:gap-[13px]">
+        <div className="pill sheen flex h-[52px] min-w-0 flex-1 items-center pl-2.5 pr-1 lg:h-[60px] lg:pl-[25px] lg:pr-[4px]" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.querySelector('input')?.focus(); }}>
+          {recent.length > 0 && b ? (
+            <button type="button" className="-ml-1.5 grid h-11 w-9 lg:-ml-2 lg:w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-fg hover:bg-white/10" aria-label={open ? 'Hide the last messages' : 'Show the last messages'} aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? <ChevronUp size={26} className="rotate-180" aria-hidden /> : <SparkIcon size={30} className="max-lg:size-6" />}
             </button>
-          )}
+          ) : <SparkIcon size={30} className="shrink-0 max-lg:size-6" />}
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}
             disabled={!bizId || off}
-            placeholder={state.paused ? 'Paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : `Ask your agent about ${b.name}`}
-            aria-label={`Message your agent about ${b.name}`}
+            placeholder={state.paused ? 'Paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : voice.on ? 'Listening...' : 'Message your agent...'}
+            aria-label={b ? `Message your agent about ${b.name}` : 'Message your agent. It starts with your first business.'}
             autoComplete="off"
-            className="field min-w-0 flex-1"
+            className="ml-1 h-full min-w-0 flex-1 rounded-xl border-0 bg-transparent px-1.5 text-[16px] font-[430] tracking-[-0.038em] [word-spacing:0.08em] text-fg placeholder:text-[#ececee] placeholder:opacity-100 placeholder-shown:text-ellipsis disabled:placeholder:text-[#ececee] lg:ml-[14px] lg:px-2 lg:text-[19.8px]"
           />
-          <button type="submit" className="btn btn-icon shrink-0" aria-label="Send message" disabled={!bizId || busy || off}><SendHorizontal size={18} /></button>
+          <input ref={pick} type="file" className="hidden" aria-label="File for your agent" accept={FILE_TYPES.map((x) => '.' + x).join(',') + ',text/*'} onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="chat-tool" aria-label="Add a text file" title="Add a text file" disabled={!bizId || off} onClick={() => pick.current?.click()}><ClipIcon size={28} /></button>
+          <button type="button" className={`chat-tool ${voice.on ? 'text-purple-text' : ''}`} aria-label={voice.on ? 'Stop listening' : 'Speak your message'} title={voice.on ? 'Stop listening' : 'Speak your message'} aria-pressed={voice.on} disabled={!bizId || off} onClick={() => (voice.on ? voice.stop() : voice.start(text))}><MicIcon size={28} className={voice.on ? 'listening' : ''} /></button>
         </div>
+        <button type="submit" className="send" aria-label="Send message" disabled={!bizId || busy || off}><SendIcon size={30} /></button>
       </div>
+      {many && !open && <p className="sr-only">This message goes to your agent for {b?.name}.</p>}
     </form>
   );
 }

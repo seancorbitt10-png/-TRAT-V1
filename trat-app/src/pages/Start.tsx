@@ -48,7 +48,7 @@ export default function Start() {
   };
 
   return (
-    <PublicShell seed={'start' + token} wide intro={info && !info.done && state === 'ready' ? (
+    <PublicShell wide intro={info && !info.done && state === 'ready' ? (
       <div className="max-w-[760px]">
         <h1 className="text-[clamp(32px,5vw,54px)]">Answer every {info.lead.replace(/ \(.*\)/, '')} in minutes</h1>
         <p className="m-0 mt-4 max-w-[60ch] text-[17px] leading-relaxed text-muted">{info.pitch}</p>

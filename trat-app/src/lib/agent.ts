@@ -63,13 +63,14 @@ export function taskDirections(b: Business, t: PlayTask): string[] {
 
 export async function askAgent(
   token: string,
-  p: { message: string; instruction?: string; history: Msg[]; b: Business; instanceId?: string; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
+  p: { message: string; file?: { name: string; text: string }; instruction?: string; history: Msg[]; b: Business; instanceId?: string; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
 ): Promise<{ reply: string; actions: Omit<ActionCard, 'at' | 'status'>[] }> {
   const res = await fetch('/api/agent', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) },
     body: JSON.stringify({
       message: p.message,
+      file: p.file,
       instanceId: p.instanceId,
       instruction: p.instruction,
       history: p.history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, text: m.text })),

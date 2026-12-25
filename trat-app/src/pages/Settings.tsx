@@ -1,4 +1,5 @@
-import { Moon, Sun } from 'lucide-react';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
 import { useDesk } from '../lib/deskctx';
@@ -15,21 +16,17 @@ export default function Settings() {
   const { enabled, session, signOut } = useAuth();
   const { desk } = useDesk();
   const { pause, message: pauseMsg } = usePause();
+  // The calendar links straight to the open times for calls.
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#calls') document.getElementById('calls')?.scrollIntoView({ block: 'start' }); }, [hash, desk]);
   const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null));
   return (
     <>
       <PageHead title="Settings" />
       <Panel title="You">
         <div className="grid max-w-[640px] gap-5 sm:grid-cols-2">
-          <Label text="Your first name" hint="Used to greet you."><input className="field w-full" value={state.name} maxLength={40} autoComplete="given-name" onChange={(e) => set({ name: e.target.value })} /></Label>
-          {session && <div><span className="mb-1.5 block text-[15px] font-bold">Signed in as</span><p className="m-0 truncate py-2.5">{session.user.email}</p></div>}
-          <div className="sm:col-span-2">
-            <span className="mb-1.5 block text-[15px] font-bold" id="theme">Colors</span>
-            <div className="seg" role="group" aria-labelledby="theme">
-              <button aria-pressed={state.theme === 'dark'} onClick={() => set({ theme: 'dark' })}><Moon size={16} aria-hidden /> Dark</button>
-              <button aria-pressed={state.theme === 'light'} onClick={() => set({ theme: 'light' })}><Sun size={16} aria-hidden /> Light</button>
-            </div>
-          </div>
+          <Label text="Your name" hint="Your first name greets you on the dashboard."><input className="field w-full" value={state.name} maxLength={40} autoComplete="name" onChange={(e) => set({ name: e.target.value })} /></Label>
+          {session && <div><span className="mb-1.5 block text-[16px] font-semibold">Signed in as</span><p className="m-0 truncate py-2.5">{session.user.email}</p></div>}
         </div>
       </Panel>
 
@@ -40,7 +37,7 @@ export default function Settings() {
         {pauseMsg && <p className="m-0 mt-3 font-bold" role="status" aria-live="polite">{pauseMsg}</p>}
       </Panel>
 
-      {session && !!desk?.copies.length && <Panel title="Calls"><BookingSetup link={desk.copies.some((c) => c.salesCall) ? 'on' : ''} /></Panel>}
+      {session && !!desk?.copies.length && <Panel id="calls" title="Calls"><BookingSetup link={desk.copies.some((c) => c.salesCall) ? 'on' : ''} /></Panel>}
 
       <Panel title="Your data">
         <div className="flex flex-col gap-6">

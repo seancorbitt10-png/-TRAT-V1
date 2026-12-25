@@ -9,6 +9,7 @@ import { looksLikeSecret, SECRET_REPLY } from './secrets';
 import { setBusy } from './busy';
 import type { Instance } from './instances';
 import { isOnline } from './online';
+import type { AgentFile } from './attach';
 
 const KICKOFF =
   'The person just started this business. Introduce yourself in one sentence. Then do the first piece of real work from the plan yourself, now, and save it as a draft. Then tell them the one thing you need from them next, if anything.';
@@ -19,7 +20,7 @@ export function useAgent() {
   const auth = useAuth();
 
   const run = useCallback(
-    async (instanceId: string, message: string, o: { hidden?: boolean; instruction?: string; answers?: Record<string, string>; inst?: Instance } = {}) => {
+    async (instanceId: string, message: string, o: { hidden?: boolean; instruction?: string; answers?: Record<string, string>; inst?: Instance; file?: AgentFile } = {}) => {
       // A copy started a moment ago is not in state yet, so the caller can pass it in.
       const inst = state.started[instanceId] ?? o.inst;
       const bizId = inst?.bizId ?? instanceId;
@@ -28,17 +29,18 @@ export function useAgent() {
       const now = () => new Date().toISOString();
       const say = (text: string, note?: string) => patchWork(instanceId, (x) => addMsg(x, { role: 'agent', text, note }, now()));
       // A pasted secret is never saved to the chat, the device or the database. Only the warning is.
-      if (!o.hidden && looksLikeSecret(message)) return say(SECRET_REPLY);
+      if (!o.hidden && (looksLikeSecret(message) || (o.file && looksLikeSecret(o.file.text)))) return say(SECRET_REPLY);
       if (state.paused) return say('Everything is paused by your kill switch. Turn it off in Settings to continue.');
       // Offline: say so instead of sending. The message is not lost; the person can send it again.
       if (!isOnline()) return say("You're offline, so I couldn't send that. Your work is saved on this device. Send it again once you're back online.");
       const w = state.work[instanceId] ?? emptyWork();
-      if (!o.hidden) patchWork(instanceId, (x) => addMsg(x, { role: 'user', text: message }, now()));
+      if (!o.hidden) patchWork(instanceId, (x) => addMsg(x, { role: 'user', text: o.file ? `${message}\n(with ${o.file.name})` : message }, now()));
       setBusy(instanceId, true);
       try {
         const pb = getPlaybook(bizId);
         const { reply, actions } = await askAgent(await auth.token(), {
           message,
+          file: o.file && { name: o.file.name, text: o.file.text },
           instanceId,
           instruction: o.instruction,
           history: w.thread,
@@ -63,7 +65,7 @@ export function useAgent() {
     [state, patchWork, auth],
   );
 
-  const send = useCallback((instanceId: string, text: string) => run(instanceId, text), [run]);
+  const send = useCallback((instanceId: string, text: string, file?: AgentFile) => run(instanceId, text, { file }), [run]);
   const kickoff = useCallback((instanceId: string, answers?: Record<string, string>, inst?: Instance) => run(instanceId, 'Get started.', { hidden: true, instruction: KICKOFF, answers, inst }), [run]);
   return { send, kickoff };
 }

@@ -3,24 +3,22 @@ import type { Business } from '../types';
 import { DESK_PROFILES } from '../lib/desk';
 import { businessFee } from '../lib/pricing';
 import { iconFor } from './icons';
-import { Rosette } from './Rosette';
 
-/** One business as a certificate: its own engraving, who it serves and what it costs to run. */
+/** One business on offer: who it serves and what it costs to run, on the same small pane as the cards on the dashboard. */
 export function BizCert({ b, running = 0, to }: { b: Business; running?: number; to?: string }) {
   const Icon = iconFor(b.icon);
   const fee = businessFee(b.id);
   const held = !!DESK_PROFILES[b.id]?.needsLawyer;
   return (
-    <Link to={to ?? `/businesses/${b.id}`} className="cert biz-card group flex min-h-[268px] flex-col no-underline">
-      <Rosette seed={b.id} className="absolute -right-16 -top-16 w-60 max-w-none" />
-      <div className="relative z-[1] flex flex-1 flex-col p-6">
-        <Icon size={24} aria-hidden />
-        <h3 className="mt-5 text-[21px] leading-tight">{b.name}</h3>
-        <p className="m-0 mt-1.5 text-muted">{shortFor(b)}</p>
-        <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-          {fee !== null && <p className="m-0"><span className="num text-[26px] leading-none">${fee}</span> <span className="text-muted">a month</span></p>}
-          {held ? <span className="tag">In legal review</span> : running > 0 ? <span className="tag tag-pos">{running === 1 ? 'You run this' : `You run ${running}`}</span> : null}
-        </div>
+    <Link to={to ?? `/businesses/${b.id}`} className="card biz-card flex min-h-[214px] flex-col p-6 no-underline">
+      <div className="flex items-start gap-4">
+        <Icon size={32} strokeWidth={1.9} aria-hidden className="mt-0.5 flex-none" />
+        <h3 className="text-[21px] leading-tight">{b.name}</h3>
+      </div>
+      <p className="m-0 mt-3 text-muted">{shortFor(b)}</p>
+      <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+        {fee !== null && <p className="m-0"><span className="num text-[27px] leading-none">${fee}</span> <span className="text-muted">a month</span></p>}
+        {held ? <span className="tag">In legal review</span> : running > 0 ? <span className="tag tag-pos">{running === 1 ? 'You run this' : `You run ${running}`}</span> : null}
       </div>
     </Link>
   );
@@ -34,3 +32,11 @@ const SHORT: Record<string, string> = {
   'paid-lead-replies': 'Answers the leads that contractors buy from Angi, Thumbtack and Google.',
 };
 export const shortFor = (b: Business) => SHORT[b.id] ?? b.tagline;
+
+/** One or two words for a small card: "Roofing", and "Roofing 2" for a second copy. A name the person chose stays as it is. */
+const NAME: Record<string, string> = { 'commercial-roofing': 'Roofing', 'commercial-cleaning': 'Cleaning', 'commercial-maintenance': 'Maintenance', 'collision-follow-up': 'Collision', 'med-spa-replies': 'Med spa', 'paid-lead-replies': 'Paid leads' };
+export function cardName(b: Business | undefined, name?: string): string {
+  if (!b) return name ?? '';
+  const full = name ?? b.name;
+  return NAME[b.id] && full.startsWith(b.name) ? NAME[b.id] + full.slice(b.name.length) : full;
+}

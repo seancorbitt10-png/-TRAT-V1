@@ -34,14 +34,14 @@ export default function ForShops() {
   const b = getBusiness(biz);
   if (b && COPY[b.id] && open.includes(b)) return <Service key={b.id} id={b.id} />;
   return (
-    <PublicShell wide seed="shops" intro={<div><h1 className="max-w-[16ch] text-[clamp(36px,6vw,64px)]">Never leave a customer waiting</h1><p className="m-0 mt-4 max-w-[58ch] text-[17px] leading-relaxed text-muted">An assistant that answers your customers by email within minutes and follows up politely, using only the facts you give it. Pick the one for your business.</p></div>}>
-      <ul className="rule m-0 list-none border-y border-[var(--line-strong)] p-0">
+    <PublicShell wide intro={<div><h1 className="max-w-[16ch] text-[clamp(36px,6vw,64px)]">Never leave a customer waiting</h1><p className="m-0 mt-4 max-w-[58ch] text-[17px] leading-relaxed text-muted">An assistant that answers your customers by email within minutes and follows up politely, using only the facts you give it. Pick the one for your business.</p></div>}>
+      <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
         {open.map((x) => {
           const Icon = iconFor(x.icon);
           return (
             <li key={x.id}>
-              <Link to={`/for-shops/${x.id}`} className="group grid grid-cols-[30px_1fr_auto] items-center gap-x-5 py-6 no-underline">
-                <Icon size={24} aria-hidden />
+              <Link to={`/for-shops/${x.id}`} className="card biz-card group grid h-full grid-cols-[34px_1fr_auto] items-center gap-x-5 p-6 no-underline">
+                <Icon size={32} strokeWidth={1.9} aria-hidden />
                 <span className="min-w-0"><span className="block text-[21px] font-bold leading-tight">{COPY[x.id].who}</span><span className="mt-1 block text-muted">{COPY[x.id].head}.</span></span>
                 <ArrowRight size={22} aria-hidden className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
               </Link>
@@ -65,10 +65,10 @@ function Service({ id }: { id: string }) {
   const [err, setErr] = useState('');
   const set = (k: keyof ShopRequestForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <PublicShell wide seed={id} intro={undefined}>
+    <PublicShell wide intro={undefined}>
       <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[1fr_440px]">
         <div className="px-1 lg:pt-6">
-          <p className="m-0 font-bold">{c.who}</p>
+          <p className="m-0 font-semibold text-purple-text">{c.who}</p>
           <h1 className="mt-3 text-[clamp(36px,5.4vw,62px)]">{c.head}</h1>
           <p className="m-0 mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">{c.text}</p>
           <ul className="rule m-0 mt-7 max-w-[560px] list-none border-y border-line p-0">{c.does.map((x) => <li key={x} className="py-3">{x}</li>)}</ul>

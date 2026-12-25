@@ -72,7 +72,7 @@ export function BookingSetup({ onLink, link: used }: { onLink?: (url: string) =>
     <div className="tile p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h3>Your booking page</h3><span className={`tag ${p.enabled && used ? 'tag-pos' : ''}`}>{p.enabled ? 'Open' : 'Closed'}</span></div>
       <p className="m-0 mt-1 max-w-[60ch] text-muted">Shop owners pick a 15-minute call from your open times. The same page works for all your businesses.</p>
-      <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={save}>
+      <form className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2" onSubmit={save}>
         <Label text="Name shop owners see"><input className="field w-full" required value={p.name} maxLength={80} onChange={(e) => setP({ ...p, name: e.target.value })} /></Label>
         <Label text="Link name" hint={p.slug ? link.replace('https://', '') : 'Lowercase letters, numbers and dashes'}><input className="field w-full" required value={p.slug} maxLength={40} placeholder="your-name" onChange={(e) => setP({ ...p, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></Label>
         <Label text="Time zone"><select className="field w-full" value={p.tz} onChange={(e) => setP({ ...p, tz: e.target.value })}>{[...new Set([...ZONES, p.tz])].map((z) => <option key={z} value={z}>{z.split('/').pop()!.replace(/_/g, ' ')}</option>)}</select></Label>
@@ -81,8 +81,8 @@ export function BookingSetup({ onLink, link: used }: { onLink?: (url: string) =>
           <Label className="min-w-0 flex-1" text="To"><input className="field w-full" type="time" step={900} value={timeLabel(p.end)} onChange={(e) => { const v = parseTime(e.target.value); if (!Number.isNaN(v)) setP({ ...p, end: v }); }} /></Label>
         </div>
         <fieldset className="m-0 border-0 p-0 sm:col-span-2">
-          <legend className="mb-1.5 p-0 text-[15px] font-bold">Days</legend>
-          <span className="seg">
+          <legend className="mb-1.5 p-0 font-semibold">Days</legend>
+          <span className="seg days">
             {DAY_NAMES.map((d, i) => (
               <label key={d}>
                 <input type="checkbox" className="sr-only" checked={p.days.includes(i)} onChange={() => setP({ ...p, days: p.days.includes(i) ? p.days.filter((x) => x !== i) : [...p.days, i].sort() })} />{d}

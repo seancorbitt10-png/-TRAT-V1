@@ -6,7 +6,6 @@ import { emptyWork, type Work } from './work';
 import { cleanSender, emptySender, type Sender } from './outreach';
 import { addInstance, clampInstances, migrateStarted, STATE_VERSION, type Instance } from './instances';
 
-export type Theme = 'dark' | 'light';
 /** One copy of a business the person has started, keyed by instance id. Its progress lives in `work` under the same id. */
 export type Started = Instance;
 const nameOf = (bizId: string) => getBusiness(bizId)?.name;
@@ -18,9 +17,6 @@ export interface ChatMsg { id: string; at: string; role: 'user' | 'agent'; text:
 export interface AppState {
   /** Saved-state format, see lib/instances.ts. */
   v: number;
-  theme: Theme;
-  /** Which design the color choice was made in. */
-  look: number;
   /** Demo mode fills the dashboard with sample numbers. Off shows what a brand-new user sees. */
   demo: boolean;
   plan: PlanId;
@@ -47,14 +43,13 @@ export interface AppState {
 }
 
 const KEY = 'trat.proto.v1';
-/** Version of the design. Someone coming from an older one starts on its default colors once, then keeps their own choice. */
-const LOOK = 2;
-export const themeFrom = (p: { theme?: unknown; look?: unknown }): Pick<AppState, 'theme' | 'look'> => ({ theme: p.look === LOOK && p.theme === 'dark' ? 'dark' : 'light', look: LOOK });
+/** There is one look now, so an old light or dark choice is left behind. */
+export function withoutLook<T extends Record<string, unknown>>(p: T): T {
+  const { theme: _t, look: _l, ...rest } = p as Record<string, unknown>;
+  return rest as T;
+}
 const DEFAULT: AppState = {
   v: STATE_VERSION,
-  // Both main colors side by side: a pine menu and chart on warm paper. Dark is the other choice in Settings.
-  theme: 'light',
-  look: LOOK,
   // Off by default: a new user sees only their own businesses, not made-up numbers. Settings has the switch.
   demo: false,
   plan: 'free',
@@ -80,12 +75,11 @@ function load(): AppState {
       const p = JSON.parse(raw);
       return {
         ...DEFAULT,
-        ...p,
+        ...withoutLook(p),
         tiers: { ...DEFAULT.tiers, ...(p.tiers ?? {}) },
         audit: Array.isArray(p.audit) ? p.audit : [],
         notes: Array.isArray(p.notes) ? p.notes : [],
         chat: Array.isArray(p.chat) ? p.chat : [],
-        ...themeFrom(p),
         v: STATE_VERSION,
         started: normalizeStarted(p.started),
         work: p.work && typeof p.work === 'object' ? p.work : {},
@@ -113,6 +107,9 @@ interface Ctx {
   markRead: (ids?: string[]) => void;
   say: (role: ChatMsg['role'], text: string) => void;
   clearChat: () => void;
+  /** The business the dashboard and the message bar are on. Not saved: '' means the newest one. */
+  active: string;
+  setActive: (instanceId: string) => void;
   /** Text waiting in the chat box. Not saved. */
   draft: string;
   setDraft: (t: string) => void;
@@ -127,11 +124,11 @@ const AppCtx = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load);
   const [draft, setDraft] = useState('');
+  const [active, setActive] = useState('');
   const stateRef = useRef(state);
   stateRef.current = state;
 
   useEffect(() => {
-    document.documentElement.dataset.theme = state.theme;
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {
@@ -220,8 +217,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state.notes]);
 
   const value = useMemo(
-    () => ({ state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, draft, setDraft, reset }),
-    [state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, draft, reset],
+    () => ({ state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, active, setActive, draft, setDraft, reset }),
+    [state, set, start, stop, patchWork, replaceState, markRead, say, clearChat, active, draft, reset],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

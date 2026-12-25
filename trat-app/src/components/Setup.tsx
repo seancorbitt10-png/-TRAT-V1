@@ -18,10 +18,10 @@ function Step({ n, title, done, answer, open, onToggle, children }: { n: number;
   return (
     <li className="py-1">
       <button type="button" className="flex min-h-[58px] w-full cursor-pointer items-center gap-4 border-0 bg-transparent p-0 py-2 text-left text-fg" aria-expanded={open} onClick={onToggle}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full border text-[15px] font-bold tabular" style={done ? { background: 'var(--fg)', color: 'var(--bg)', borderColor: 'var(--fg)' } : { borderColor: 'var(--line-strong)' }}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full border text-[15px] font-bold tabular" style={done ? { background: 'var(--accent-solid)', color: 'var(--accent-fg)', borderColor: '#8a3ff2' } : { borderColor: 'var(--line-strong)' }}>
           {done ? <Check size={17} strokeWidth={3} aria-hidden /> : n}
         </span>
-        <span className="min-w-0 flex-1"><span className="block text-[17px] font-bold">{title}<span className="sr-only">{done ? ', done' : ', not done yet'}</span></span>{!open && answer && <span className="block truncate text-muted">{answer}</span>}</span>
+        <span className="min-w-0 flex-1"><span className="block text-[17px] font-bold">{title}<span className="sr-only">{done ? ', done' : ', not done yet'}</span></span>{!open && answer && <span className="block text-muted sm:truncate">{answer}</span>}</span>
         <ChevronDown size={20} className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && <div className="pb-6 pt-1 sm:pl-12">{children}</div>}
@@ -154,9 +154,9 @@ export function Setup({ instanceId, bizId, name }: { instanceId: string; bizId: 
   const firstReady = copy.boxes.filter((b) => b.status === 'warming').sort((a, b) => a.readyAt.localeCompare(b.readyAt))[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3 lg:gap-[25px]">
       {copy.held && <Notice tone="warn" title="On hold for a legal review">{DESK_PROFILES[bizId]?.needsLawyer ?? 'This business can be set up, but it stays off until a lawyer has reviewed it.'}</Notice>}
-      <section className="panel p-5 sm:p-6" aria-labelledby="setup">
+      <section className="panel p-5 sm:p-7" aria-labelledby="setup">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="setup">{left ? 'Set it up' : 'Setup is done'}</h2>
           <p className="m-0 text-muted tabular" role="status">{left ? `${5 - left} of 5 done` : 'Open any step to change it'}</p>
@@ -176,7 +176,7 @@ export function Setup({ instanceId, bizId, name }: { instanceId: string; bizId: 
                 [true, 'With a short call from you', `The AI finds and warms up the ${who}, and they book 15 minutes with you. You answer their questions, then send the sign-up link.`, 'Owners are asked to trust a stranger with their customers. Talking to a person for 15 minutes makes that much easier.'],
                 [false, 'Fully by AI', `The AI answers every question by email and sends the sign-up page. You never talk to anyone.`, 'It takes none of your time, and fewer owners will say yes.'],
               ] as const).map(([v, title, text, why]) => (
-                <button key={title} type="button" role="radio" aria-checked={chosen && copy.salesCall === v} disabled={busy} onClick={() => void pickMode(v)} className="flex cursor-pointer flex-col items-start rounded-lg border-2 bg-transparent p-4 text-left text-fg" style={{ borderColor: chosen && copy.salesCall === v ? 'var(--fg)' : 'var(--line)' }}>
+                <button key={title} type="button" role="radio" aria-checked={chosen && copy.salesCall === v} disabled={busy} onClick={() => void pickMode(v)} className={`card flex cursor-pointer flex-col items-start p-5 text-left ${chosen && copy.salesCall === v ? 'is-on' : ''}`}>
                   <span className="flex w-full items-center justify-between gap-2"><span className="text-[17px] font-bold">{title}</span>{v ? <span className="tag tag-you">Recommended</span> : null}</span>
                   <span className="mt-2 text-muted">{text}</span>
                   <span className="mt-2">{why}</span>
@@ -218,7 +218,7 @@ export function Setup({ instanceId, bizId, name }: { instanceId: string; bizId: 
         {msg && <p className="m-0 mt-2 font-bold" role="alert">{msg}</p>}
       </section>
 
-      <section className="panel p-5 sm:p-6" aria-labelledby="running">
+      <section className="panel p-5 sm:p-7" aria-labelledby="running">
         <h2 id="running">Running it</h2>
         {!desk.cold.on && <div className="mt-3"><Notice title="Email to new companies isn't switched on yet">{desk.cold.reason === 'off' || desk.cold.reason === 'no_provider' ? 'The site owner turns it on once the sending inboxes are ready. Finish your setup now and it starts from there.' : 'The site owner still has to finish setting it up.'}</Notice></div>}
         {desk.cold.on && !desk.cold.may && <div className="mt-3"><Notice>Sending starts once this business is paid for.</Notice></div>}

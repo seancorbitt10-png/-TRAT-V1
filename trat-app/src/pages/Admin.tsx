@@ -64,7 +64,7 @@ export default function Admin() {
                   <ul className="rule m-0 mt-1 list-none p-0">
                     {v.checks.filter((c) => c.group === g).map((c) => (
                       <li key={c.id} className="flex gap-3 py-3">
-                        {c.ok ? <Tick size={20} strokeWidth={3} className="mt-0.5 shrink-0 text-pos" aria-label="On" /> : <X size={20} className="mt-0.5 shrink-0 text-muted" aria-label="Off" />}
+                        {c.ok ? <Tick size={20} strokeWidth={3} className="mt-0.5 shrink-0 text-purple-text" aria-label="On" /> : <X size={20} className="mt-0.5 shrink-0 text-muted" aria-label="Off" />}
                         <div className="min-w-0"><div className="font-bold">{c.label}</div><p className="m-0 text-muted">{c.detail}</p>{!c.ok && c.vars.length > 0 && <p className="m-0 mt-1 break-words text-sm">Missing in Vercel: {c.vars.map((x) => <code key={x} className="mr-2 inline-block rounded bg-surface-2 px-1.5">{x}</code>)}</p>}</div>
                       </li>
                     ))}
@@ -170,7 +170,7 @@ function Pool({ v, post }: { v: View; post: Post }) {
       {inFile.length > 0 && (
         <>
           <fieldset className="m-0 mt-4 border-0 p-0">
-            <legend className="mb-2 p-0 text-[15px] font-bold">States to load</legend>
+            <legend className="mb-2 p-0 font-semibold">States to load</legend>
             <div className="mb-2 flex gap-4"><button type="button" className="link" onClick={() => setStates(inFile.map(([s]) => s))}>All of them</button><button type="button" className="link" onClick={() => setStates([])}>None</button></div>
             <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4">
               {inFile.map(([s, n]) => <label key={s} className="flex min-h-[36px] items-center gap-2.5"><input type="checkbox" checked={states.includes(s)} onChange={() => setStates(states.includes(s) ? states.filter((x) => x !== s) : [...states, s])} /><span className="truncate">{US_STATES[s]} <span className="text-muted tabular">{n.toLocaleString('en-US')}</span></span></label>)}
