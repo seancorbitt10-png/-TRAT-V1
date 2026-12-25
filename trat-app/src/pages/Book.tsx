@@ -54,7 +54,7 @@ export default function Book() {
   const today = byDay[Math.min(dayAt, byDay.length - 1)];
 
   return (
-    <PublicShell seed={'book' + slug}>
+    <PublicShell>
       <Sheet>
         {done ? (
           <div role="status">
@@ -76,14 +76,14 @@ export default function Book() {
                 <fieldset className="m-0 mt-7 min-w-0 border-0 p-0">
                   <legend className="mb-2 p-0 text-[17px] font-bold">Day</legend>
                   <div className="scroll-thin flex gap-2 overflow-x-auto pb-2">
-                    {byDay.map(([d], i) => <button key={d} type="button" className="btn shrink-0" aria-pressed={dayAt === i} style={dayAt === i ? { background: 'var(--fg)', color: 'var(--bg)' } : undefined} onClick={() => { setDayAt(i); setPick(''); }}>{d}</button>)}
+                    {byDay.map(([d], i) => <button key={d} type="button" className="btn shrink-0" aria-pressed={dayAt === i} onClick={() => { setDayAt(i); setPick(''); }}>{d}</button>)}
                   </div>
                 </fieldset>
                 <fieldset className="m-0 mt-5 border-0 p-0">
                   <legend className="mb-2 p-0 text-[17px] font-bold">Time</legend>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {today?.[1].map((s) => (
-                      <label key={s} className="btn !px-1 tabular" style={pick === s ? { background: 'var(--fg)', color: 'var(--bg)' } : undefined}>
+                      <label key={s} className="btn slot !px-1 tabular">
                         <input type="radio" name="slot" className="sr-only" value={s} checked={pick === s} onChange={() => setPick(s)} />{fmt(s, { hour: 'numeric', minute: '2-digit' })}
                       </label>
                     ))}

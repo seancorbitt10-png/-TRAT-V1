@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { getBusiness } from '../lib/businesses';
 import { getPlaybook } from '../lib/playbook';
@@ -13,10 +12,8 @@ import { changeBusinesses, getBilling, type BillingInfo } from '../lib/agent';
 import { DESK_PROFILES } from '../lib/desk';
 import { BUSINESS_CAPS, businessFee, deskCapFor, DESK_CAPS, PLANNED_CUT, PREVIEW_BUSINESSES } from '../lib/pricing';
 import { COMMON_PRICES } from '../lib/campaign';
-import { iconFor } from '../components/icons';
 import { shortFor } from '../components/BizCert';
-import { Rosette } from '../components/Rosette';
-import { Notice } from '../components/ui';
+import { Notice, PageHead } from '../components/ui';
 import { NotFoundBody } from './NotFound';
 import catalog from '../data/catalog.json';
 
@@ -66,7 +63,6 @@ export default function BusinessDetail() {
 
   if (!b) return <div className="panel p-7"><NotFoundBody /></div>;
 
-  const Icon = iconFor(b.icon);
   const p = DESK_PROFILES[b.id];
   const ready = !!getPlaybook(b.id) && !b.placeholder;
   const lawyer = p?.needsLawyer;
@@ -93,16 +89,10 @@ export default function BusinessDetail() {
 
   return (
     <>
-      <Link to="/businesses" className="inline-flex w-fit items-center gap-2 font-bold no-underline hover:underline"><ArrowLeft size={17} aria-hidden /> All businesses</Link>
-      <div className="grid items-start gap-7 lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr]">
-          <header className="min-w-0">
-            <Icon size={28} aria-hidden />
-            <h1 className="mt-4">{b.name}</h1>
-            <p className="m-0 mt-3 max-w-[58ch] text-[18px] leading-relaxed text-muted">{shortFor(b)} You sell it to {b.category.toLowerCase().replace('hvac', 'HVAC')} for a monthly price you set.</p>
-          </header>
-        <aside className="cert lg:sticky lg:top-2 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Run this business">
-          <Rosette seed={b.id} className="absolute -right-20 -top-20 w-72 max-w-none" />
-          <div className="relative z-[1] p-6">
+      <PageHead title={b.name} back={{ to: '/businesses', label: 'Businesses' }}>{shortFor(b)} You sell it to {b.category.toLowerCase().replace('hvac', 'HVAC')} for a monthly price you set.</PageHead>
+      <div className="grid items-start gap-3 lg:gap-[25px] xl:grid-cols-[1fr_390px]">
+        <aside className="panel p-6 xl:sticky xl:top-0 xl:col-start-2 xl:row-start-1" aria-label="Run this business">
+          <div>
             {fee !== null ? <p className="m-0"><span className="num text-[44px] leading-none">${fee}</span> <span className="text-muted">a month for each copy</span></p> : <p className="m-0 text-xl font-bold">Not priced yet</p>}
             <ul className="rule m-0 mt-5 list-none border-y border-line p-0 text-[15px]">
               <li className="py-2">Up to {BUSINESS_CAPS.clients} clients in each copy</li>
@@ -148,19 +138,19 @@ export default function BusinessDetail() {
             )}
           </div>
         </aside>
-        <div className="flex min-w-0 flex-col gap-8">
-          <section>
+        <div className="flex min-w-0 flex-col gap-3 lg:gap-[25px]">
+          <section className="panel p-5 sm:p-7">
             <h2>What your client gets</h2>
             <p className="m-0 mt-2 max-w-[66ch]">{b.whatCustomerGets}</p>
           </section>
-          <section>
+          <section className="panel p-5 sm:p-7">
             <h2>Who does what</h2>
             <div className="mt-3 grid gap-x-10 gap-y-5 sm:grid-cols-2">
               <div><h3>The AI</h3><ul className="rule m-0 mt-2 list-none p-0">{catalog.aiDoes.map((t) => <li key={t} className="py-2 text-muted">{t}</li>)}</ul></div>
               <div><h3>You</h3><ul className="rule m-0 mt-2 list-none p-0">{catalog.youDo.map((t) => <li key={t} className="py-2 text-muted">{t}</li>)}</ul></div>
             </div>
           </section>
-          <section>
+          <section className="panel p-5 sm:p-7">
             <h2>Where the money goes</h2>
             <dl className="rule m-0 mt-2">
               {[
@@ -170,7 +160,7 @@ export default function BusinessDetail() {
               ].map(([k, v]) => <div key={k} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[190px_1fr]"><dt className="font-bold">{k}</dt><dd className="m-0 text-muted">{v}</dd></div>)}
             </dl>
           </section>
-          <section>
+          <section className="panel p-5 sm:p-7">
             <h2>What can go wrong</h2>
             <ul className="rule m-0 mt-2 max-w-[70ch] list-none p-0">{b.risks.map((t) => <li key={t} className="py-2.5 text-muted">{t}</li>)}</ul>
           </section>

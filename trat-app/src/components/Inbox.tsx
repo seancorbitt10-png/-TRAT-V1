@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BellRing, CircleCheck } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import { useApp } from '../lib/store';
+import { useDesk } from '../lib/deskctx';
+import { todos } from '../lib/todo';
+import { BellIcon } from './glyphs';
+import { Popover } from './Popover';
 
 const when = (iso: string) => {
   const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -12,43 +15,23 @@ const when = (iso: string) => {
   return h < 24 ? `${h} hr ago` : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
 
-/** The bell. Opens the inbox where every "your turn" and "all done" notice lives. */
-export function InboxBell() {
+/** What waits for the person, most pressing first. Shared by the bell, the dashboard and the Businesses page. */
+export function useTodos() {
+  const { state } = useApp();
+  const { desk, connect, leads } = useDesk();
+  return todos(state.started, state.work, desk, connect, leads);
+}
+
+/** The bell: everything that needs the person, then what the agent finished. */
+export function InboxBell({ small = false }: { small?: boolean }) {
   const { state, markRead } = useApp();
+  const { desk, state: at } = useDesk();
+  const list = useTodos();
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
   const [perm, setPerm] = useState<NotificationPermission | 'unsupported'>(() => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission));
   const btn = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const unread = state.notes.filter((n) => !n.read).length;
-
-  useLayoutEffect(() => {
-    if (!open || !btn.current) return;
-    const r = btn.current.getBoundingClientRect();
-    const width = Math.min(380, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
-    setPos({ top: r.bottom + 8, left });
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        btn.current?.focus();
-      }
-    };
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !btn.current?.contains(t)) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
+  const count = list.length + unread;
 
   const enableAlerts = async () => {
     try {
@@ -57,71 +40,56 @@ export function InboxBell() {
       setPerm('denied');
     }
   };
+  const failed = !desk && at === 'error';
 
   return (
     <>
-      <button
-        ref={btn}
-        className="btn btn-icon btn-quiet relative"
-        aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox, nothing unread'}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {unread ? <BellRing size={19} aria-hidden /> : <Bell size={19} aria-hidden />}
-        {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--accent-solid)] px-1 text-[11px] font-extrabold leading-5 text-[var(--accent-fg)]" aria-hidden>{unread}</span>
-        )}
+      <button ref={btn} className={`pill relative grid flex-none place-items-center ${small ? 'size-[46px]' : 'h-[54px] w-14'}`} aria-label={count ? `Inbox, ${count} waiting for you` : 'Inbox, nothing waiting'} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <BellIcon size={small ? 23 : 27} />
+        {count > 0 && <span className="absolute -right-1 -top-1 grid h-[22px] min-w-[22px] place-items-center rounded-full border border-[#8a3ff2] bg-[var(--accent-solid)] px-1 text-[12.5px] font-bold leading-none tabular" aria-hidden>{count}</span>}
       </button>
-      {open &&
-        createPortal(
-          <div
-            ref={panel}
-            role="dialog"
-            aria-label="Inbox"
-            className="panel fixed z-50 flex max-h-[70vh] flex-col !border-[var(--line-strong)] p-4 shadow-xl"
-            style={{ top: pos.top, left: pos.left, width: Math.min(380, window.innerWidth - 24) }}
-          >
-            <div className="flex items-center justify-between gap-3 px-1 pb-2">
-              <h2 className="text-lg">Inbox</h2>
-              {unread > 0 && <button className="link text-sm" onClick={() => markRead()}>Mark all read</button>}
-            </div>
-            <ul className="scroll-thin m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-0">
-              {state.notes.length === 0 && (
-                <li className="tile p-4 text-muted">Nothing yet. When the agent needs you, it shows up here.</li>
-              )}
-              {state.notes.map((n) => (
+      {open && (
+        <Popover anchor={btn} label="Inbox" width={420} onClose={() => setOpen(false)}>
+          <h2 className="!text-[23px]">Needs you</h2>
+          {list.length === 0 ? (
+            <p className="m-0 mt-1.5 text-muted">{failed ? "I couldn't check this just now." : 'Nothing right now. Anything that needs you shows up here.'}</p>
+          ) : (
+            <ul className="rule m-0 mt-1 list-none p-0">
+              {list.map((t, i) => (
+                <li key={t.id} className="flex items-center gap-4 py-3">
+                  <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{t.title}</span>{t.about && <span className="block text-[15px] text-muted">{t.about}</span>}</span>
+                  <Link to={t.to} onClick={() => setOpen(false)} className={`btn shrink-0 !min-h-[42px] !px-4 ${i === 0 ? 'btn-primary' : ''}`}>{t.action}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-line pt-4">
+            <h2 className="!text-[23px]">From your agent</h2>
+            {unread > 0 && <button className="link text-[15px]" onClick={() => markRead()}>Mark all read</button>}
+          </div>
+          {state.notes.length === 0 ? <p className="m-0 mt-1.5 text-muted">Nothing yet.</p> : (
+            <ul className="rule m-0 mt-1 list-none p-0">
+              {state.notes.slice(0, 30).map((n) => (
                 <li key={n.id}>
-                  <Link
-                    to={state.started[n.bizId] ? `/run/${n.bizId}` : '/businesses'}
-                    onClick={() => {
-                      markRead([n.id]);
-                      setOpen(false);
-                    }}
-                    className="tile flex gap-3 p-3 no-underline"
-                    style={n.read ? undefined : { borderColor: 'color-mix(in srgb, var(--plan-pro) 70%, var(--line))' }}
-                  >
-                    {n.kind === 'complete' ? <CircleCheck size={18} className="mt-0.5 shrink-0 text-pos" aria-hidden /> : <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${n.read ? 'bg-surface-2' : 'bg-[var(--accent-solid)]'}`} aria-hidden />}
+                  <Link to={state.started[n.bizId] ? `/run/${n.bizId}` : '/businesses'} onClick={() => { markRead([n.id]); setOpen(false); }} className="flex gap-3 py-3 no-underline">
+                    {n.kind === 'complete' ? <CircleCheck size={19} className="mt-0.5 shrink-0 text-purple-text" aria-hidden /> : <span className={`mt-2 size-2.5 shrink-0 rounded-full ${n.read ? 'bg-surface-2' : 'bg-[var(--chart)]'}`} aria-hidden />}
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-fg">{n.title}</span>
-                      <span className="block text-sm text-muted">{n.body}</span>
-                      <span className="block text-xs text-faint">{when(n.at)}{n.read ? '' : ' · unread'}</span>
+                      <span className="block font-semibold leading-snug">{n.title}</span>
+                      <span className="block text-[15px] text-muted">{n.body}</span>
+                      <span className="block text-sm text-faint">{when(n.at)}{n.read ? '' : ', unread'}</span>
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <div className="mt-3 border-t border-line px-1 pt-3 text-xs text-muted">
-              {perm === 'default' && (
-                <p className="m-0 mb-2">Want a pop-up when a step needs you? <button className="link" onClick={enableAlerts}>Turn on browser alerts</button> (only while this tab is open).</p>
-              )}
-              {perm === 'granted' && <p className="m-0 mb-2">Browser alerts are on, while this tab is open.</p>}
-              {perm === 'denied' && <p className="m-0 mb-2">Browser alerts are blocked in your browser settings.</p>}
-              <p className="m-0">Replies and sign-ups also reach you by email once service email is switched on for this site.</p>
-            </div>
-          </div>,
-          document.body,
-        )}
+          )}
+          {perm !== 'unsupported' && (
+            <p className="m-0 mt-3 border-t border-line pt-3 text-[15px] text-muted">
+              {perm === 'default' ? <>Want a pop-up when something needs you? <button className="link" onClick={enableAlerts}>Turn on browser alerts</button>. They work while this tab is open.</> : perm === 'granted' ? 'Browser alerts are on while this tab is open.' : 'Browser alerts are blocked in your browser settings.'}
+            </p>
+          )}
+        </Popover>
+      )}
     </>
   );
 }

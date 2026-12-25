@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { freshSession, loadRemote, saveRemote } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
-import { normalizeStarted, themeFrom, useApp, type AppState } from '../lib/store';
+import { normalizeStarted, useApp, type AppState } from '../lib/store';
 import { cleanSender } from '../lib/outreach';
 
 /** Keeps a signed-in person's data saved to their account and loads it on any device. Renders nothing. */
@@ -14,7 +14,6 @@ export function pick(r: unknown): Partial<AppState> {
   if (isObj(r.work)) o.work = r.work as AppState['work'];
   if (Array.isArray(r.audit)) o.audit = r.audit as AppState['audit'];
   if (Array.isArray(r.notes)) o.notes = r.notes as AppState['notes'];
-  Object.assign(o, themeFrom(r));
   for (const k of ['plan', 'name', 'skill', 'autonomy'] as const) if (typeof r[k] === 'string') (o as any)[k] = r[k];
   for (const k of ['demo', 'paused'] as const) if (typeof r[k] === 'boolean') (o as any)[k] = r[k];
   for (const k of ['budget', 'spendCap'] as const) if (typeof r[k] === 'number') (o as any)[k] = r[k];

@@ -1,6 +1,6 @@
-// Colour contrast for both themes, read from src/index.css. Run: node scripts/test-contrast.mjs
+// Colour contrast, read from src/index.css. Run: node scripts/test-contrast.mjs
 // WCAG 2.2: 4.5:1 for body text, 3:1 for large text and for UI parts such as focus rings and borders of controls.
-// Panels are slightly see-through over the page background, so text is measured against the theme background.
+// A panel's fill runs from black to --surface, its brightest point, so text on panels is measured against --surface.
 import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const block = (sel) => {
@@ -19,17 +19,20 @@ export const ratio = (a, b) => {
 };
 // [foreground, background, minimum, what it is used for]
 const PAIRS = [
-  ['fg', 'bg', 4.5, 'body text'],
-  ['muted', 'bg', 4.5, 'secondary text'],
-  ['gold', 'bg', 4.5, 'gold text and icons on the page'],
-  ['gold', 'bg', 3, 'focus ring'],
-  ['pos', 'bg', 4.5, 'positive text'],
-  ['neg', 'bg', 4.5, 'warning text and the delete button'],
-  ['accent-fg', 'accent-solid', 4.5, 'text on gold buttons'],
-  ['plan-pro', 'bg', 3, 'approval card border and icon'],
-  ['chart', 'bg', 3, 'chart lines'],
+  ...['bg', 'surface', 'surface-2'].map((b) => ['fg', b, 4.5, 'text']),
+  ...['bg', 'surface', 'pop', 'surface-2'].map((b) => ['muted', b, 4.5, 'secondary text']),
+  ...['bg', 'surface', 'pop'].map((b) => ['faint', b, 4.5, 'placeholders']),
+  ...['bg', 'surface', 'pop'].map((b) => ['purple-text', b, 4.5, 'purple text']),
+  ...['bg', 'surface', 'pop'].map((b) => ['neg', b, 4.5, 'warning text']),
+  ...['bg', 'surface', 'accent-solid'].map((b) => ['focus', b, 3, 'focus ring']),
+  ['purple', 'bg', 3, 'the name in the greeting (large text) and the logo'],
+  ['purple', 'surface', 3, 'the name in the greeting (large text) and the logo'],
+  ['chart', 'surface', 3, 'chart line'],
+  ['edge', 'bg', 3, 'panel edges'],
+  ['accent-fg', 'accent-solid', 4.5, 'text on purple buttons'],
+  ['accent-fg', 'accent-hover', 4.5, 'text on purple buttons under the pointer'],
 ];
-const themes = { dark: vars(block("[data-theme='dark']")), light: vars(block("[data-theme='light']")) };
+const themes = { dark: vars(block(':root')) };
 let n = 0;
 const fails = [];
 const rows = [];
@@ -44,4 +47,4 @@ for (const [theme, v] of Object.entries(themes)) {
 }
 if (process.argv.includes('--table')) console.log(rows.join('\n'));
 if (fails.length) { console.error(fails.map((m) => '  x ' + m).join('\n')); process.exit(1); }
-console.log(`contrast ok: ${n} checks across dark and light themes`);
+console.log(`contrast ok: ${n} checks`);

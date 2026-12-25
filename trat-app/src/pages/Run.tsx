@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/authctx';
 import { useDesk } from '../lib/deskctx';
@@ -8,12 +7,10 @@ import { getBusiness } from '../lib/businesses';
 import { getPlaybook } from '../lib/playbook';
 import { changeBusinesses, getBilling } from '../lib/agent';
 import { deskError, removeCopy } from '../lib/deskApi';
-import { iconFor } from '../components/icons';
 import { BusinessChat } from '../components/BusinessChat';
 import { Setup } from '../components/Setup';
-import { Rosette } from '../components/Rosette';
-import { day, Notice } from '../components/ui';
-import { copyStatus } from './Dashboard';
+import { day, Notice, PageHead } from '../components/ui';
+import { copyStatus } from '../lib/copyStatus';
 
 /** Takes one copy of a business down: the server stops its work first, then the payment for it ends, then it leaves the list. */
 function Remove({ instanceId, bizId, name }: { instanceId: string; bizId: string; name: string }) {
@@ -42,7 +39,7 @@ function Remove({ instanceId, bizId, name }: { instanceId: string; bizId: string
     nav('/businesses');
   };
   return (
-    <section className="mt-4 border-t border-line pt-5">
+    <section className="panel p-5 sm:p-7">
       {!sure ? <button className="btn btn-danger" onClick={() => setSure(true)}>Remove this business</button> : (
         <div className="tile max-w-[620px] p-4" role="group" aria-label={`Remove ${name}`}>
           <p className="m-0">Its emails stop, its chat and drafts are deleted, and you stop paying for it. You can't undo this.</p>
@@ -67,29 +64,20 @@ export default function Run() {
     return (
       <div className="panel p-7">
         <h1>This business isn't running</h1>
-        <p className="m-0 mt-2 text-muted">It may have been removed. The ones you run are on the home page.</p>
-        <Link to="/" className="btn btn-primary mt-5">Go home</Link>
+        <p className="m-0 mt-2 text-muted">It may have been removed. The ones you run are on the Businesses page.</p>
+        <Link to="/businesses" className="btn btn-primary mt-5">See your businesses</Link>
       </div>
     );
   }
-  const Icon = iconFor(b.icon);
   const ready = !!getPlaybook(b.id) && !b.placeholder;
   const tab = params.get('tab') === 'agent' ? 'agent' : 'setup';
   const s = copyStatus(desk?.copies.find((c) => c.instanceId === instanceId), desk, state.paused);
 
   return (
     <>
-      <Link to="/" className="inline-flex w-fit items-center gap-2 font-bold no-underline hover:underline"><ArrowLeft size={17} aria-hidden /> Home</Link>
-      <header className="cert">
-        <Rosette seed={inst.bizId + instanceId} className="absolute -right-24 -top-28 w-80 max-w-none sm:right-6" />
-        <div className="relative z-[1] flex flex-wrap items-end justify-between gap-5 p-6 sm:p-8">
-          <div className="min-w-0">
-            <Icon size={26} aria-hidden />
-            <h1 className="mt-3">{inst.name}</h1>
-            <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted"><span className={`tag ${s.tone}`}>{s.text}</span> Started {day(inst.at)} <Link to={`/businesses/${b.id}`} className="link">About this business</Link></p>
-          </div>
-        </div>
-      </header>
+      <PageHead title={inst.name} back={{ to: '/businesses', label: 'Businesses' }}>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-2"><span className={`tag ${s.tone}`}>{s.text}</span> Started {day(inst.at)} <Link to={`/businesses/${b.id}`} className="link">About this business</Link></span>
+      </PageHead>
       <div className="seg w-fit" role="tablist" aria-label="Parts of this business">
         <button role="tab" aria-selected={tab === 'setup'} onClick={() => setParams({}, { replace: true })}>Setup and switches</button>
         <button role="tab" aria-selected={tab === 'agent'} onClick={() => setParams({ tab: 'agent' }, { replace: true })}>Agent and drafts</button>

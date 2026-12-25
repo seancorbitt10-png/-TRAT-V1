@@ -4,7 +4,6 @@ import { resetPassword, signedInHereBefore, signIn, signUp } from '../lib/auth';
 import { useAuth } from '../lib/authctx';
 import { LegalLinks } from '../pages/Legal';
 import { Logo } from './Logo';
-import { Rosette } from './Rosette';
 import { PasswordField } from './PasswordField';
 import { shortFor } from './BizCert';
 import { iconFor } from './icons';
@@ -59,8 +58,8 @@ function SignInForm() {
 
   const note = msg || linkNote;
   return (
-    <form id="account" data-theme="light" className="cert w-full text-fg" aria-label={mode === 'in' ? 'Sign in' : 'Create an account'} onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
-      <div className="relative z-[1] p-6 sm:p-8">
+    <form id="account" className="panel w-full" aria-label={mode === 'in' ? 'Sign in' : 'Create an account'} onSubmit={(ev) => { ev.preventDefault(); void submit(); }}>
+      <div className="p-6 sm:p-8">
         <div className="seg flex w-full" role="tablist" aria-label="Create an account or sign in">
           {(['up', 'in'] as Mode[]).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => switchTo(m)}>{m === 'up' ? 'Create account' : 'Sign in'}</button>
@@ -69,7 +68,7 @@ function SignInForm() {
         <h2 className="mt-6 text-[26px]">{mode === 'in' ? 'Welcome back' : 'Look around for free'}</h2>
         <p className="m-0 mt-1.5 text-muted">{mode === 'in' ? 'Sign in to pick up where you left off.' : 'You pay only when you decide to run a business.'}</p>
         <div className="mt-5 flex flex-col gap-4">
-          <label className="block"><span className="mb-1.5 block text-[15px] font-bold">Email</span><input className="field w-full" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="block"><span className="mb-1.5 block text-[16px] font-semibold">Email</span><input className="field w-full" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <PasswordField label={mode === 'up' ? 'Password (8 or more characters)' : 'Password'} value={pw} onChange={setPw} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
           {mode === 'up' && <label className="flex min-h-[28px] items-center gap-3"><input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} /> <span>I am 13 or older.</span></label>}
         </div>
@@ -93,86 +92,84 @@ const STEPS = [
   { title: 'Clients pay you', text: 'They sign up on your page. The AI then answers their customers every day, and you keep the client.' },
 ];
 
+const BIG = 'max-w-[20ch] text-[clamp(28px,3vw,44px)] leading-[1.06]';
+
 /** The public front page: what $TRAT is, what is open, what it costs, and the way in. */
 export function AuthScreen() {
   return (
-    <div className="paper min-h-full" data-theme="light">
-      <div className="pine relative overflow-hidden">
-        <Rosette seed="strat" rings={26} weight={0.6} className="absolute -left-56 top-24 w-[900px] max-w-none sm:left-[8%] sm:top-10" />
-        <header className="relative mx-auto flex max-w-[1180px] items-center justify-between px-5 pt-6 sm:px-8">
-          <Logo size={32} />
-          <Link to="/for-shops" className="link text-[15px] font-semibold">I own a shop</Link>
+    <div className="map min-h-full">
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-3 py-3 sm:px-7 sm:py-7 lg:gap-[25px]">
+        <header className="panel flex items-center justify-between px-5 py-4 sm:px-7">
+          <Logo size={54} />
+          <Link to="/for-shops" className="btn">I own a shop</Link>
         </header>
-        <div className="relative mx-auto grid max-w-[1180px] items-center gap-x-14 gap-y-9 px-5 pb-16 pt-10 sm:px-8 lg:grid-cols-[1fr_420px] lg:pb-24 lg:pt-16">
-          <section aria-labelledby="pitch">
-            <h1 id="pitch" className="text-[clamp(42px,6.6vw,84px)] leading-[0.98] tracking-[-0.035em]">Own a business that AI runs</h1>
-            <p className="m-0 mt-6 max-w-[46ch] text-[clamp(17px,1.5vw,20px)] leading-relaxed text-muted">Pick a service that local companies need. The AI looks for the clients, writes the emails and does the daily work. You own it and set the price.</p>
-            <p className="m-0 mt-6 max-w-[52ch] border-l-2 border-[var(--accent-solid)] pl-4">No income promises. A business still needs clients who decide to pay, and most new businesses earn little or nothing at first.</p>
+        <div className="grid items-stretch gap-3 lg:grid-cols-[1fr_440px] lg:gap-[25px]">
+          <section aria-labelledby="pitch" className="panel hero flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-16">
+            <h1 id="pitch" className="text-[clamp(44px,6.2vw,92px)] font-[750] leading-[0.99] tracking-[-0.035em]">Own a business that <span className="text-purple">AI runs.</span></h1>
+            <p className="m-0 mt-7 max-w-[46ch] text-[clamp(18px,1.5vw,21px)] leading-relaxed text-muted">Pick a service that local companies need. The AI looks for the clients, writes the emails and does the daily work. You own it and set the price.</p>
+            <p className="m-0 mt-7 max-w-[56ch] border-l-2 border-purple pl-5">No income promises. A business still needs clients who decide to pay, and most new businesses earn little or nothing at first.</p>
           </section>
           <SignInForm />
         </div>
-      </div>
 
-      <main className="mx-auto max-w-[1180px] px-5 sm:px-8">
-        <section aria-labelledby="open" className="py-16 lg:py-24">
-          <h2 id="open" className="max-w-[20ch] text-[clamp(28px,3.6vw,44px)] leading-[1.06]">Six businesses that AI can run</h2>
-          <p className="m-0 mt-3 max-w-[60ch] text-[17px] text-muted">Each one answers the customers of one kind of local company, quickly and politely, and keeps following up until they book or say no.</p>
-          <ul className="rule m-0 mt-8 list-none border-y border-[var(--line-strong)] p-0">
-            {BUSINESSES.map((b) => {
-              const Icon = iconFor(b.icon);
-              const held = !!DESK_PROFILES[b.id]?.needsLawyer;
-              return (
-                <li key={b.id} className="grid grid-cols-[32px_1fr] items-baseline gap-x-4 gap-y-1 py-5 md:grid-cols-[32px_minmax(240px,1fr)_1.5fr_150px] md:gap-x-8">
-                  <Icon size={22} aria-hidden className="self-center" />
-                  <h3 className="text-[20px]">{b.name}</h3>
-                  <p className="m-0 max-md:col-start-2 text-muted">{shortFor(b)}</p>
-                  <p className="m-0 max-md:col-start-2 md:text-right">{held ? <span className="tag">In legal review</span> : <><span className="num text-[22px]">${businessFee(b.id)}</span> <span className="text-muted">a month</span></>}</p>
+        <main className="flex flex-col gap-3 lg:gap-[25px]">
+          <section aria-labelledby="open" className="panel px-5 py-9 sm:px-10 lg:py-14">
+            <h2 id="open" className={BIG}>Six businesses that AI can run</h2>
+            <p className="m-0 mt-3 max-w-[60ch] text-[17.5px] text-muted">Each one answers the customers of one kind of local company, quickly and politely, and keeps following up until they book or say no.</p>
+            <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+              {BUSINESSES.map((b) => {
+                const Icon = iconFor(b.icon);
+                const held = !!DESK_PROFILES[b.id]?.needsLawyer;
+                return (
+                  <li key={b.id} className="card flex min-h-[214px] flex-col p-6">
+                    <div className="flex items-start gap-4"><Icon size={32} strokeWidth={1.9} aria-hidden className="mt-0.5 flex-none" /><h3 className="text-[21px] leading-tight">{b.name}</h3></div>
+                    <p className="m-0 mt-3 text-muted">{shortFor(b)}</p>
+                    <p className="m-0 mt-auto pt-5">{held ? <span className="tag">In legal review</span> : <><span className="num text-[27px]">${businessFee(b.id)}</span> <span className="text-muted">a month</span></>}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section aria-labelledby="how" className="panel grid gap-x-14 gap-y-8 px-5 py-9 sm:px-10 lg:grid-cols-[1fr_1.7fr] lg:py-14">
+            <h2 id="how" className={BIG}>From picking one to getting paid</h2>
+            <ol className="rule m-0 list-none p-0">
+              {STEPS.map((x, i) => (
+                <li key={x.title} className="grid grid-cols-[64px_1fr] py-5 first:pt-0 last:pb-0">
+                  <span className="grid size-10 place-items-center rounded-full border border-[#8a3ff2] bg-[var(--accent-solid)] text-[18px] font-bold" aria-hidden>{i + 1}</span>
+                  <div><h3 className="text-[21px]">{x.title}</h3><p className="m-0 mt-1 max-w-[56ch] text-muted">{x.text}</p></div>
                 </li>
-              );
-            })}
-          </ul>
-        </section>
+              ))}
+            </ol>
+          </section>
 
-        <section aria-labelledby="how" className="grid gap-x-14 gap-y-8 pb-16 lg:grid-cols-[1fr_1.7fr] lg:pb-24">
-          <h2 id="how" className="max-w-[14ch] text-[clamp(28px,3.6vw,44px)] leading-[1.06]">From picking one to getting paid</h2>
-          <ol className="rule m-0 list-none p-0">
-            {STEPS.map((x, i) => (
-              <li key={x.title} className="grid grid-cols-[56px_1fr] py-5 first:pt-0">
-                <span className="num text-[30px] leading-none" aria-hidden>{i + 1}</span>
-                <div><h3 className="text-[20px]">{x.title}</h3><p className="m-0 mt-1 max-w-[56ch] text-muted">{x.text}</p></div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </main>
+          <section aria-labelledby="hands" className="panel px-5 py-9 sm:px-10 lg:py-14">
+            <h2 id="hands" className={BIG}>You choose how much you do</h2>
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              <div className="card p-6 sm:p-7"><h3 className="text-[21px]">Fully by AI</h3><p className="m-0 mt-2 text-muted">The AI answers each shop owner by email and sends them your sign-up page. You never have to talk to anyone.</p></div>
+              <div className="card is-on p-6 sm:p-7"><h3 className="flex flex-wrap items-center gap-3 text-[21px]">With a short call from you <span className="tag tag-you">Recommended</span></h3><p className="m-0 mt-2 text-muted">The AI does everything up to the last step, and you take a 15-minute call with the owner. People say yes more easily to someone they've talked to.</p></div>
+            </div>
+          </section>
 
-      <section aria-labelledby="hands" className="pine">
-        <div className="mx-auto grid max-w-[1180px] gap-x-14 gap-y-8 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.7fr] lg:py-24">
-          <h2 id="hands" className="max-w-[14ch] text-[clamp(28px,3.6vw,44px)] leading-[1.06]">You choose how much you do</h2>
-          <div className="grid gap-8 sm:grid-cols-2">
-            <div className="border-t-2 border-[var(--line-strong)] pt-4"><h3 className="text-[20px]">Fully by AI</h3><p className="m-0 mt-2 text-muted">The AI answers each shop owner by email and sends them your sign-up page. You never have to talk to anyone.</p></div>
-            <div className="border-t-2 border-[var(--accent-solid)] pt-4"><h3 className="text-[20px]">With a short call from you</h3><p className="m-0 mt-2 text-muted">The AI does everything up to the last step, and you take a 15-minute call with the owner. We recommend this one, because people say yes more easily to someone they've talked to.</p></div>
-          </div>
-        </div>
-      </section>
+          <section aria-labelledby="cost" className="panel px-5 py-9 sm:px-10 lg:py-14">
+            <h2 id="cost" className={BIG}>What it costs</h2>
+            <dl className="m-0 mt-8 grid gap-4 md:grid-cols-3">
+              {[
+                ['Free', 'to look at every business and see how it works'],
+                ['Monthly', "for each business you run. Run as many as you like, or two of the same in different areas, and cancel any time"],
+                [`${PLANNED_CUT * 100}%`, 'of what your clients pay you. If they pay you nothing, this is nothing'],
+              ].map(([k, v]) => <div key={k} className="card p-6"><dt className="num text-[38px] leading-none">{k}</dt><dd className="m-0 mt-3 max-w-[36ch] text-muted">{v}.</dd></div>)}
+            </dl>
+            <div className="mt-9 border-t border-line pt-7">
+              <h2 className="!text-[24px]">Coming soon</h2>
+              <p className="m-0 mt-2 max-w-[90ch] text-muted">{catalog.comingSoon.map((c) => c.name).join(', ')}. {catalog.openRule}</p>
+            </div>
+            <a href="#account" className="btn btn-primary btn-lg mt-9" onClick={(e) => { e.preventDefault(); const f = document.getElementById('account'); f?.scrollIntoView({ block: 'center' }); f?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true }); }}>Create a free account</a>
+          </section>
+        </main>
 
-      <section aria-labelledby="cost" className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 lg:py-24">
-        <h2 id="cost" className="text-[clamp(28px,3.6vw,44px)] leading-[1.06]">What it costs</h2>
-        <dl className="m-0 mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-3">
-          {[
-            ['Free', 'to look at every business and see how it works'],
-            ['Monthly', "for each business you run. Run as many as you like, or two of the same in different areas, and cancel any time"],
-            [`${PLANNED_CUT * 100}%`, 'of what your clients pay you. If they pay you nothing, this is nothing'],
-          ].map(([k, v]) => <div key={k} className="border-t-2 border-fg pt-4"><dt className="num text-[36px] leading-none">{k}</dt><dd className="m-0 mt-3 max-w-[36ch] text-muted">{v}.</dd></div>)}
-        </dl>
-        <div className="mt-14 border-t border-line pt-6">
-          <h2>Coming soon</h2>
-          <p className="m-0 mt-2 max-w-[80ch] text-muted">{catalog.comingSoon.map((c) => c.name).join(', ')}. {catalog.openRule}</p>
-        </div>
-        <a href="#account" className="btn btn-primary btn-lg mt-12" onClick={(e) => { e.preventDefault(); const f = document.getElementById('account'); f?.scrollIntoView({ block: 'center' }); f?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true }); }}>Create a free account</a>
-      </section>
-
-      <footer className="pine"><div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-5 px-5 py-8 sm:px-8"><Logo size={24} /><LegalLinks className="text-muted" /></div></footer>
+        <footer className="panel flex flex-wrap items-center justify-between gap-5 px-5 py-5 sm:px-7"><Logo size={42} /><LegalLinks className="text-muted" /></footer>
+      </div>
     </div>
   );
 }

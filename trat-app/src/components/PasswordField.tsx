@@ -5,7 +5,7 @@ export function PasswordField({ label, value, onChange, autoComplete, autoFocus 
   const [show, setShow] = useState(false);
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[15px] font-bold">{label}</span>
+      <span className="mb-1.5 block font-semibold">{label}</span>
       <span className="flex gap-2">
         <input className="field w-full min-w-0" type={show ? 'text' : 'password'} autoComplete={autoComplete} autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} />
         <button type="button" className="btn btn-icon shrink-0 !min-h-[44px]" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>

@@ -11,5 +11,5 @@ export function NotFoundBody() {
   );
 }
 export default function NotFound() {
-  return <PublicShell seed="lost"><Sheet><NotFoundBody /></Sheet></PublicShell>;
+  return <PublicShell><Sheet><NotFoundBody /></Sheet></PublicShell>;
 }
