@@ -40,7 +40,7 @@ export function useAgent() {
         const pb = getPlaybook(bizId);
         const { reply, actions } = await askAgent(await auth.token(), {
           message,
-          file: o.file && { name: o.file.name, text: o.file.text },
+          file: o.file && (o.file.image ? { name: o.file.name, text: '', image: o.file.image } : { name: o.file.name, text: o.file.text }),
           instanceId,
           instruction: o.instruction,
           history: w.thread,

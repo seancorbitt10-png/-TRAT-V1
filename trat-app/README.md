@@ -23,6 +23,7 @@ A failing test blocks the Vercel build, and the previous deployment stays live.
 - `src/pages`: Dashboard (home), Businesses, BusinessDetail, Run (one business: setup, switches, agent), Shops (Prospects), Clients, Leads, Settings, Admin, and the public ones: ForShops, Book, Start, Legal, NotFound. The front page is `src/components/AuthScreen.tsx`.
 - `src/lib/deskctx.tsx`, `deskApi.ts`: what the pages read from the server. `todo.ts`: what needs the person. `activity.ts`: the chart's numbers.
 - `src/lib/pricing.ts`: prices, caps and unit costs. `campaign.ts`: email wording and rules. `desk.ts`: what differs per business.
+- `src/lib/attach.ts`, `pdf.ts`, `attachBrowser.ts`: files for the message bar. `background.ts`, `photos.ts`, `backgroundctx.tsx`: the background and own photos. `src/components/CardRow.tsx`: the moving cards.
 - `api/`: 11 thin Vercel functions. `api/desk.ts` holds most of the work.
 - `server/`: `cold.ts` and `mailbox.ts` (sending inboxes), `outbox.ts` (queue, replies), `copies.ts` (a user's businesses), `pool.ts` (company list), `desk.ts` (clients' customers), `billing.ts` and `connect.ts` (Stripe), `supply.ts` and `leads.ts` (enquiries), `admin.ts` (key checks).
 - `supabase/schema.sql`: tables and access rules, safe to run again. `cron.sql`: the 10-minute schedule. `emails/`: sign-in emails.
@@ -49,12 +50,14 @@ Business files describe effort, tools, costs to run and what the user must do. T
 | `test-cold.mjs` | sending inboxes, email to new companies, replies, company list, Stripe Connect, enquiries, admin, database rules |
 | `test-desk.mjs` | clients, their customers' requests, AI rules, prices against worst-case cost |
 | `test-pipeline.mjs` | booking, billing, email sequence end to end |
+| `test-attach.mjs` | text, PDF and Word files and pictures for the message bar, and their limits |
+| `test-background.mjs` | what may be saved as a background, how dark a photo gets, who may see it |
 | `test-todo.mjs` | what "Needs you" shows |
 | `test-auth.mjs`, `test-account.mjs`, `test-usage.mjs` | sign-in, account deletion, daily limits |
 | `test-contrast.mjs`, `test-a11y.mjs` | readable colors in both themes, labels, focus, plain error messages |
 | `validate-playbooks.mjs` | the live playbook and the parked drafts |
 
-`npm run test:e2e` clicks through the main pages in a real browser. It is not part of the build, because Vercel has no browser.
+`npm run test:e2e` clicks through the main pages in a real browser, signed out and signed in. The signed-in part runs a practice copy of the site (`e2e/server.mjs`) with sample people and stand-ins for Supabase and the AI, so it needs no keys. To use it by hand: `VITE_SUPABASE_URL=http://localhost:4320 VITE_SUPABASE_ANON_KEY=practice npx vite build --outDir .practice && node e2e/server.mjs`, then sign in at http://localhost:4320 as sam@example.com with any password. It is not part of the build, because Vercel has no browser.
 
 ## Deploying
 See `DEPLOY.md`. Security model and what is and is not enforced: `SECURITY.md`. History: `CHANGELOG.md`.

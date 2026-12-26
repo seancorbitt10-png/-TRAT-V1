@@ -77,7 +77,7 @@ export default function Clients() {
                 {mine.map((c) => (
                   <li key={c.id}>
                     <button className="flex min-h-[64px] w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-1.5 border-0 bg-transparent p-0 py-3 text-left text-fg" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
-                      <span className="min-w-0 flex-1 basis-52"><span className="block truncate text-[17px] font-bold">{c.facts.business || 'Unnamed client'}</span><span className="block text-sm text-muted tabular">{[c.price ? `$${c.price} a month` : '', connect?.enabled ? PAY[c.pay] : '', `${desk.leads.filter((l) => l.client_id === c.id).length} requests`].filter(Boolean).join(', ')}</span></span>
+                      <span className="min-w-0 flex-1 basis-52"><span className="block truncate text-[17px] font-bold">{c.facts.business || 'Unnamed client'}</span><span className="block text-sm text-muted tabular">{[c.price ? `$${c.price} a month` : '', connect?.enabled ? PAY[c.pay] : '', ((n) => `${n} ${n === 1 ? 'request' : 'requests'}`)(desk.leads.filter((l) => l.client_id === c.id).length)].filter(Boolean).join(', ')}</span></span>
                       <span className={`tag ${c.pay === 'past_due' ? 'tag-neg' : STATUS[c.status].tone}`}>{c.pay === 'past_due' ? 'Payment failed' : STATUS[c.status].text}</span>
                       <ChevronDown size={20} className={`text-muted ${open === c.id ? 'rotate-180' : ''}`} aria-hidden />
                     </button>

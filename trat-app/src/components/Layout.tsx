@@ -10,6 +10,7 @@ import { BottomChat } from './BottomChat';
 import { Popover } from './Popover';
 import { ChartIcon, GearIcon, HomeIcon, LeadsIcon, PersonIcon, SearchIcon, ShieldIcon, StoreIcon, type IconProps } from './glyphs';
 import { useOnline } from '../lib/online';
+import { useBackground } from '../lib/backgroundctx';
 import { useDesk } from '../lib/deskctx';
 
 type Item = { to: string; label: string; Icon: (p: IconProps) => ReactNode; end?: boolean };
@@ -52,7 +53,8 @@ function MainNav({ onNavigate }: { onNavigate?: () => void }) {
 
 /** The person at the foot of the menu. Opens a small menu with their email, Settings and Sign out. */
 function Account({ onNavigate }: { onNavigate?: () => void }) {
-  const { state, reset } = useApp();
+  const { state } = useApp();
+  const { leave } = useBackground();
   const auth = useAuth();
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -73,7 +75,7 @@ function Account({ onNavigate }: { onNavigate?: () => void }) {
         <Popover anchor={btn} label="Your account" width={272} up onClose={() => setOpen(false)}>
           {auth.session && <p className="m-0 mb-3 truncate border-b border-line pb-3 text-muted" title={auth.session.user.email}>{auth.session.user.email}</p>}
           <Link to="/settings" onClick={go} className="btn btn-quiet w-full !justify-start"><GearIcon size={20} /> Settings</Link>
-          {auth.enabled && auth.session && <button className="btn btn-quiet w-full !justify-start" onClick={() => { void auth.signOut().then(reset); }}><LogOut size={20} aria-hidden /> Sign out</button>}
+          {auth.enabled && auth.session && <button className="btn btn-quiet w-full !justify-start" onClick={() => void leave()}><LogOut size={20} aria-hidden /> Sign out</button>}
         </Popover>
       )}
     </div>
@@ -85,6 +87,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   const { state } = useApp();
   const online = useOnline();
+  const { look } = useBackground();
   const waiting = useWaiting();
   const main = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -98,7 +101,7 @@ export default function Layout() {
   }, [open]);
 
   return (
-    <div className="map shell flex h-dvh flex-col lg:flex-row">
+    <div {...look} className="map shell flex h-dvh flex-col lg:flex-row">
       <a href="#main" className="btn btn-primary absolute left-3 top-3 z-50 -translate-y-24 focus:translate-y-0" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
       <aside className="panel side hidden w-[261px] shrink-0 flex-col px-[17px] pb-[25px] pt-4 lg:flex">
         <div className="mb-[13px] pl-[21px]"><Link to="/" aria-label="$TRAT, dashboard" className="inline-flex rounded-xl no-underline"><Logo size={64} /></Link></div>
@@ -106,7 +109,7 @@ export default function Layout() {
         <Account />
       </aside>
 
-      <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3 lg:hidden">
+      <div className="topbar flex shrink-0 items-center justify-between px-4 pb-1 pt-3 lg:hidden">
         <Link to="/" aria-label="$TRAT, dashboard" className="inline-flex rounded-xl no-underline"><Logo size={46} /></Link>
         <span className="flex items-center gap-2">
           <InboxBell small />
@@ -115,7 +118,7 @@ export default function Layout() {
         </span>
       </div>
       {open && (
-        <div className="map fixed inset-0 z-40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div {...look} className="map fixed inset-0 z-40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="panel side flex h-full flex-col px-[17px] pb-6 pt-4">
             <div className="mb-5 flex items-center justify-between pl-4"><Logo size={52} /><button ref={close} className="pill grid size-[46px] place-items-center" aria-label="Close menu" onClick={() => setOpen(false)}><X size={23} /></button></div>
             <MainNav onNavigate={() => setOpen(false)} />

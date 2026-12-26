@@ -313,7 +313,7 @@ ok(r.body.error === 'not_ready', 'and emails them only once the emails are appro
 // ---- database version ----
 const sv = (status, body) => schemaState(env, async () => ({ ok: status < 300, status, json: async () => body }));
 ok((await sv(200, [{ value: SCHEMA_VERSION }])) === 'ready' && (await sv(404, {})) === 'old' && (await sv(200, [])) === 'old' && (await sv(500, {})) === 'unreachable' && (await schemaState({}, net)) === 'off', 'the app knows when schema.sql has to be run');
-ok(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8').includes(`('schema', '${SCHEMA_VERSION}')`), 'code and schema.sql agree on the version');
+{ const v = /\('schema', '(\d{4}-\d\d-\d\d)'\)/.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'))?.[1] ?? ''; ok(v >= SCHEMA_VERSION, 'schema.sql writes a version the code accepts'); }
 
 if (fails.length) { console.error(fails.map((m) => '  x ' + m).join('\n')); console.error(`\n${fails.length} cold email problem(s)`); process.exit(1); }
 console.log(`cold ok: ${n} checks`);

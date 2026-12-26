@@ -8,6 +8,8 @@ Last updated: [date]. Owner: [company legal name], [contact email].
 
 - **Your account.** Your email address and a password. The password is handled by our sign-in provider (Supabase) and we never see it.
 - **What you do in the app.** Your name, the businesses you run, how you set each one up (area, price, sender name, business name and mailing address), your chat with the agent, its drafts, your notes and your settings. This is saved to your account so you can pick up on another device, and a copy is kept in your browser.
+- **Files and pictures you attach.** Your browser reads the file. Its words, or a smaller copy of the picture, go with that one message to the AI provider. We keep the file's name in your chat, not the file.
+- **Photos you use as a background.** A smaller copy without location data, saved to your account so only you can see it, or only on your device. Signing out removes it from the device.
 - **Companies you write to.** The company's name, city, website and business email, the emails sent to it, its replies, and whether it asked to stop. Company details come from open data of the Overture Maps Foundation and from the companies' own websites.
 - **Your clients and their customers.** The details a client gives when signing up, and each request a customer sends them: name, contact details, message and the AI's answers. We keep these for you and your client, and use them only to give the service.
 - **Requests from shop owners.** When someone fills in our "For shops" page, we keep the business name, contact name, phone, email, city and state, message, the time they agreed to be contacted, and a scrambled form of the IP address. We pass the request to one person who runs that service in their state.
@@ -35,7 +37,7 @@ Only the service providers we need to run the app:
 
 - **Supabase** stores your account and saved work.
 - **Vercel** hosts the app and runs the server code.
-- **The AI provider** we use at the time ([OpenAI or Anthropic]) receives the message, recent conversation and the business details needed to answer. [Link to the provider's API data policy.]
+- **The AI provider** we use at the time ([OpenAI or Anthropic]) receives the message, any file or picture you attach to it, recent conversation and the business details needed to answer. [Link to the provider's API data policy.]
 - **Resend** sends and receives our service email. [Name of the inbox provider] hosts the inboxes that write to new companies.
 - **Stripe** takes payments and checks who receives them.
 

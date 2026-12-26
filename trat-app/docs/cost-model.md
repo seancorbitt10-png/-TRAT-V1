@@ -19,7 +19,7 @@ The server clips every field (`AL` in `server/agent.ts`). Tokens are estimated a
 
 | Part | Max characters | About tokens |
 |---|---|---|
-| Fixed instructions (`AGENT_PROMPT`) | 2,160 | 540 |
+| Fixed instructions (`AGENT_PROMPT`) | 2,676 | 669 |
 | Business details, plan, saved titles, answers, instruction | 15,400 | 3,850 |
 | History (6 turns x 1,500) | 9,000 | 2,250 |
 | The message | 1,500 | 375 |
@@ -35,6 +35,11 @@ The server clips every field (`AL` in `server/agent.ts`). Tokens are estimated a
 The brief's starting figure was $0.022 per call. The clipped worst case is a little higher ($0.024). The retry (WS1) can more than triple a single call, so **watch `attempts:2` in the logs**: if it is common, either set `OPENAI_REASONING_EFFORT`, lower `AGENT_RETRY_MAX_OUTPUT_TOKENS`, or lower the allowances.
 
 Not included: Vercel Pro ($20/month per seat at the time of writing, assumption), Supabase, Stripe fees, email, Google Places, support time. These are shared costs, not per-user, but they must be covered before the margin is real.
+
+## Files and pictures
+A message can bring one file. PDFs and Word files are read in the browser and only their words are sent, cut at the same 6,000 characters (about 1,500 tokens) as any text file. A picture, or a scanned PDF's first page, is made smaller in the browser to at most 1,200 squares of 32 by 32 pixels. OpenAI counts a square as 1.2 tokens for this kind of model, so a picture is at most 1,440 tokens, less than the longest text. The server measures the picture again and refuses a larger one. With any file only 2 earlier turns go along instead of 6, which saves 1,500 tokens, so **the worst case per call does not change**. A file counts as one message against the daily limit.
+
+If the AI model is ever changed, check its picture price first: older and "mini" models count pictures differently.
 
 ## Allowances by plan (starting values, `PLAN_DAILY_CALLS`)
 At $0.022 per call (the brief's figure):

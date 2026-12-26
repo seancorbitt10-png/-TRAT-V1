@@ -5,21 +5,24 @@ import { useAuth } from '../lib/authctx';
 import { useDesk } from '../lib/deskctx';
 import { buildExport, downloadJson } from '../lib/exportData';
 import { LegalLinks } from './Legal';
+import { useBackground } from '../lib/backgroundctx';
 import { usePause } from '../lib/usePause';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { PlanBilling } from '../components/PlanBilling';
+import { BackgroundPicker } from '../components/BackgroundPicker';
 import { BookingSetup } from '../components/BookingSetup';
 import { Label, PageHead, Panel, SwitchRow } from '../components/ui';
 
 export default function Settings() {
-  const { state, set, reset } = useApp();
-  const { enabled, session, signOut } = useAuth();
+  const { state, set } = useApp();
+  const { enabled, session } = useAuth();
+  const { photos, leave } = useBackground();
   const { desk } = useDesk();
   const { pause, message: pauseMsg } = usePause();
   // The calendar links straight to the open times for calls.
   const { hash } = useLocation();
   useEffect(() => { if (hash === '#calls') document.getElementById('calls')?.scrollIntoView({ block: 'start' }); }, [hash, desk]);
-  const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null));
+  const exportData = () => downloadJson(`trat-export-${new Date().toISOString().slice(0, 10)}.json`, buildExport(state, session ? { id: session.user.id, email: session.user.email } : null, photos));
   return (
     <>
       <PageHead title="Settings" />
@@ -29,6 +32,8 @@ export default function Settings() {
           {session && <div><span className="mb-1.5 block text-[16px] font-semibold">Signed in as</span><p className="m-0 truncate py-2.5">{session.user.email}</p></div>}
         </div>
       </Panel>
+
+      <Panel id="look" title="Look"><BackgroundPicker /></Panel>
 
       <Panel title="Billing"><div className="flex flex-col gap-4"><PlanBilling /></div></Panel>
 
@@ -46,7 +51,7 @@ export default function Settings() {
           <div className="border-t border-line pt-5"><LegalLinks /><p className="m-0 mt-2 text-sm text-muted">These are drafts that a lawyer has not reviewed yet.</p></div>
         </div>
       </Panel>
-      {enabled && session && <div className="lg:hidden"><button className="btn" onClick={() => { void signOut().then(reset); }}>Sign out</button></div>}
+      {enabled && session && <div className="lg:hidden"><button className="btn" onClick={() => void leave()}>Sign out</button></div>}
     </>
   );
 }

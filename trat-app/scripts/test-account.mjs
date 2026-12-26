@@ -1,6 +1,6 @@
 // "Delete my account and data", against a mocked Supabase. Run: node scripts/test-account.mjs
 import { readFileSync } from 'node:fs';
-import { handleDeleteAccount } from '../server/account.ts';
+import { handleDeleteAccount, handleState } from '../server/account.ts';
 let n = 0;
 const fails = [];
 const ok = (c, m) => { n++; if (!c) fails.push(m); };
@@ -69,10 +69,34 @@ const all = logs.join('\n');
 ok(!all.includes(SERVICE) && !all.includes('good-token') && !all.includes(USER), 'logs hold no key, token or id');
 // Every table that holds a person's data cascades on account deletion.
 const schema = read('../supabase/schema.sql');
-for (const t of ['app_state', 'profiles', 'usage_daily', 'connections', 'pending_actions', 'audit_log']) {
+for (const t of ['app_state', 'profiles', 'usage_daily', 'connections', 'pending_actions', 'audit_log', 'user_photos']) {
   const m = schema.match(new RegExp(`create table if not exists public\\.${t}\\s*\\(([\\s\\S]*?)\\n\\);`));
   ok(m && /references auth\.users\s*\(id\)\s*on delete cascade/.test(m[1]), `${t} must cascade when the account is deleted`);
 }
+// Saved app data through the server: only ever the verified person's own row.
+{
+  const calls = [];
+  const f = async (url, init) => {
+    calls.push({ url, ...init });
+    if (url.endsWith('/auth/v1/user')) { const good = init.headers.authorization === 'Bearer good-token'; return { ok: good, status: good ? 200 : 401, json: async () => (good ? { id: USER } : {}) }; }
+    return { ok: true, status: 200, json: async () => [{ state: { name: 'Sam' } }] };
+  };
+  const st = (method, token, body, env = full, g = f) => handleState({ method, token, body }, env, g);
+  ok((await st('GET', 'good-token', null, base)).status === 503, 'saved data: off without the service key');
+  ok((await st('GET', 'bad-token', null)).status === 401 && (await st('POST', '', { state: {} })).status === 401, 'saved data: sign-in required');
+  ok(!calls.some((c) => c.url.includes('/rest/')), 'saved data: nothing is read before the sign-in is checked');
+  const got = await st('GET', 'good-token', null);
+  ok(got.status === 200 && got.body.state.name === 'Sam' && calls.at(-1).url.endsWith(`app_state?select=state&user_id=eq.${USER}`), 'saved data: reads the own row');
+  const put = await st('POST', 'good-token', { state: { a: 1 }, user_id: 'someone-else' });
+  const row = JSON.parse(calls.at(-1).body);
+  ok(put.status === 200 && row.user_id === USER && row.state.a === 1, "saved data: writes the own row, whatever id the browser sends");
+  for (const bad of [null, {}, { state: 'x' }, { state: [] }, { state: { a: 'x'.repeat(1_600_000) } }]) ok((await st('POST', 'good-token', bad)).status === 400, 'saved data: refused body');
+  ok((await st('GET', 'good-token', null, full, async (u, i) => (u.includes('/rest/') ? { ok: false, status: 500, json: async () => ({}) } : f(u, i)))).status === 502, 'saved data: a failed read is never shown as empty');
+  ok(!JSON.stringify([got, put]).includes(SERVICE), 'saved data: no key in the answer');
+}
+// The server may use every table, old and new. Signed-in people get only what the lines above in the file give them.
+ok(/grant select, insert, update, delete on all tables in schema public to service_role;/.test(schema) && /alter default privileges in schema public grant select, insert, update, delete on tables to service_role;/.test(schema), 'the server can use every table, also ones added later');
+ok(!/on all tables in schema public to[^;]*(anon|authenticated)/.test(schema) && !/alter default privileges[^;]*to[^;]*(anon|authenticated)/.test(schema), 'nobody else gets every table');
 // UI wiring.
 const ui = read('../src/components/DeleteAccount.tsx');
 ok(ui.includes("typed !== 'DELETE'") && ui.includes('Type DELETE to confirm'), 'UI asks to type DELETE');

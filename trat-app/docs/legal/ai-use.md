@@ -26,7 +26,7 @@ AI makes mistakes. It can state things that are not true, miss rules that apply 
 
 ## What it sees
 
-We send the AI provider the message, the last few messages, and the details of the business or client it is about. We do not send your password or your card. See the privacy policy for what the provider keeps.
+We send the AI provider the message, the words of a file or the picture you attach to it, the last few messages, and the details of the business or client it is about. We do not send your password or your card. See the privacy policy for what the provider keeps.
 
 ## Telling your customers
 

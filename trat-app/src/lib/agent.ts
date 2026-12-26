@@ -41,6 +41,10 @@ export function plainAgentError(code: string): string {
       return 'The AI came back with an empty answer. Send your message again; if it keeps happening, ask for something shorter.';
     case 'network':
       return "I couldn't reach the server. Check your internet connection and try again.";
+    case 'bad_picture':
+      return "That picture didn't arrive in a form I can use, so nothing was sent to the AI. Try another one, or a screenshot of it.";
+    case 'picture_refused':
+      return "The AI couldn't take that picture. Try another one, or type what it says.";
     case 'too_long':
       return 'That message is too long. Shorten it and try again.';
     case 'upstream_error':
@@ -63,7 +67,7 @@ export function taskDirections(b: Business, t: PlayTask): string[] {
 
 export async function askAgent(
   token: string,
-  p: { message: string; file?: { name: string; text: string }; instruction?: string; history: Msg[]; b: Business; instanceId?: string; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
+  p: { message: string; file?: { name: string; text: string; image?: string }; instruction?: string; history: Msg[]; b: Business; instanceId?: string; instance?: { name: string; niche?: string }; task?: PlayTask; answers: Record<string, string>; plan?: string[]; saved?: string[] },
 ): Promise<{ reply: string; actions: Omit<ActionCard, 'at' | 'status'>[] }> {
   const res = await fetch('/api/agent', {
     method: 'POST',

@@ -75,6 +75,43 @@ body {
     linear-gradient(rgba(0, 0, 0, 0) 3%, rgba(0, 0, 0, 0.8) 9%, rgba(0, 0, 0, 0.8) 91%, rgba(0, 0, 0, 0) 97%) fixed,
     #000 url('./assets/contours.svg') center / cover no-repeat fixed;
 }
+/* The other backgrounds from Settings, Look (src/lib/background.ts). Photos are drawn by lib/backgroundctx.tsx, shaded there
+   by how bright they are, and the panes let a little of them through. */
+/* In the small previews the lines are drawn without the dark middle, so they can be told apart. */
+.map.preview[data-bg='lines'] {
+  --l: url('./assets/contours.svg') center / 150% no-repeat;
+  background: var(--l), var(--l), var(--l), var(--l), #000;
+}
+.map[data-bg='ridges'] {
+  background: #000 url('./assets/ridges.svg') center / cover no-repeat;
+}
+.map[data-bg='glow'] {
+  background:
+    radial-gradient(60% 55% at 12% 0, rgba(98, 36, 214, 0.62), transparent),
+    radial-gradient(55% 60% at 100% 100%, rgba(79, 24, 191, 0.55), transparent),
+    #000;
+}
+.map[data-bg='black'] {
+  background: #000;
+}
+.map[data-bg='photo'] {
+  background: #000 center / cover no-repeat;
+}
+.map[data-bg='photo'] .panel {
+  --pane: rgba(3, 3, 3, 0.84);
+  background: var(--pane);
+  backdrop-filter: blur(22px);
+}
+/* The boxes that stand on the background by themselves, like "Start a business first", get the same dark pane. */
+.map[data-bg='photo'] main > div > .tile {
+  background: rgba(3, 3, 3, 0.84);
+  backdrop-filter: blur(22px);
+}
+/* On a phone the logo stands on the background itself, so a photo gets a dark bar behind it. */
+.map[data-bg='photo'] > .topbar {
+  background: rgba(3, 3, 3, 0.84);
+  padding-bottom: 10px;
+}
 @layer base {
   h1,
   h2,
@@ -486,6 +523,10 @@ input[type='date'] {
 }
 .card.is-on.biz-card:hover {
   border-color: #c08bff;
+}
+/* While the cards glide, they fade in and out at the ends of the row instead of being cut. */
+.card-row[data-moving] {
+  mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }

@@ -15,6 +15,10 @@ const KEY = 'trat.auth.v1';
 
 const head = (token?: string) => ({ 'content-type': 'application/json', apikey: ANON, ...(token || !ANON.startsWith('sb_') ? { authorization: 'Bearer ' + (token || ANON) } : {}) });
 
+/** For the few tables a signed-in person's browser reads itself. The database decides which rows are theirs. */
+export const REST_URL = URL_ + '/rest/v1';
+export const restHead = (token: string) => head(token);
+
 export function loadSession(): Session | null {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -104,8 +108,18 @@ export async function freshSession(s: Session): Promise<Session | null> {
   return n;
 }
 
+/** The same row by way of our own server, for when the database lets no browser in (see handleState in server/account.ts). */
+const viaServer = (s: Session, state?: unknown) =>
+  fetch('/api/account?op=state', { method: state === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s.access_token }, body: state === undefined ? undefined : JSON.stringify({ state }) }).catch(() => null);
+const shutOut = (r: Response | null) => !!r && (r.status === 401 || r.status === 403 || r.status === 404);
+
 export async function loadRemote(s: Session): Promise<{ state: unknown } | null | 'error'> {
   const r = await fetch(`${URL_}/rest/v1/app_state?select=state&user_id=eq.${encodeURIComponent(s.user.id)}`, { headers: head(s.access_token) }).catch(() => null);
+  if (shutOut(r)) {
+    const v = await viaServer(s);
+    const j = v?.ok ? ((await v.json().catch(() => null)) as { state?: unknown } | null) : null;
+    return !j || !('state' in j) ? 'error' : j.state ? { state: j.state } : null;
+  }
   if (!r || !r.ok) return 'error';
   const rows = (await r.json().catch(() => [])) as { state: unknown }[];
   return rows[0] ? { state: rows[0].state } : null;
@@ -117,6 +131,7 @@ export async function saveRemote(s: Session, state: unknown): Promise<boolean> {
     headers: { ...head(s.access_token), prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({ user_id: s.user.id, state, updated_at: new Date().toISOString() }),
   }).catch(() => null);
+  if (shutOut(r)) return !!(await viaServer(s, state))?.ok;
   return !!r && r.ok;
 }
 

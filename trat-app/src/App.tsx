@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './lib/authctx';
 import { AuthScreen } from './components/AuthScreen';
 import { SetPassword } from './components/SetPassword';
 import { Sync } from './components/Sync';
+import { BackgroundProvider } from './lib/backgroundctx';
 import { DeskProvider } from './lib/deskctx';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
@@ -44,6 +45,7 @@ export default function App() {
     <AuthProvider>
     <AppProvider>
       <Sync />
+      <BackgroundProvider>
       <DeskProvider>
       <Router>
       <Gate>
@@ -71,6 +73,7 @@ export default function App() {
       </Gate>
       </Router>
       </DeskProvider>
+      </BackgroundProvider>
     </AppProvider>
     </AuthProvider>
   );

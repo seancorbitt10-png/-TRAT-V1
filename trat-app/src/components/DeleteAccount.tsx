@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../lib/store';
+import { clearLocal } from '../lib/photos';
 import { useAuth } from '../lib/authctx';
 import { deleteAccount } from '../lib/agent';
 
@@ -27,6 +28,7 @@ export function DeleteAccount() {
       }
       await signOut();
     }
+    await clearLocal();
     reset();
     setBusy(false);
     setOpen(false);

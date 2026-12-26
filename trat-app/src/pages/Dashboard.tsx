@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useDesk } from '../lib/deskctx';
 import { BUSINESSES, getBusiness } from '../lib/businesses';
@@ -11,6 +11,7 @@ import { DESK_PROFILES } from '../lib/desk';
 import { change, eventsOf, moneyRange, rangeName, signed, usd, versus, type Range, type StatRow } from '../lib/activity';
 import { PerfChart, Spark, type ChartMode } from '../components/PerfChart';
 import { ChartTypes } from '../components/ChartTypes';
+import { CardRow } from '../components/CardRow';
 import { RangeBar } from '../components/RangeBar';
 import { cardName } from '../components/BizCert';
 import { iconFor } from '../components/icons';
@@ -44,7 +45,6 @@ function Performance({ rows, loading, copies }: { rows: StatRow[]; loading: bool
   const r = useMemo(() => moneyRange(eventsOf(rows, 'paid', shown), range, now), [rows, shown, range, now]);
   const cards = useMemo(() => copies.map(([id, i]) => ({ id, i, r: moneyRange(eventsOf(rows, 'paid', id), range, now) })), [rows, copies, range, now]);
   const on = pickInstance(state.started, active);
-  const row = useRef<HTMLDivElement>(null);
   const name = shown ? state.started[shown]?.name : 'All Businesses (Combined)';
   const hours = range === '1D' || (typeof range === 'object' && range.from === range.to);
   const next = list[0];
@@ -54,23 +54,50 @@ function Performance({ rows, loading, copies }: { rows: StatRow[]; loading: bool
     setActive(id);
     setOnly(shown === id ? '' : id);
   };
-  const step = (n: number) => {
-    const el = row.current;
-    if (!el) return;
-    if (!copies.length) { el.scrollBy({ left: n * el.clientWidth * 0.8, behavior: 'smooth' }); return; }
+  const step = (n: 1 | -1) => {
+    if (!copies.length) return null;
     const at = copies.findIndex(([id]) => id === (shown || on));
-    const to = shown ? (at + n + copies.length) % copies.length : Math.max(0, at);
-    const id = copies[to][0];
+    const id = copies[shown ? (at + n + copies.length) % copies.length : Math.max(0, at)][0];
     setActive(id);
     setOnly(id);
-    el.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    return id;
   };
-  // The business the message bar talks to is always in view.
-  useEffect(() => {
-    const el = row.current;
-    const c = el?.querySelector<HTMLElement>(`[data-card="${on}"]`);
-    if (el && c && c.offsetLeft + c.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = c.offsetLeft + c.offsetWidth - el.clientWidth;
-  }, [on]);
+  const keys = copies.length ? [...copies.map(([id]) => id), ...(copies.length < 5 ? ['+'] : [])] : BUSINESSES.map((b) => b.id);
+
+  /** One card of the row. The second time round (copy) it is for the eye and the pointer only. */
+  const card = (key: string, copy: boolean) => {
+    const more = copy ? { 'aria-hidden': true, tabIndex: -1, onMouseDown: (e: React.MouseEvent) => e.preventDefault() } : {};
+    const k = cards.find((c) => c.id === key);
+    if (k) {
+      const { id, i, r: own } = k;
+      const b = getBusiness(i.bizId);
+      const Icon = iconFor(b?.icon ?? '');
+      return (
+        <button key={key + (copy ? ' 2' : '')} {...more} data-card={copy ? undefined : id} type="button" aria-pressed={shown === id} aria-label={`${i.name}, ${usd(own.total)} paid to you in ${rangeName(range)}. ${shown === id ? 'Show every business' : 'Show only this one'}`} onClick={() => press(id)} className={`card biz-card relative flex h-[112px] cursor-pointer items-start gap-[15px] overflow-hidden p-0 pl-[18px] pt-[14px] text-left ${id === on ? 'is-on' : ''}`}>
+          <Icon size={35} strokeWidth={1.85} aria-hidden className="mt-px flex-none" />
+          <span className="min-w-0 flex-1 pr-3">
+            <span className="block truncate text-[20.4px] font-[640] leading-[25px] tracking-[-0.035em]">{cardName(b, i.name)}</span>
+            <span className="mt-[9px] block text-[18.7px] font-[460] leading-[24px] tracking-[-0.036em]">{usd(own.total)}</span>
+            <span className="-ml-[4px] mt-[3px] block text-[16.4px] leading-[24px] tracking-[-0.045em]"><Change total={own.total} prev={own.prevTotal} small /></span>
+          </span>
+          {own.total > 0 && <Spark values={own.run} className="absolute bottom-[8px] right-[8px] h-[50px] w-[72px]" />}
+        </button>
+      );
+    }
+    if (key === '+') return <Link key={key + (copy ? ' 2' : '')} {...more} to="/businesses" className="card biz-card flex h-[112px] items-center justify-center gap-3 !border-dashed !shadow-none text-[18px] font-semibold tracking-[-0.03em] no-underline"><Plus size={24} aria-hidden /> Add a business</Link>;
+    const b = getBusiness(key)!;
+    const Icon = iconFor(b.icon);
+    return (
+      <Link key={key + (copy ? ' 2' : '')} {...more} to={`/businesses/${b.id}`} className="card biz-card flex h-[112px] items-start gap-[15px] pl-[18px] pt-[14px] no-underline">
+        <Icon size={35} strokeWidth={1.85} aria-hidden className="mt-px flex-none" />
+        <span className="min-w-0 flex-1 pr-1.5">
+          <span className="block truncate text-[20.4px] font-[640] leading-[25px] tracking-[-0.035em]">{cardName(b)}</span>
+          <span className="mt-[9px] block text-[18.7px] font-[460] leading-[24px] tracking-[-0.036em]">${businessFee(b.id)} a month</span>
+          <span className="mt-[3px] block whitespace-nowrap text-[16.6px] font-[650] leading-[24px] tracking-[-0.045em] text-purple-text">{DESK_PROFILES[b.id]?.needsLawyer ? 'In legal review' : 'See how it works'}</span>
+        </span>
+      </Link>
+    );
+  };
 
   return (
     <section className="panel hero flex min-h-[540px] flex-1 flex-col px-4 pb-5 pt-5 lg:pb-[29px] lg:pl-[34px] lg:pr-[30px] lg:pt-[21px]" aria-labelledby="perf">
@@ -103,50 +130,9 @@ function Performance({ rows, loading, copies }: { rows: StatRow[]; loading: bool
         )}
       </div>
 
-      <div className="relative mt-[5px] flex items-center gap-1 lg:gap-0 lg:pl-[33px] lg:pr-[20px]">
-        <Arrow side="left" label={copies.length ? 'Business before' : 'Scroll back'} onClick={() => step(-1)} />
-        <div ref={row} className="scroll-none -my-3 grid min-w-0 flex-1 auto-cols-[218px] lg:auto-cols-[max(205px,calc((100%-48px)/4))] 2xl:auto-cols-[calc((100%-64px)/5)] grid-flow-col gap-4 overflow-x-auto px-px py-3" role="group" aria-label={copies.length ? 'Your businesses' : 'Businesses you can start'}>
-          {cards.map(({ id, i, r: k }) => {
-            const b = getBusiness(i.bizId);
-            const Icon = iconFor(b?.icon ?? '');
-            return (
-              <button key={id} data-card={id} type="button" aria-pressed={shown === id} aria-label={`${i.name}, ${usd(k.total)} paid to you in ${rangeName(range)}. ${shown === id ? 'Show every business' : 'Show only this one'}`} onClick={() => press(id)} className={`card biz-card relative flex h-[112px] cursor-pointer items-start gap-[15px] overflow-hidden p-0 pl-[18px] pt-[14px] text-left ${id === on ? 'is-on' : ''}`}>
-                <Icon size={35} strokeWidth={1.85} aria-hidden className="mt-px flex-none" />
-                <span className="min-w-0 flex-1 pr-3">
-                  <span className="block truncate text-[20.4px] font-[640] leading-[25px] tracking-[-0.035em]">{cardName(b, i.name)}</span>
-                  <span className="mt-[9px] block text-[18.7px] font-[460] leading-[24px] tracking-[-0.036em]">{usd(k.total)}</span>
-                  <span className="-ml-[4px] mt-[3px] block text-[16.4px] leading-[24px] tracking-[-0.045em]"><Change total={k.total} prev={k.prevTotal} small /></span>
-                </span>
-                {k.total > 0 && <Spark values={k.run} className="absolute bottom-[8px] right-[8px] h-[50px] w-[72px]" />}
-              </button>
-            );
-          })}
-          {copies.length > 0 && copies.length < 5 && (
-            <Link to="/businesses" className="card biz-card flex h-[112px] items-center justify-center gap-3 !border-dashed !shadow-none text-[18px] font-semibold tracking-[-0.03em] no-underline"><Plus size={24} aria-hidden /> Add a business</Link>
-          )}
-          {!copies.length && BUSINESSES.map((b) => {
-            const Icon = iconFor(b.icon);
-            return (
-              <Link key={b.id} to={`/businesses/${b.id}`} className="card biz-card flex h-[112px] items-start gap-[15px] pl-[18px] pt-[14px] no-underline">
-                <Icon size={35} strokeWidth={1.85} aria-hidden className="mt-px flex-none" />
-                <span className="min-w-0 flex-1 pr-1.5">
-                  <span className="block truncate text-[20.4px] font-[640] leading-[25px] tracking-[-0.035em]">{cardName(b)}</span>
-                  <span className="mt-[9px] block text-[18.7px] font-[460] leading-[24px] tracking-[-0.036em]">${businessFee(b.id)} a month</span>
-                  <span className="mt-[3px] block whitespace-nowrap text-[16.6px] font-[650] leading-[24px] tracking-[-0.045em] text-purple-text">{DESK_PROFILES[b.id]?.needsLawyer ? 'In legal review' : 'See how it works'}</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-        <Arrow side="right" label={copies.length ? 'Next business' : 'Scroll on'} onClick={() => step(1)} />
-      </div>
+      <CardRow keys={keys} card={card} move={state.slide} hold={!!shown} label={copies.length ? 'Your businesses' : 'Businesses you can start'} back={copies.length ? ['Business before', 'Next business'] : ['Scroll back', 'Scroll on']} on={on ?? ''} onStep={step} />
     </section>
   );
-}
-
-function Arrow({ side, label, onClick }: { side: 'left' | 'right'; label: string; onClick: () => void }) {
-  const I = side === 'left' ? ChevronLeft : ChevronRight;
-  return <button type="button" className={`hidden h-[60px] w-[22px] flex-none lg:grid cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-fg hover:text-purple-text ${side === 'left' ? 'lg:absolute lg:left-[-18px] lg:top-[26px]' : 'lg:absolute lg:right-[-7px] lg:top-[26px]'}`} aria-label={label} onClick={onClick}><I size={42} strokeWidth={2.4} className="flex-none" aria-hidden /></button>;
 }
 
 export default function Dashboard() {

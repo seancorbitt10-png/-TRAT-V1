@@ -1,8 +1,9 @@
 // Vercel serverless function for the account. One file for several routes, because the Hobby plan allows 12 functions.
 // DELETE /api/account: deletes the signed-in person's account and data. Off without the service-role key.
+// GET and POST ?op=state: the person's own saved data, for a database that lets no browser in yet.
 // GET ?op=billing, POST ?op=checkout|portal: plans and payment through Stripe. Off until Stripe keys are added.
 // POST ?op=stripe-webhook: Stripe's signed notices; the only place a plan changes.
-import { handleDeleteAccount } from '../server/account.ts';
+import { handleDeleteAccount, handleState } from '../server/account.ts';
 import { handleBilling, handleStripeWebhook, type BillingEnv } from '../server/billing.ts';
 
 const json = (body: unknown, status: number) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -22,6 +23,10 @@ export async function DELETE(request: Request): Promise<Response> {
 }
 
 export async function GET(request: Request): Promise<Response> {
+  if (opOf(request) === 'state') {
+    const s = await handleState({ method: 'GET', token: tokenOf(request), body: null }, env(), fetch as never);
+    return json(s.body, s.status);
+  }
   const out = await handleBilling({ method: 'GET', op: opOf(request), token: tokenOf(request), body: null }, env(), fetch as never);
   return json(out.body, out.status);
 }
@@ -39,6 +44,10 @@ export async function POST(request: Request): Promise<Response> {
     body = await request.json();
   } catch {
     body = null;
+  }
+  if (op === 'state') {
+    const s = await handleState({ method: 'POST', token: tokenOf(request), body }, env(), fetch as never);
+    return json(s.body, s.status);
   }
   const out = await handleBilling({ method: 'POST', op, token: tokenOf(request), body }, env(), fetch as never);
   return json(out.body, out.status);

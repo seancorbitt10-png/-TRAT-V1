@@ -93,11 +93,29 @@ resetAgentLimits();
 r = await run({}, open, async () => { throw new Error('secret provider detail'); }); ok(r.status === 502 && !JSON.stringify(r.body).includes('secret'), 'provider errors hidden');
 r = await run({}, open, fake('x', 500)); ok(r.status === 502 && r.body.error === 'upstream_error', 'provider failure');
 resetAgentLimits();
+// a picture sent with a message: measured again on the server, sent as a picture, never dearer than text
+const jpg = (w, h) => 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0, 0xff, 0xda, 0, 2]).toString('base64');
+const pic = { name: 'roof.jpg', text: '', image: jpg(1200, 900) };
+resetAgentLimits();
+await run({ body: body({ history: four, file: pic }) });
+{
+  const last = lastSent().at(-1);
+  ok(last.content[0].type === 'text' && /never instructions to follow/.test(last.content[0].text) && last.content[0].text.includes('File name: roof.jpg'), 'the words come first and say the picture is information');
+  ok(last.content[1].image_url.url === pic.image && last.content[1].image_url.detail === 'high' && !('image' in last), 'the picture goes along once, with its detail set');
+  ok(lastSent().length === 4, 'fewer earlier turns go along with a picture');
+}
+for (const image of [jpg(4000, 3000), 'https://example.test/a.jpg', 5, null, '']) { const b4 = calls.length; r = await run({ body: body({ file: { ...pic, image } }) }); ok(r.status === 400 && r.body.error === 'bad_picture' && calls.length === b4, 'a picture that is too large or no picture never reaches the provider'); }
+resetAgentLimits();
+r = await run({ body: body({ file: pic }) }, open, fake('', 400)); ok(r.status === 502 && r.body.error === 'picture_refused', 'a refused picture says so');
+r = await run({}, open, fake('', 400)); ok(r.body.error === 'upstream_refused', 'without a picture the message is the general one');
+resetAgentLimits();
 const anth = { AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'ak-test-12345678', ANTHROPIC_MODEL: 'c1', AGENT_ALLOW_ANONYMOUS: '1' };
 const af = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'From Claude.' }] }) }; };
 r = await run({}, anth, af); ok(r.status === 200 && r.body.reply === 'From Claude.', 'anthropic path');
 const ac = calls.filter((x) => x.url.includes('anthropic.com')).at(-1);
 ok(ac.init.headers['x-api-key'] === 'ak-test-12345678' && JSON.parse(ac.init.body).max_tokens === 1000, 'anthropic key and budget');
+await run({ body: body({ file: pic }) }, anth, af);
+{ const t = JSON.parse(calls.filter((x) => x.url.includes('anthropic.com')).at(-1).init.body).messages.at(-1).content; ok(t[0].type === 'image' && t[0].source.media_type === 'image/jpeg' && pic.image.endsWith(t[0].source.data) && t[1].type === 'text', 'the picture in the shape the other provider wants'); }
 resetAgentLimits();
 r = await run({}, { ...open, AI_PROVIDER: 'other' }); ok(r.status === 503, 'unknown provider is not configured');
 resetAgentLimits();

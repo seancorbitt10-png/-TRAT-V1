@@ -50,7 +50,10 @@ export const dbFrom = (env: UsageEnv, doFetch: Fetch): Db | null => {
   return s ? supabaseDb(s, doFetch) : null;
 };
 
-/** The version this code expects, written by the last line of supabase/schema.sql. */
+/**
+ * The oldest version of supabase/schema.sql this code works with. The file's last line writes its own version, which may be
+ * newer: 2026-12-26 added background photos, and the site does without them until it is run.
+ */
 export const SCHEMA_VERSION = '2026-12-24';
 /** 'ready', 'old' (schema.sql has to be run again), or 'unreachable'. A missing table answers with an error, which also means old. */
 export async function schemaState(env: UsageEnv, doFetch: Fetch): Promise<'off' | 'ready' | 'old' | 'unreachable'> {
