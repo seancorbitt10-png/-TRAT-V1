@@ -39,6 +39,12 @@ for (const f of tsx) {
   if (/requestAnimationFrame|rotateX|rotateY/.test(s)) ok(s.includes("prefers-reduced-motion: reduce"), `${f} animates without checking reduced motion`);
 }
 
+// The gliding row of business cards rests under the pointer, a finger and the keyboard, and its second round of cards is hidden from screen readers and Tab.
+const row = read('src/components/CardRow.tsx');
+ok(row.includes("matchMedia('(prefers-reduced-motion: reduce)')") && row.includes('over.current') && row.includes('onTouchStart') && row.includes(':focus-visible'), 'the row of cards must stand still when someone needs it to');
+ok(/copy \? \{ 'aria-hidden': true, tabIndex: -1/.test(read('src/pages/Dashboard.tsx')), 'the second round of cards must be hidden from screen readers and Tab');
+ok(read('src/components/BackgroundPicker.tsx').includes('Move the business cards'), 'the moving row can be switched off');
+
 // 4. Chats are announced as they grow.
 for (const f of ['src/components/BusinessChat.tsx', 'src/components/BottomChat.tsx']) ok(/role="log" aria-live="polite"/.test(read(f)), `${f}: chat must be role=log aria-live=polite`);
 ok(read('src/components/BusinessChat.tsx').includes('sr-only'), 'chat bubbles must say who is talking to screen readers');
@@ -54,7 +60,7 @@ ok(layout.includes('useOnline()') && layout.includes("You're offline."), 'offlin
 ok(layout.includes('Everything is paused, so the AI is off'), 'AI paused banner');
 ok(/key === 'Escape'/.test(layout) && layout.includes('aria-modal="true"'), 'mobile menu closes with Escape and is a modal');
 const bottom = read('src/components/BottomChat.tsx');
-ok(bottom.includes('const off = state.paused || !online') && bottom.includes('disabled={!bizId || off}') && bottom.includes('disabled={!bizId || busy || off}'), 'chat bar is off while paused or offline, and says why');
+ok(bottom.includes('const off = state.paused || !online') && bottom.includes('disabled={!bizId || off}') && bottom.includes('disabled={!bizId || busy || off || !!reading}'), 'chat bar is off while paused or offline, and says why');
 ok(read('src/lib/useAgent.ts').includes('if (!isOnline()) return say('), 'no AI call is attempted offline');
 ok(read('src/pages/Run.tsx').includes('not found') || /couldn.t find|isn.t running/i.test(read('src/pages/Run.tsx')), 'run page has a not-found state');
 

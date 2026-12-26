@@ -31,8 +31,9 @@ ok(!/agree to|I accept/i.test(read('../src/components/AuthScreen.tsx')), 'sign-u
 // Export: whole app state, account id and email only (never tokens).
 const state = { name: 'Sam', started: { 'newsletter-management': { at: 1 } }, chat: [{ role: 'user', text: 'hi' }] };
 const session = { id: 'u1', email: 's@example.com', access_token: 'tok', refresh_token: 'ref' };
-const e = buildExport(state, { id: session.id, email: session.email }, new Date('2026-12-16T00:00:00Z'));
+const e = buildExport(state, { id: session.id, email: session.email }, [{ id: 'abcdefgh', image: 'data:x', shade: 1 }], new Date('2026-12-16T00:00:00Z'));
 ok(e.format === 'trat-export-v1' && e.exportedAt === '2026-12-16T00:00:00.000Z', 'export header');
+ok(e.photos.length === 1 && e.photos[0].image === 'data:x', 'export holds the background photos');
 ok(JSON.stringify(e.data) === JSON.stringify(state), 'export holds the whole app state');
 ok(!JSON.stringify(e).includes('tok') && !JSON.stringify(e).includes('ref'), 'export never holds tokens');
 ok(buildExport(state, null).account === null, 'export works signed out');

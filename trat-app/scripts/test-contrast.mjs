@@ -2,6 +2,7 @@
 // WCAG 2.2: 4.5:1 for body text, 3:1 for large text and for UI parts such as focus rings and borders of controls.
 // A panel's fill runs from black to --surface, its brightest point, so text on panels is measured against --surface.
 import { readFileSync } from 'node:fs';
+import { BRIGHTEST, PANE } from '../src/lib/background.ts';
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 const block = (sel) => {
   const i = css.indexOf(sel + ' {');
@@ -44,6 +45,18 @@ for (const [theme, v] of Object.entries(themes)) {
     rows.push(`  ${theme.padEnd(5)} ${('--' + f).padEnd(14)} on --${b.padEnd(13)} ${r.toFixed(2).padStart(5)}:1 (needs ${min}) ${use}`);
     if (r < min) fails.push(`${theme}: --${f} on --${b} is ${r.toFixed(2)}:1, needs ${min}:1 (${use})`);
   }
+}
+// A photo as the background. Its brightest spot is BRIGHTEST after the shade; the panes let a little of that through.
+const grey = (v) => '#' + Math.ceil(v).toString(16).padStart(2, '0').repeat(3);
+const panes = [...css.matchAll(/rgba\(3, 3, 3, (0\.\d+)\)/g)].map((m) => Number(m[1]));
+n++;
+if (panes.length < 3 || panes.some((x) => x !== PANE)) fails.push(`photo: the panes in index.css must be ${PANE} dark, as in background.ts`);
+const PHOTO = { photo: grey(BRIGHTEST), pane: grey(BRIGHTEST * (1 - PANE) + 3 * PANE) };
+for (const [f, b, min, use] of [['fg', 'photo', 4.5, 'headings on a photo'], ['muted', 'photo', 4.5, 'the line under a heading on a photo'], ...['fg', 'muted', 'faint', 'purple-text', 'neg'].map((x) => [x, 'pane', 4.5, 'text on a pane over a photo']), ['purple', 'pane', 3, 'the name in the greeting, over a photo'], ['chart', 'pane', 3, 'chart line over a photo'], ['focus', 'photo', 3, 'focus ring on a photo']]) {
+  n++;
+  const r = ratio(themes.dark[f], PHOTO[b]);
+  rows.push(`  look  ${('--' + f).padEnd(14)} on ${b.padEnd(15)} ${r.toFixed(2).padStart(5)}:1 (needs ${min}) ${use}`);
+  if (r < min) fails.push(`look: --${f} on the ${b} is ${r.toFixed(2)}:1, needs ${min}:1 (${use})`);
 }
 if (process.argv.includes('--table')) console.log(rows.join('\n'));
 if (fails.length) { console.error(fails.map((m) => '  x ' + m).join('\n')); process.exit(1); }

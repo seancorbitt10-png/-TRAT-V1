@@ -1,4 +1,6 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -32,10 +34,29 @@ const securityMeta = {
   },
 };
 
+// The PDF reader is large and most people never need it, so it stays out of the page and is fetched from /pdf when someone
+// picks a PDF (src/lib/attachBrowser.ts). The files come from the pdfjs-dist package, unchanged.
+const PDF_FILES = { 'pdf/pdf.js': 'pdf.min.mjs', 'pdf/pdf.worker.js': 'pdf.worker.min.mjs' };
+const pdfFile = (name: string) => readFileSync(fileURLToPath(new URL('./node_modules/pdfjs-dist/legacy/build/' + name, import.meta.url)));
+const pdfReader: Plugin = {
+  name: 'trat-pdf-reader',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const f = Object.entries(PDF_FILES).find(([to]) => (req.url ?? '').split('?')[0] === '/' + to);
+      if (!f) return next();
+      res.setHeader('content-type', 'text/javascript');
+      res.end(pdfFile(f[1]));
+    });
+  },
+  generateBundle() {
+    for (const [fileName, from] of Object.entries(PDF_FILES)) this.emitFile({ type: 'asset', fileName, source: pdfFile(from) });
+  },
+};
+
 // The single-file build makes the prototype easy to preview and share as one HTML page.
 // Run `npm run dev` for normal development.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), securityMeta],
+  plugins: [react(), tailwindcss(), viteSingleFile(), securityMeta, pdfReader],
   // Without modern targets, the CSS optimizer keeps only -webkit-backdrop-filter, which Chrome ignores,
   // and the glass panels lose their blur.
   css: { lightningcss: { targets: { chrome: 120 << 16, safari: (18 << 16) | (2 << 8), firefox: 125 << 16, edge: 120 << 16 } } },

@@ -106,7 +106,7 @@ export interface Lead extends ShopRequest {
   credited_at: string | null;
 }
 
-/** GET /api/leads: the requests passed to the signed-in user. Row-level security in the database does the filtering too. */
+/** GET /api/leads: the requests passed to the signed-in user. Only rows assigned to that user's verified id. */
 export async function handleLeads(req: { method: string; token?: string }, env: LeadEnv, doFetch: Fetch): Promise<{ status: number; body: { leads?: Lead[]; error?: string } }> {
   if (req.method !== 'GET') return { status: 405, body: { error: 'method_not_allowed' } };
   const cfg = authConfig(env);
@@ -115,7 +115,10 @@ export async function handleLeads(req: { method: string; token?: string }, env: 
   if (!u) return { status: 401, body: { error: 'sign_in_required' } };
   try {
     const q = 'select=*&assigned_to=eq.' + encodeURIComponent(u.id) + '&order=created_at.desc&limit=100';
-    const r = await doFetch(cfg.url + '/rest/v1/shop_requests?' + q, { method: 'GET', headers: { apikey: cfg.anon, authorization: 'Bearer ' + req.token }, body: undefined as never });
+    // Read with the server's own key, because the database lets no browser near this table. The filter above is the verified user's id.
+    const svc = serviceConfig(env);
+    const headers = svc ? { apikey: svc.key, ...bearer(svc.key) } : { apikey: cfg.anon, authorization: 'Bearer ' + req.token };
+    const r = await doFetch((svc?.url ?? cfg.url) + '/rest/v1/shop_requests?' + q, { method: 'GET', headers, body: undefined as never });
     if (!r.ok) return { status: 502, body: { error: 'read_failed' } };
     const rows = (await r.json()) as Lead[];
     return { status: 200, body: { leads: (Array.isArray(rows) ? rows : []).slice(0, 100).map(({ ip_hash: _ip, ...l }: Lead & { ip_hash?: string }) => l) } };

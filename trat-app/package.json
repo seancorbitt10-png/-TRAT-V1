@@ -8,7 +8,7 @@
     "build": "npm run test && tsc --noEmit && vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
-    "test": "node scripts/validate.mjs && node scripts/test-honesty.mjs && node scripts/test-run.mjs && node scripts/test-agent.mjs && node scripts/test-injection.mjs && node scripts/test-instances.mjs && node scripts/test-connections.mjs && node scripts/test-prospects.mjs && node scripts/test-provider.mjs && node scripts/test-usage.mjs && node scripts/test-work.mjs && node scripts/test-recovery.mjs && node scripts/test-desk.mjs && node scripts/test-cold.mjs && node scripts/test-activity.mjs && node scripts/test-attach.mjs && node scripts/test-todo.mjs && node scripts/test-auth.mjs && node scripts/test-pipeline.mjs && node scripts/test-fuzz.mjs && node scripts/test-legal.mjs && node scripts/test-account.mjs && node scripts/test-a11y.mjs && node scripts/test-contrast.mjs && node scripts/test-secrets.mjs && node scripts/validate-playbooks.mjs",
+    "test": "node scripts/validate.mjs && node scripts/test-honesty.mjs && node scripts/test-run.mjs && node scripts/test-agent.mjs && node scripts/test-injection.mjs && node scripts/test-instances.mjs && node scripts/test-connections.mjs && node scripts/test-prospects.mjs && node scripts/test-provider.mjs && node scripts/test-usage.mjs && node scripts/test-work.mjs && node scripts/test-recovery.mjs && node scripts/test-desk.mjs && node scripts/test-cold.mjs && node scripts/test-activity.mjs && node scripts/test-attach.mjs && node scripts/test-background.mjs && node scripts/test-todo.mjs && node scripts/test-auth.mjs && node scripts/test-pipeline.mjs && node scripts/test-fuzz.mjs && node scripts/test-legal.mjs && node scripts/test-account.mjs && node scripts/test-a11y.mjs && node scripts/test-contrast.mjs && node scripts/test-secrets.mjs && node scripts/validate-playbooks.mjs",
     "test:e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "keywords": [],
@@ -19,6 +19,7 @@
     "imapflow": "^2.15.2",
     "lucide-react": "^1.84.0",
     "nodemailer": "^11.1.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

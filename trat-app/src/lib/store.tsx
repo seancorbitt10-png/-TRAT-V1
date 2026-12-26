@@ -4,6 +4,7 @@ import { getBusiness } from './businesses';
 import type { Note } from './run';
 import { emptyWork, type Work } from './work';
 import { cleanSender, emptySender, type Sender } from './outreach';
+import { cleanBackground, DEFAULT_BACKGROUND } from './background';
 import { addInstance, clampInstances, migrateStarted, STATE_VERSION, type Instance } from './instances';
 
 /** One copy of a business the person has started, keyed by instance id. Its progress lives in `work` under the same id. */
@@ -40,6 +41,10 @@ export interface AppState {
   chat: ChatMsg[];
   /** Who cold emails come from: name, business, mailing address, reply-to and booking link. */
   sender: Sender;
+  /** What is behind the panes: a built-in background, or "photo:" and the id of one of the person's photos. */
+  background: string;
+  /** The business cards on the dashboard move along by themselves. */
+  slide: boolean;
 }
 
 const KEY = 'trat.proto.v1';
@@ -66,6 +71,8 @@ const DEFAULT: AppState = {
   notes: [],
   chat: [],
   sender: emptySender(),
+  background: DEFAULT_BACKGROUND,
+  slide: true,
 };
 
 function load(): AppState {
@@ -84,6 +91,8 @@ function load(): AppState {
         started: normalizeStarted(p.started),
         work: p.work && typeof p.work === 'object' ? p.work : {},
         sender: cleanSender(p.sender),
+        background: cleanBackground(p.background),
+        slide: p.slide !== false,
       };
     }
   } catch {

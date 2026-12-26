@@ -7,7 +7,8 @@ import { useBusy } from '../lib/busy';
 import { useAgent } from '../lib/useAgent';
 import { emptyWork } from '../lib/work';
 import { useOnline } from '../lib/online';
-import { FILE_TYPES, readFile, type AgentFile } from '../lib/attach';
+import { ACCEPT, type AgentFile } from '../lib/attach';
+import { readFile } from '../lib/attachBrowser';
 import { useVoice } from '../lib/voice';
 import { ClipIcon, MicIcon, SendIcon, SparkIcon } from './glyphs';
 
@@ -20,6 +21,7 @@ export function BottomChat() {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<AgentFile | null>(null);
   const [note, setNote] = useState('');
+  const [reading, setReading] = useState('');
   const pick = useRef<HTMLInputElement>(null);
   const voice = useVoice((t) => setText(t.slice(0, 1000)));
 
@@ -32,8 +34,8 @@ export function BottomChat() {
   const many = Object.keys(state.started).length > 1;
 
   const submit = () => {
-    const v = text.trim() || (file ? 'Read this file and tell me what matters in it.' : '');
-    if (!v || !bizId || busy || off) return;
+    const v = text.trim() || (file ? (file.image ? 'Look at this picture and tell me what matters in it.' : 'Read this file and tell me what matters in it.') : '');
+    if (!v || !bizId || busy || off || reading) return;
     voice.stop();
     setText('');
     setFile(null);
@@ -44,12 +46,16 @@ export function BottomChat() {
   const attach = async (f: File | undefined) => {
     if (!f) return;
     voice.clear();
+    setFile(null);
+    setNote('');
+    setReading(f.name);
     const r = await readFile(f);
+    setReading('');
     if ('error' in r) { setFile(null); setNote(r.error); return; }
     setFile(r);
-    setNote(r.cut ? 'It is a long file, so your agent reads the first 6,000 characters.' : '');
+    setNote(r.note || (r.cut ? 'It is a long file, so your agent reads the first 6,000 characters, about 2 pages.' : ''));
   };
-  const say = note || voice.say;
+  const say = reading ? `Reading ${reading}...` : note || voice.say;
 
   return (
     <form className="panel shrink-0 px-3 py-2.5 max-lg:mx-3 lg:px-[23px] lg:py-4" aria-label="Message your agent" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -64,7 +70,7 @@ export function BottomChat() {
       )}
       {(file || say) && (
         <div className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-[15px]" role="status">
-          {file && <span className="tag !min-h-[34px] max-w-full !pr-1"><ClipIcon size={16} /><span className="max-w-[40ch] truncate">{file.name}</span><button type="button" className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-fg" aria-label={`Take ${file.name} off`} onClick={() => { setFile(null); setNote(''); }}><X size={16} aria-hidden /></button></span>}
+          {file && <span className="tag !min-h-[34px] max-w-full !pr-1">{file.image ? <img src={file.image} alt="" className="-ml-1.5 size-[28px] rounded-[9px] object-cover" /> : <ClipIcon size={16} />}<span className="max-w-[40ch] truncate">{file.name}</span><button type="button" className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-fg" aria-label={`Take ${file.name} off`} onClick={() => { setFile(null); setNote(''); }}><X size={16} aria-hidden /></button></span>}
           {say && <span className="text-muted">{say}</span>}
         </div>
       )}
@@ -85,11 +91,11 @@ export function BottomChat() {
             autoComplete="off"
             className="ml-1 h-full min-w-0 flex-1 rounded-xl border-0 bg-transparent px-1.5 text-[16px] font-[430] tracking-[-0.038em] [word-spacing:0.08em] text-fg placeholder:text-[#ececee] placeholder:opacity-100 placeholder-shown:text-ellipsis disabled:placeholder:text-[#ececee] lg:ml-[14px] lg:px-2 lg:text-[19.8px]"
           />
-          <input ref={pick} type="file" className="hidden" aria-label="File for your agent" accept={FILE_TYPES.map((x) => '.' + x).join(',') + ',text/*'} onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
-          <button type="button" className="chat-tool" aria-label="Add a text file" title="Add a text file" disabled={!bizId || off} onClick={() => pick.current?.click()}><ClipIcon size={28} /></button>
+          <input ref={pick} type="file" className="hidden" aria-label="File for your agent" accept={ACCEPT} onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="chat-tool" aria-label="Add a file or picture" title="Add a PDF, Word file, picture or text file" disabled={!bizId || off || !!reading} onClick={() => pick.current?.click()}><ClipIcon size={28} /></button>
           <button type="button" className={`chat-tool ${voice.on ? 'text-purple-text' : ''}`} aria-label={voice.on ? 'Stop listening' : 'Speak your message'} title={voice.on ? 'Stop listening' : 'Speak your message'} aria-pressed={voice.on} disabled={!bizId || off} onClick={() => (voice.on ? voice.stop() : voice.start(text))}><MicIcon size={28} className={voice.on ? 'listening' : ''} /></button>
         </div>
-        <button type="submit" className="send" aria-label="Send message" disabled={!bizId || busy || off}><SendIcon size={30} /></button>
+        <button type="submit" className="send" aria-label="Send message" disabled={!bizId || busy || off || !!reading}><SendIcon size={30} /></button>
       </div>
       {many && !open && <p className="sr-only">This message goes to your agent for {b?.name}.</p>}
     </form>

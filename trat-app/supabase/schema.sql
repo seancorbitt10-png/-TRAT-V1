@@ -692,4 +692,56 @@ $$;
 revoke all on function public.desk_stats(uuid) from public, anon, authenticated;
 grant execute on function public.desk_stats(uuid) to service_role;
 
-insert into public.trat_meta (key, value) values ('schema', '2026-12-24') on conflict (key) do update set value = excluded.value;
+-- ===========================================================================================
+-- Added Dec 26, 2026: background photos, and permissions that no longer depend on Supabase's defaults.
+-- Run this whole file again in the Supabase SQL editor; every statement is safe to repeat and deletes nothing.
+-- The site works without it: photos then stay on the device they were added on.
+-- ===========================================================================================
+
+-- The photos a person puts behind the app. Made small in the browser first. Only that person can read, add or remove them.
+create table if not exists public.user_photos (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id text not null check (id ~ '^[a-z0-9]{8,20}$'),
+  image text not null check (char_length(image) <= 420000 and image like 'data:image/jpeg;base64,%'),
+  -- How much black goes over the photo so that words stay readable.
+  shade real not null default 0.7 check (shade between 0 and 1),
+  created_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.user_photos enable row level security;
+drop policy if exists "own photos read" on public.user_photos;
+drop policy if exists "own photos add" on public.user_photos;
+drop policy if exists "own photos remove" on public.user_photos;
+create policy "own photos read" on public.user_photos for select to authenticated using (auth.uid() = user_id);
+create policy "own photos add" on public.user_photos for insert to authenticated with check (auth.uid() = user_id);
+create policy "own photos remove" on public.user_photos for delete to authenticated using (auth.uid() = user_id);
+revoke all on public.user_photos from anon, authenticated;
+grant select, insert, delete on public.user_photos to authenticated;
+
+-- Four photos a person, as in the app (MAX_PHOTOS in src/lib/background.ts).
+create or replace function public.user_photos_max() returns trigger
+language plpgsql as $$
+begin
+  if (select count(*) from public.user_photos where user_id = new.user_id) >= 4 then
+    raise exception 'too_many_photos' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists user_photos_max on public.user_photos;
+create trigger user_photos_max before insert on public.user_photos for each row execute function public.user_photos_max();
+
+-- Since 2026 Supabase gives nobody access to a new table by itself, not even the server's own service_role key, so the
+-- server has to be let in here. This covers every table above and every table a later version of this file adds.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to service_role;
+
+-- A signed-in person's browser saves and loads one table by itself: their own app_state row, which the "own row"
+-- policies at the top of this file limit to them. It gets that and nothing more. Visitors who are not signed in get nothing.
+revoke all on public.app_state from anon;
+grant select, insert, update, delete on public.app_state to authenticated;
+
+insert into public.trat_meta (key, value) values ('schema', '2026-12-26') on conflict (key) do update set value = excluded.value;

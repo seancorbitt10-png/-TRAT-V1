@@ -1,6 +1,6 @@
 # $TRAT feature status
 
-Living file. Last updated Dec 25, 2026. States: **live** (works on hellostrat.com now), **waiting** (built and tested, needs a key or a set-up step from DEPLOY.md), **parked** (code kept, not offered).
+Living file. Last updated Dec 26, 2026. States: **live** (works on hellostrat.com now), **waiting** (built and tested, needs a key or a set-up step from DEPLOY.md), **parked** (code kept, not offered).
 
 The Admin page in the app shows the same thing live: every key, whether it works, and the name of what is missing.
 
@@ -11,7 +11,9 @@ The Admin page in the app shows the same thing live: every key, whether it works
 | Dashboard: money chart (line, candles, bars; 1D to All or own dates), a card for each business | live | test-activity | |
 | Analytics: six counts with the same chart | live | test-activity | |
 | Bell (what needs you, agent notes) and date calendar | live | test-todo, e2e | booked calls show once DEPLOY step 1 is done |
-| Message bar: text files and speech to text | live | test-attach, test-agent, e2e | speech needs Chrome, Edge or Safari |
+| Business cards glide along under the chart when more than fit | live | test-a11y, e2e | |
+| Background picker in Settings: four looks and up to four own photos | live | test-background, test-contrast, e2e | photos follow the person to other devices once `schema.sql` is run again; until then they stay on the device |
+| Message bar: PDFs, Word files, pictures, text files and speech to text | live | test-attach, test-agent, test-injection, e2e | speech needs Chrome, Edge or Safari; reading a picture was tested with a stand-in for the AI |
 | Businesses, details, free browsing | live | validate, test-honesty | |
 | Set-up in five steps, with the choice of a 15-minute call or fully AI | waiting | test-cold | DEPLOY step 1 |
 | Company list: find companies by state, city or ZIP | waiting | test-cold | steps 1 and 6 |
@@ -28,4 +30,4 @@ The Admin page in the app shows the same thing live: every key, whether it works
 | Missed-call recovery and the recovery suite | parked, shown as coming soon | test-recovery | a later update |
 | Legal pages | live, marked as drafts | test-legal | lawyer review |
 
-Not built: PDFs, Word files and pictures in the message bar, ads for shop owners (they cost money), texting, a team or staff login, refunds from inside the app (do them in Stripe).
+Not built: old Word files (.doc) and spreadsheets in Excel's own format in the message bar, ads for shop owners (they cost money), texting, a team or staff login, refunds from inside the app (do them in Stripe).

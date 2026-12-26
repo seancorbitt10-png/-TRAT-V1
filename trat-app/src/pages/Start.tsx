@@ -104,7 +104,7 @@ export default function Start() {
               <li className="py-2.5">An alert to you for anything urgent</li>
               <li className="py-2.5">End it any time from your own link</li>
             </ul>
-            {by && <p className="m-0 mt-4 text-muted">Run for you by {by}. An AI writes the answers.</p>}
+            {by && <p className="m-0 mt-4 text-muted">Run for you by {by.replace(/\.$/, '')}. An AI writes the answers.</p>}
           </aside>
         </div>
       )}

@@ -19,7 +19,10 @@ export interface Result {
   body: { reply?: string; error?: string; actions?: unknown[]; alert?: { urgent: boolean; summary: string }; [extra: string]: unknown };
 }
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<any> }>;
-export type Turn = { role: 'user' | 'assistant'; content: string };
+/** image: a JPEG as a data address, sent along with the words of a turn. */
+export type Turn = { role: 'user' | 'assistant'; content: string; image?: string };
+const openaiTurn = ({ role, content, image }: Turn) => ({ role, content: image ? [{ type: 'text', text: content }, { type: 'image_url', image_url: { url: image, detail: 'high' } }] : content });
+const anthropicTurn = ({ role, content, image }: Turn) => ({ role, content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.slice(image.indexOf(',') + 1) } }, { type: 'text', text: content }] : content });
 
 /** Codes the agent endpoint can return for a provider problem. None of them carries provider text. */
 export type ProviderErrorCode = 'not_configured' | 'upstream_refused' | 'upstream_busy' | 'timeout' | 'empty_reply' | 'upstream_error';
@@ -80,12 +83,12 @@ async function attempt(env: Env, system: string, turns: Turn[], doFetch: Fetch, 
         r = await doFetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({ model: env.ANTHROPIC_MODEL, max_tokens: maxOut, system, messages: turns }),
+          body: JSON.stringify({ model: env.ANTHROPIC_MODEL, max_tokens: maxOut, system, messages: turns.map(anthropicTurn) }),
           signal: ctl.signal,
         });
       } else {
         // The static instructions are the first message, so the provider can reuse its cache for that prefix.
-        const req: Record<string, unknown> = { model: env.OPENAI_MODEL, max_completion_tokens: maxOut, messages: [{ role: 'system', content: system }, ...turns] };
+        const req: Record<string, unknown> = { model: env.OPENAI_MODEL, max_completion_tokens: maxOut, messages: [{ role: 'system', content: system }, ...turns.map(openaiTurn)] };
         if (effort) req.reasoning_effort = effort;
         r = await doFetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',

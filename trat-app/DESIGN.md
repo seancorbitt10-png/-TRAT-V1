@@ -1,6 +1,6 @@
 # $TRAT design
 
-Black and white, with one purple. The look comes from Sean's picture of the dashboard (Dec 25, 2026) and every measure in the code was taken from it at 1670 by 941: panels, type, bars, cards, chart and icons. When something new is added, it should look as if it had been in that picture. There is one look, dark, and no switch.
+Black and white, with one purple. The look comes from Sean's picture of the dashboard (Dec 25, 2026) and every measure in the code was taken from it at 1670 by 941: panels, type, bars, cards, chart and icons. When something new is added, it should look as if it had been in that picture. There is one look, dark. What a user can change is only what lies behind the panels (Settings, Look): see Background.
 
 ## Color
 Tokens live in `src/index.css`. Pages use the tokens.
@@ -36,6 +36,14 @@ Google Sans Flex, one variable font, bundled (free license). Weights 430 for tex
 - Phone: logo, bell, calendar and menu on top, the same panels in one column, the message bar, five tabs.
 - The menu lists only pages that exist. Agents, Automation, Content and Finance from the picture are left out until they are built.
 - Works from 320 pixels wide, with no sideways scrolling.
+
+## Background
+The mountain lines are the default. Settings also offers Ridges, Purple light and Plain black (`BACKGROUNDS` in `src/lib/background.ts`, drawn in `src/index.css` under `data-bg`) and up to four photos of the user's own.
+- A photo gets as much black over it as its brightest part needs (`shadeFor`), and the panels over it are 84% dark glass. `test-contrast.mjs` checks white, grey and purple words on both.
+- Photos belong to the user alone: the database gives them to nobody else, they are made small and lose their location data in the browser, and signing out clears them from the device.
+
+## Moving cards
+The row of businesses under the chart glides at 30 pixels a second and comes round again, like the companies in Apple's Stocks (`CardRow.tsx`), only when there are more cards than fit. It stands still under the pointer, a finger or the keyboard, while one business is chosen, when it is switched off in Settings, and always for people whose device asks for less motion. Nothing else in the app moves by itself.
 
 ## What the numbers are
 The picture's names and amounts are samples and are nowhere in the code. The dashboard shows what a user's clients really paid them, after $TRAT's cut. For 7, 30 and 90 days each point is the total of the days that end there, so the line starts at the period before, ends at this one, and the difference is the change above it. Pressing a card shows that business alone. Analytics has the counts.

@@ -102,7 +102,7 @@ r = await handleLeads({ method: 'GET', token: 'bad' }, svcEnv, f);
 ok(r.status === 401, 'leads need sign-in');
 r = await handleLeads({ method: 'GET', token: 'good' }, svcEnv, f);
 const rd = f.calls.find((c) => c.url.includes('shop_requests'));
-ok(r.status === 200 && r.body.leads.length === 1 && rd.url.includes('assigned_to=eq.u1') && rd.init.headers.authorization === 'Bearer good' && rd.init.headers.apikey === 'anon', 'leads read with the user\'s own token, only theirs');
+ok(r.status === 200 && r.body.leads.length === 1 && rd.url.includes('assigned_to=eq.u1') && rd.url.startsWith('https://db.example/') && rd.init.headers.authorization === 'Bearer service-key', 'leads read with the server key, only the ones of the person whose sign-in was checked');
 ok((await handleLeads({ method: 'GET', token: 'good' }, {}, f)).body.error === 'not_configured', 'leads off until sign-in is set up');
 
 // ---- phone lines: signatures

@@ -2,6 +2,13 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 26, 2026 (Moving cards, backgrounds, files)
+- **Business cards glide** along under the chart when there are more than fit, like the companies in Apple's Stocks. They stop under the pointer, a finger or the keyboard, and can be switched off in Settings.
+- **Background picker** in Settings: the mountain lines stay the default, with three other looks and up to four photos of the user's own, darkened so words stay readable and visible only to them.
+- **Message bar reads PDFs, Word files (.docx) and pictures** as well as text files. The browser reads them, so only the words or a smaller picture are sent, at no more cost than a text file. Anything it can't read is said plainly.
+- **Database file fixed for Supabase's new rule** that a new table is closed to everyone, the site's own server included. Until the file is run again, saving goes through the server (`/api/account?op=state`). Leads are read with the server's key for the same reason.
+- The browser tests now cover the signed-in pages too, on a practice copy of the site.
+
 ## Dec 25, 2026 (Black, white and purple)
 - **New look on every page**, built from Sean's picture of the dashboard and measured against it: black ground with faint map lines, glass panels, one purple. New "$" logo, browser icon and app icons. Replaces the green, paper and marigold look. One dark look, no light one.
 - **Dashboard:** what clients paid the user, with the change against the period before, line, candles or bars, 1D to All or any two days from the calendar, and a card for each business. Pressing a card shows that business alone.

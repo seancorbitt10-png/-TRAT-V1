@@ -31,6 +31,8 @@ Never put a real key in this file, in the repository or in a chat. Keys go into 
 
 Until this is done the site works, but set-up and the chart say they are waiting for an update.
 
+**Run it again after Dec 26, 2026.** Supabase no longer lets anyone, not even the site's own server, use a new table by default. The file now gives the server the access it needs, also for tables added later, lets each signed-in person save their own data directly, and adds the table that carries background photos between a person's devices. The site works without it: saving goes through the server, and photos stay on the device they were added on.
+
 If you ever replace the Supabase key: **Settings**, **API Keys**. Both the older `service_role` key and the newer secret key (`sb_secret_...`) work in `SUPABASE_SERVICE_ROLE_KEY`. Supabase plans to retire the older ones in early 2027.
 
 ## 2. Admin page and the scheduled run
