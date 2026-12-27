@@ -21,8 +21,11 @@ export function Popover({ anchor, label, width = 380, onClose, children, up = fa
     return () => window.removeEventListener('resize', place);
   }, [anchor, width, up]);
 
+  // Only once it has its place: until then it is hidden, and a hidden window can't take the focus.
+  const placed = !!pos;
+  useEffect(() => { if (placed) box.current?.focus(); }, [placed]);
+
   useEffect(() => {
-    box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();

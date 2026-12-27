@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { matchPath, useLocation } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import { ChevronUp, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { pickInstance } from '../lib/instances';
@@ -10,9 +10,15 @@ import { useOnline } from '../lib/online';
 import { ACCEPT, type AgentFile } from '../lib/attach';
 import { readFile } from '../lib/attachBrowser';
 import { useVoice } from '../lib/voice';
+import { Popover } from './Popover';
 import { ClipIcon, MicIcon, SendIcon, SparkIcon } from './glyphs';
 
-/** The message bar at the foot of every page. It talks to the business you are looking at, or else the one picked on the dashboard. */
+const LOCKED = 'Start a business to unlock the agent';
+/** The look of the line you write on, shared with the button that stands there before the first business. */
+const LINE = 'ml-1 h-full min-w-0 flex-1 rounded-xl border-0 bg-transparent px-1.5 text-[16px] font-[430] tracking-[-0.038em] [word-spacing:0.08em] lg:ml-[14px] lg:px-2 lg:text-[19.8px]';
+
+/** The message bar at the foot of every page. It talks to the business you are looking at, or else the one
+ *  picked on the dashboard. Before the first business, pressing any part of it says what unlocks it. */
 export function BottomChat() {
   const { state, active } = useApp();
   const { pathname } = useLocation();
@@ -30,6 +36,17 @@ export function BottomChat() {
   const busy = useBusy(bizId);
   const online = useOnline();
   const off = state.paused || !online;
+  // Nobody to talk to yet. Paused and offline come first, because then a business would not help either.
+  const locked = !bizId && !off;
+  const [ask, setAsk] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => setAsk(false), [pathname, locked]);
+  const unlock = (e: MouseEvent<HTMLElement>) => {
+    pressed.current = (e.target as Element).closest('button') ?? e.currentTarget.querySelector('button');
+    setAsk(true);
+  };
+  const opens = locked ? { 'aria-haspopup': 'dialog' as const, 'aria-expanded': ask } : {};
   const recent = bizId ? (state.work[bizId] ?? emptyWork()).thread.slice(-4) : [];
   const many = Object.keys(state.started).length > 1;
 
@@ -74,29 +91,35 @@ export function BottomChat() {
           {say && <span className="text-muted">{say}</span>}
         </div>
       )}
-      <div className="flex items-center gap-2 lg:gap-[13px]">
+      <div ref={bar} className="flex items-center gap-2 lg:gap-[13px]" onClick={locked ? unlock : undefined}>
         <div className="pill sheen flex h-[52px] min-w-0 flex-1 items-center pl-2.5 pr-1 lg:h-[60px] lg:pl-[25px] lg:pr-[4px]" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.querySelector('input')?.focus(); }}>
           {recent.length > 0 && b ? (
             <button type="button" className="-ml-1.5 grid h-11 w-9 lg:-ml-2 lg:w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-fg hover:bg-white/10" aria-label={open ? 'Hide the last messages' : 'Show the last messages'} aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? <ChevronUp size={26} className="rotate-180" aria-hidden /> : <SparkIcon size={30} className="max-lg:size-6" />}
             </button>
           ) : <SparkIcon size={30} className="shrink-0 max-lg:size-6" />}
-          <input
+          {locked ? <button type="button" {...opens} aria-label={`Message your agent. ${LOCKED}.`} className={`${LINE} cursor-pointer truncate text-left text-[#ececee]`}>Message your agent...</button> : <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}
-            disabled={!bizId || off}
+            disabled={off}
             placeholder={state.paused ? 'Paused. Resume in Settings to message your agent.' : !online ? "You're offline. Your agent needs a connection." : voice.on ? 'Listening...' : 'Message your agent...'}
-            aria-label={b ? `Message your agent about ${b.name}` : 'Message your agent. It starts with your first business.'}
+            aria-label={b ? `Message your agent about ${b.name}` : 'Message your agent'}
             autoComplete="off"
-            className="ml-1 h-full min-w-0 flex-1 rounded-xl border-0 bg-transparent px-1.5 text-[16px] font-[430] tracking-[-0.038em] [word-spacing:0.08em] text-fg placeholder:text-[#ececee] placeholder:opacity-100 placeholder-shown:text-ellipsis disabled:placeholder:text-[#ececee] lg:ml-[14px] lg:px-2 lg:text-[19.8px]"
-          />
+            className={`${LINE} text-fg placeholder:text-[#ececee] placeholder:opacity-100 placeholder-shown:text-ellipsis disabled:placeholder:text-[#ececee]`}
+          />}
           <input ref={pick} type="file" className="hidden" aria-label="File for your agent" accept={ACCEPT} onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
-          <button type="button" className="chat-tool" aria-label="Add a file or picture" title="Add a PDF, Word file, picture or text file" disabled={!bizId || off || !!reading} onClick={() => pick.current?.click()}><ClipIcon size={28} /></button>
-          <button type="button" className={`chat-tool ${voice.on ? 'text-purple-text' : ''}`} aria-label={voice.on ? 'Stop listening' : 'Speak your message'} title={voice.on ? 'Stop listening' : 'Speak your message'} aria-pressed={voice.on} disabled={!bizId || off} onClick={() => (voice.on ? voice.stop() : voice.start(text))}><MicIcon size={28} className={voice.on ? 'listening' : ''} /></button>
+          <button type="button" className="chat-tool" aria-label="Add a file or picture" title="Add a PDF, Word file, picture or text file" {...opens} disabled={off || !!reading} onClick={() => !locked && pick.current?.click()}><ClipIcon size={28} /></button>
+          <button type="button" className={`chat-tool ${voice.on ? 'text-purple-text' : ''}`} aria-label={voice.on ? 'Stop listening' : 'Speak your message'} title={voice.on ? 'Stop listening' : 'Speak your message'} aria-pressed={locked ? undefined : voice.on} {...opens} disabled={off} onClick={() => !locked && (voice.on ? voice.stop() : voice.start(text))}><MicIcon size={28} className={voice.on ? 'listening' : ''} /></button>
         </div>
-        <button type="submit" className="send" aria-label="Send message" disabled={!bizId || busy || off || !!reading}><SendIcon size={30} /></button>
+        <button type="submit" className="send" aria-label="Send message" {...opens} disabled={busy || off || !!reading}><SendIcon size={30} /></button>
       </div>
+      {locked && ask && (
+        <Popover anchor={bar} label={LOCKED} width={360} up onClose={() => { setAsk(false); pressed.current?.focus(); }}>
+          <h3>{LOCKED}</h3>
+          <Link to="/businesses" className="btn btn-primary mt-4 self-start" onClick={() => setAsk(false)}>See the businesses</Link>
+        </Popover>
+      )}
       {many && !open && <p className="sr-only">This message goes to your agent for {b?.name}.</p>}
     </form>
   );

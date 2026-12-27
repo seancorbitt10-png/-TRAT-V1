@@ -32,7 +32,7 @@ Google Sans Flex, one variable font, bundled (free license). Weights 430 for tex
 - React: `PageHead` (every page starts with it: title, bell and date), `Panel`, `Empty`, `Notice`, `Loading`, `SwitchRow` in `ui.tsx`; `PerfChart`, `ChartTypes`, `RangeBar`; `Popover`, `Month`; `PublicShell` for pages without a sign-in. Icons drawn from the picture are in `glyphs.tsx`, the rest are Lucide.
 
 ## Layout
-- Computer: menu panel on the left, the page's panels on the right, the message bar under them on every page.
+- Computer: menu panel on the left, the page's panels on the right, the message bar under them on every page. Before the first business, pressing any part of the bar opens a small window that says "Start a business to unlock the agent", with a button to Businesses.
 - Phone: logo, bell, calendar and menu on top, the same panels in one column, the message bar, five tabs.
 - The menu lists only pages that exist. Agents, Automation, Content and Finance from the picture are left out until they are built.
 - Works from 320 pixels wide, with no sideways scrolling.
