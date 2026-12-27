@@ -85,6 +85,59 @@ test('a background can be picked, a photo added and removed, and signing out cle
   expect(await kept()).toBe(0);
 });
 
+test('on phones and tablets the background runs behind the logo and buttons', async ({ page }) => {
+  test.skip(test.info().project.name === 'desktop', 'the computer layout has no top bar');
+  await signIn(page, test.info().project.name + '2'); // photos of its own, because the test above runs at the same time
+  const bar = page.locator('.topbar');
+  const tint = () => page.locator('meta[name=theme-color]').getAttribute('content');
+  /** One dot of what is really on the screen. */
+  const dot = async (x: number, y: number) => {
+    const shot = (await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).toString('base64');
+    return page.evaluate(async (s) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + s;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    }, shot);
+  };
+  for (const [name, color, seen] of [['snow', '#ffffff', [77, 77, 77]], ['night', '#203040', [21, 31, 42]]] as const) {
+    await page.goto('/#/settings');
+    await page.getByLabel('Photo for your background').setInputFiles({ name: name + '.png', mimeType: 'image/png', buffer: await picture(page, 1200, 2000, color) });
+    await expect(page.locator('.shell')).toHaveAttribute('data-bg', 'photo');
+    await page.goto('/#/');
+    await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(bar).toHaveCSS('background-image', 'none');
+    const b = (await bar.boundingBox())!;
+    const w = page.viewportSize()!.width;
+    expect(b.y).toBe(0);
+    // Above the logo, between the logo and the buttons, and under them: the photo in its shade, not a strip.
+    for (const [x, y] of [[w / 2, 1], [w / 2, b.height / 2], [4, b.height - 1], [w - 4, 2]]) {
+      const got = await dot(Math.round(x), Math.round(y));
+      got.forEach((v, i) => expect(Math.abs(v - seen[i]), `${name} at ${x}, ${y}: ${got}`).toBeLessThanOrEqual(4));
+    }
+    // The buttons keep their own dark ground.
+    const bell = (await bar.getByRole('button', { name: /^Inbox/ }).boundingBox())!;
+    expect(Math.max(...(await dot(Math.round(bell.x + bell.width / 2), Math.round(bell.y + 6))))).toBeLessThan(40);
+    await expect.poll(async () => parseInt((await tint())!.slice(1, 3), 16)).toBeGreaterThanOrEqual(seen[0] - 3);
+    // Scrolled pages end under the logo and never slide behind it.
+    await page.locator('main').evaluate((m) => m.scrollTo(0, 400));
+    const top = await page.locator('main').evaluate((m) => ({ y: m.getBoundingClientRect().top, clip: getComputedStyle(m).overflowY }));
+    expect(top.y).toBeGreaterThanOrEqual(b.y + b.height - 0.5);
+    expect(top.clip).toBe('auto');
+  }
+  await page.goto('/#/settings');
+  for (const name of ['Remove your photo 2', 'Remove your photo']) await page.getByRole('button', { name, exact: true }).click();
+  for (const look of ['Ridges', 'Purple light', 'Plain black', 'Mountain lines']) {
+    await page.getByRole('button', { name: look }).click();
+    await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  expect(await tint()).toBe('#000000');
+});
+
 test('the message bar reads a picture and says plainly what it cannot read', async ({ page, request }) => {
   await signIn(page, 'sam');
   const pick = page.getByLabel('File for your agent');

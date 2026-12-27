@@ -1,11 +1,12 @@
 // What is behind the panes of the app: one of the built-in backgrounds, or a photo the person added. Pure, erasable
 // TypeScript, tested in scripts/test-background.mjs. Keeping and fetching the photos is in lib/photos.ts.
 
+/** top: the colour at the upper edge, for the phone browser's own bar above the page. */
 export const BACKGROUNDS = [
-  { id: 'lines', name: 'Mountain lines' },
-  { id: 'ridges', name: 'Ridges' },
-  { id: 'glow', name: 'Purple light' },
-  { id: 'black', name: 'Plain black' },
+  { id: 'lines', name: 'Mountain lines', top: '#000000' },
+  { id: 'ridges', name: 'Ridges', top: '#2e1263' },
+  { id: 'glow', name: 'Purple light', top: '#1f0b44' },
+  { id: 'black', name: 'Plain black', top: '#000000' },
 ] as const;
 export const DEFAULT_BACKGROUND = 'lines';
 /** Photos one person can keep. The database holds the same number (supabase/schema.sql). */
@@ -38,6 +39,19 @@ export function cellsOf(rgba: ArrayLike<number>): number[] {
   const out: number[] = [];
   for (let i = 0; i + 3 < rgba.length; i += 4) out.push(Math.max(rgba[i], rgba[i + 1], rgba[i + 2]));
   return out;
+}
+
+/** The strip of a photo that shows at the upper edge when it fills a screen of w by h: left, top, width, height in the photo. */
+export function topStrip(pw: number, ph: number, w: number, h: number): [number, number, number, number] {
+  const k = Math.max(w / pw, h / ph);
+  return [(pw - w / k) / 2, (ph - h / k) / 2, w / k, Math.max(1, (h / k) * 0.03)];
+}
+/** The average colour of some pixels under their shade, as #rrggbb. */
+export function meanColor(rgba: ArrayLike<number>, shade: number): string {
+  const n = Math.max(1, Math.floor(rgba.length / 4));
+  const sum = [0, 0, 0];
+  for (let i = 0; i + 3 < rgba.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += rgba[i + c];
+  return '#' + sum.map((x) => Math.round((x / n) * (1 - shade)).toString(16).padStart(2, '0')).join('');
 }
 
 export interface Photo { id: string; image: string; shade: number }

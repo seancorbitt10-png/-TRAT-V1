@@ -106,8 +106,9 @@ test('before the first business every part of the message bar says what unlocks 
     const box = (await pop.boundingBox())!;
     const view = page.viewportSize()!;
     expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height).toBe(true);
-    await page.locator('main h1').first().click();
+    await page.locator('main h1').first().click({ position: { x: 6, y: 12 } }); // on the greeting, not on the link beside it
     await expect(pop).toBeHidden();
+    await expect(page).toHaveURL(/:4319\/(#\/)?$/);
     // By keyboard, closed with Escape, which goes back to where the person was.
     await b.focus();
     await page.keyboard.press('Enter');

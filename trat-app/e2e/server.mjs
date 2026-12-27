@@ -2,7 +2,7 @@
 // stand-ins for Supabase and the AI. Nothing leaves this machine. Run by e2e/playwright.config.ts, or by hand:
 //   VITE_SUPABASE_URL=http://localhost:4320 VITE_SUPABASE_ANON_KEY=practice npx vite build --outDir .practice && node e2e/server.mjs
 // PRACTICE_USERS: "sam" owns six businesses with sample payments, "new" has just signed up, and so
-// have "desktop", "tablet" and "phone", one for each screen the tests run on at the same time. Any password signs them in.
+// have "desktop", "tablet", "phone" and the two with a 2, one for each screen the tests run on at the same time. Any password signs them in.
 import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -20,7 +20,7 @@ Object.assign(process.env, {
 
 const db = fakeDb(Date.now() - 1000);
 const sent = []; // what reached the AI, for the tests to look at
-const USERS = { sam: '00000000-0000-4000-8000-00000000000a', new: '00000000-0000-4000-8000-00000000000b', desktop: '00000000-0000-4000-8000-00000000000c', tablet: '00000000-0000-4000-8000-00000000000d', phone: '00000000-0000-4000-8000-00000000000e' };
+const USERS = { sam: '00000000-0000-4000-8000-00000000000a', new: '00000000-0000-4000-8000-00000000000b', desktop: '00000000-0000-4000-8000-00000000000c', tablet: '00000000-0000-4000-8000-00000000000d', phone: '00000000-0000-4000-8000-00000000000e', tablet2: '00000000-0000-4000-8000-00000000000f', phone2: '00000000-0000-4000-8000-000000000010' };
 const userOf = (t) => Object.entries(USERS).find(([k]) => t === 'token-' + k);
 await seed(db, USERS);
 const day = () => new Date().toISOString().slice(0, 10);

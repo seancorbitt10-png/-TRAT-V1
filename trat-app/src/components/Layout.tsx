@@ -10,7 +10,7 @@ import { BottomChat } from './BottomChat';
 import { Popover } from './Popover';
 import { ChartIcon, GearIcon, HomeIcon, LeadsIcon, PersonIcon, SearchIcon, ShieldIcon, StoreIcon, type IconProps } from './glyphs';
 import { useOnline } from '../lib/online';
-import { useBackground } from '../lib/backgroundctx';
+import { useBackground, useTopColor } from '../lib/backgroundctx';
 import { useDesk } from '../lib/deskctx';
 
 type Item = { to: string; label: string; Icon: (p: IconProps) => ReactNode; end?: boolean };
@@ -88,6 +88,7 @@ export default function Layout() {
   const { state } = useApp();
   const online = useOnline();
   const { look } = useBackground();
+  useTopColor();
   const waiting = useWaiting();
   const main = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);

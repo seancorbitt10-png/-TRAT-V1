@@ -50,11 +50,15 @@ for (const [theme, v] of Object.entries(themes)) {
 const grey = (v) => '#' + Math.ceil(v).toString(16).padStart(2, '0').repeat(3);
 const panes = [...css.matchAll(/rgba\(3, 3, 3, (0\.\d+)\)/g)].map((m) => Number(m[1]));
 n++;
-if (panes.length < 3 || panes.some((x) => x !== PANE)) fails.push(`photo: the panes in index.css must be ${PANE} dark, as in background.ts`);
+if (panes.length < 2 || panes.some((x) => x !== PANE)) fails.push(`photo: the panes in index.css must be ${PANE} dark, as in background.ts`);
+// The phone's logo and buttons stand on the background with nothing behind them; the logo's own dark edge keeps it clear.
+n++;
+const bars = [...css.matchAll(/[^\n}]*\.topbar[^{]*\{[^}]*\}/g)].map((m) => m[0]);
+if (bars.some((b) => /background/.test(b)) || !bars.some((b) => /\[role='img'\] svg \{[^}]*drop-shadow\([^)]*rgba\(0, 0, 0/.test(b))) fails.push('photo: the top of the phone layout has no bar of its own, and the logo has a dark edge');
 const PHOTO = { photo: grey(BRIGHTEST), pane: grey(BRIGHTEST * (1 - PANE) + 3 * PANE) };
-for (const [f, b, min, use] of [['fg', 'photo', 4.5, 'headings on a photo'], ['muted', 'photo', 4.5, 'the line under a heading on a photo'], ...['fg', 'muted', 'faint', 'purple-text', 'neg'].map((x) => [x, 'pane', 4.5, 'text on a pane over a photo']), ['purple', 'pane', 3, 'the name in the greeting, over a photo'], ['chart', 'pane', 3, 'chart line over a photo'], ['focus', 'photo', 3, 'focus ring on a photo']]) {
+for (const [f, b, min, use] of [['fg', 'photo', 4.5, 'headings on a photo'], ['muted', 'photo', 4.5, 'the line under a heading on a photo'], ...['fg', 'muted', 'faint', 'purple-text', 'neg'].map((x) => [x, 'pane', 4.5, 'text on a pane over a photo']), ['purple', 'pane', 3, 'the name in the greeting, over a photo'], ['purple', 'bg', 3, 'the "$" against its own dark edge'], ['chart', 'pane', 3, 'chart line over a photo'], ['focus', 'photo', 3, 'focus ring on a photo']]) {
   n++;
-  const r = ratio(themes.dark[f], PHOTO[b]);
+  const r = ratio(themes.dark[f], PHOTO[b] ?? themes.dark[b]);
   rows.push(`  look  ${('--' + f).padEnd(14)} on ${b.padEnd(15)} ${r.toFixed(2).padStart(5)}:1 (needs ${min}) ${use}`);
   if (r < min) fails.push(`look: --${f} on the ${b} is ${r.toFixed(2)}:1, needs ${min}:1 (${use})`);
 }

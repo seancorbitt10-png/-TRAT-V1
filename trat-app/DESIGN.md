@@ -40,6 +40,7 @@ Google Sans Flex, one variable font, bundled (free license). Weights 430 for tex
 ## Background
 The mountain lines are the default. Settings also offers Ridges, Purple light and Plain black (`BACKGROUNDS` in `src/lib/background.ts`, drawn in `src/index.css` under `data-bg`) and up to four photos of the user's own.
 - A photo gets as much black over it as its brightest part needs (`shadeFor`), and the panels over it are 84% dark glass. `test-contrast.mjs` checks white, grey and purple words on both.
+- On phones and tablets the logo, bell, calendar and menu stand straight on the background, with no bar or strip behind them, whichever look is on. They stay clear by themselves: the buttons are dark, and the logo has a soft dark edge.
 - Photos belong to the user alone: the database gives them to nobody else, they are made small and lose their location data in the browser, and signing out clears them from the device.
 
 ## Moving cards
