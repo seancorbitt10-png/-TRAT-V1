@@ -2,6 +2,9 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 27, 2026 (See details)
+- Every box on the Businesses page has a purple "See details" button under the price, so it is plain that it can be pressed. The whole box still opens the details.
+
 ## Dec 27, 2026 (The message bar says what unlocks it)
 - Before the first business, pressing the message bar, its file button, microphone or Send opens "Start a business to unlock the agent" with a button to Businesses. Before, all four did nothing and said nothing.
 - Small windows (this one, the bell, the calendar, the account menu) now take the keyboard's focus when they open, so Tab goes straight to what is in them.

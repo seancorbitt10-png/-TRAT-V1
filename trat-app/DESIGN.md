@@ -27,7 +27,7 @@ Google Sans Flex, one variable font, bundled (free license). Weights 430 for tex
 
 ## Parts
 - `.panel` a section of glass with a thin edge that is brightest at its top corners. `.card` a smaller one that can be pressed, `.is-on` with the purple ring. `.tile` a quiet box inside a panel. `.pop` a pop-up.
-- `.btn` with `-primary`, `-quiet`, `-danger`, `-lg`. One primary to a section. `.pill` round outlined buttons in the header. `.seg` choose one of a few, `.field`, `.tag`.
+- `.btn` with `-primary`, `-quiet`, `-danger`, `-lg`. One primary to a section, except the boxes on the Businesses page: each has its own "See details", drawn inside the one link that is the whole box. `.pill` round outlined buttons in the header. `.seg` choose one of a few, `.field`, `.tag`.
 - `.chat-tool` and `.send` in the message bar.
 - React: `PageHead` (every page starts with it: title, bell and date), `Panel`, `Empty`, `Notice`, `Loading`, `SwitchRow` in `ui.tsx`; `PerfChart`, `ChartTypes`, `RangeBar`; `Popover`, `Month`; `PublicShell` for pages without a sign-in. Icons drawn from the picture are in `glyphs.tsx`, the rest are Lucide.
 
