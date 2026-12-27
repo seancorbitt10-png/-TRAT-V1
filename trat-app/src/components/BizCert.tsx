@@ -4,7 +4,8 @@ import { DESK_PROFILES } from '../lib/desk';
 import { businessFee } from '../lib/pricing';
 import { iconFor } from './icons';
 
-/** One business on offer: who it serves and what it costs to run, on the same small pane as the cards on the dashboard. */
+/** One business on offer: who it serves and what it costs to run, on the same small pane as the cards on the dashboard.
+ *  The whole box is one link. The button in it is only drawn, so a screen reader and the Tab key meet each box once. */
 export function BizCert({ b, running = 0, to }: { b: Business; running?: number; to?: string }) {
   const Icon = iconFor(b.icon);
   const fee = businessFee(b.id);
@@ -20,6 +21,7 @@ export function BizCert({ b, running = 0, to }: { b: Business; running?: number;
         {fee !== null && <p className="m-0"><span className="num text-[27px] leading-none">${fee}</span> <span className="text-muted">a month</span></p>}
         {held ? <span className="tag">In legal review</span> : running > 0 ? <span className="tag tag-pos">{running === 1 ? 'You run this' : `You run ${running}`}</span> : null}
       </div>
+      <span className="btn btn-primary mt-5 w-full">See details</span>
     </Link>
   );
 }

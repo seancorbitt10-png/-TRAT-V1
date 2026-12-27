@@ -25,6 +25,42 @@ test('home before the first business offers one thing to do', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Businesses' })).toBeVisible();
 });
 
+test('every business box has a See details button and opens its page', async ({ page, isMobile }) => {
+  await page.goto('/#/businesses');
+  const boxes = page.locator('main a.biz-card');
+  await expect(boxes).toHaveCount(6);
+  await expect(page.locator('main').getByRole('link', { name: /See details$/ })).toHaveCount(6);
+  await expect(boxes.locator('a, button, [role=button], [tabindex]')).toHaveCount(0); // one control to a box
+  const at = await boxes.evaluateAll((all) => all.map((a) => {
+    const box = a.getBoundingClientRect();
+    const see = [...a.querySelectorAll('.btn-primary')].map((x) => x.getBoundingClientRect());
+    const price = a.querySelector('.num')!.getBoundingClientRect();
+    return { row: Math.round(box.top), n: see.length, top: Math.round(see[0].top), high: see[0].height, under: see[0].top >= price.bottom, inside: see[0].left >= box.left && see[0].right <= box.right && see[0].bottom <= box.bottom };
+  }));
+  for (const x of at) {
+    expect(x).toMatchObject({ n: 1, under: true, inside: true });
+    expect(x.high).toBeGreaterThanOrEqual(44);
+    // Boxes that stand beside each other have their buttons on one line.
+    expect(at.filter((y) => y.row === x.row).every((y) => y.top === x.top)).toBe(true);
+  }
+  for (const [name, path] of [['Commercial roofing', 'commercial-roofing'], ['Fast replies for med spas', 'med-spa-replies']]) {
+    const see = boxes.filter({ hasText: name }).getByText('See details', { exact: true });
+    await (isMobile ? see.tap() : see.click());
+    await expect(page).toHaveURL(new RegExp(`#/businesses/${path}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+    await page.goBack();
+  }
+  // The rest of the box, and the keyboard, open it too.
+  await boxes.first().locator('h3').click();
+  await expect(page).toHaveURL(/#\/businesses\/.+/);
+  await page.goBack();
+  await boxes.first().focus();
+  await page.keyboard.press('Tab');
+  await expect(boxes.nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/businesses\/.+/);
+});
+
 test('a business page says what it costs and starts it', async ({ page }) => {
   await page.goto(BIZ);
   await expect(page.getByText('$60', { exact: true })).toBeVisible();

@@ -521,6 +521,11 @@ input[type='date'] {
   border-color: var(--fg);
   transform: translateY(-2px);
 }
+/* The button drawn in a business box lights up with the whole box, because pressing anywhere opens it. */
+.biz-card:hover .btn-primary {
+  background: radial-gradient(90% 120% at 50% 50%, #5216c0 0%, #5a1bd0 55%, #7230ea 100%);
+  border-color: #b47aff;
+}
 .card.is-on.biz-card:hover {
   border-color: #c08bff;
 }
