@@ -1,7 +1,7 @@
 // The photos a person adds as backgrounds. Each is made smaller in the browser, which also drops the place and camera
 // details a phone writes into it, and is kept on this device under the person's own id. When the database has the
 // user_photos table (supabase/schema.sql), it is saved to their account too, where only they can read it.
-import { cellsOf, cleanPhoto, PHOTO_CHARS, PHOTO_FILE_BYTES, PHOTO_ID, shadeFor, type Photo } from './background';
+import { cellsOf, cleanPhoto, meanColor, PHOTO_CHARS, PHOTO_FILE_BYTES, PHOTO_ID, shadeFor, topStrip, type Photo } from './background';
 import { restHead, REST_URL } from './auth';
 
 const DB = 'trat.photos';
@@ -89,6 +89,20 @@ export function jpegUnder(c: HTMLCanvasElement, max: number, from = 0.82): strin
     if (d.startsWith('data:image/jpeg') && d.length <= max) return d;
   }
   return null;
+}
+
+/** The colour a photo shows at the upper edge of this screen, or null when it can't be read. */
+export async function topColor(p: Photo): Promise<string | null> {
+  const img = new Image();
+  img.src = p.image;
+  try { await img.decode(); } catch { return null; }
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 2;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(img, ...topStrip(img.naturalWidth, img.naturalHeight, innerWidth, innerHeight), 0, 0, 32, 2);
+  return meanColor(g.getImageData(0, 0, 32, 2).data, p.shade);
 }
 
 export async function makePhoto(f: File): Promise<Photo | { error: string }> {

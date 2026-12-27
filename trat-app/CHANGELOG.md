@@ -2,6 +2,10 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 27, 2026 (Background behind the logo)
+- On phones and tablets the background now runs to the top of the page, behind the logo, bell, calendar and menu. The dark bar a photo used to get there is gone; the logo has a soft dark edge of its own instead, so it stays clear on a light photo.
+- Browsers that let a page colour their own bar get the colour of the background's upper edge instead of black.
+
 ## Dec 27, 2026 (See details)
 - Every box on the Businesses page has a purple "See details" button under the price, so it is plain that it can be pressed. The whole box still opens the details.
 

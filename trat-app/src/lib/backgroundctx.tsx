@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useApp } from './store';
 import { useAuth } from './authctx';
-import { DEFAULT_BACKGROUND, MAX_PHOTOS, photoIdOf } from './background';
-import { clearLocal, dropLocal, dropRemotePhoto, keepLocal, localPhotos, makePhoto, remoteIds, remotePhoto, saveRemotePhoto, type Kept } from './photos';
+import { BACKGROUNDS, DEFAULT_BACKGROUND, MAX_PHOTOS, photoIdOf } from './background';
+import { clearLocal, dropLocal, dropRemotePhoto, keepLocal, localPhotos, makePhoto, remoteIds, remotePhoto, saveRemotePhoto, topColor, type Kept } from './photos';
 
 interface Ctx {
   photos: Kept[];
@@ -15,6 +15,8 @@ interface Ctx {
   remove: (id: string) => Promise<string>;
   /** What the app's outermost element needs to draw the chosen background. */
   look: { 'data-bg': string; style?: CSSProperties };
+  /** The photo that is on now, if it is one. */
+  photo: Kept | undefined;
   /** Signs out and takes everything of this person's off the device. */
   leave: () => Promise<void>;
 }
@@ -109,8 +111,25 @@ export function BackgroundProvider({ children }: { children: ReactNode }) {
     const s = `rgba(0, 0, 0, ${photo.shade})`;
     return { 'data-bg': 'photo', style: { backgroundImage: `linear-gradient(${s}, ${s}), url("${photo.image}")` } };
   }, [want, photo, state.background]);
-  const value = useMemo(() => ({ photos, missing: !!want && !photo && ready, place, add, remove, look, leave }), [photos, want, photo, ready, place, add, remove, look, leave]);
+  const value = useMemo(() => ({ photos, missing: !!want && !photo && ready, place, add, remove, look, photo, leave }), [photos, want, photo, ready, place, add, remove, look, leave]);
   return <BgCtx.Provider value={value}>{children}</BgCtx.Provider>;
+}
+/** Colours the phone browser's own bar like the upper edge of the background, where the browser takes a colour for it. */
+export function useTopColor() {
+  const { look, photo } = useBackground();
+  const id = look['data-bg'];
+  useEffect(() => {
+    const m = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!m) return;
+    let off = false;
+    const paint = () => {
+      if (!photo) { m.content = BACKGROUNDS.find((b) => b.id === id)?.top ?? '#000000'; return; }
+      void topColor(photo).then((c) => { if (!off && c) m.content = c; });
+    };
+    paint();
+    window.addEventListener('resize', paint);
+    return () => { off = true; window.removeEventListener('resize', paint); m.content = '#000000'; };
+  }, [id, photo]);
 }
 export function useBackground() {
   const c = useContext(BgCtx);

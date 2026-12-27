@@ -60,5 +60,7 @@ export default defineConfig({
   // Without modern targets, the CSS optimizer keeps only -webkit-backdrop-filter, which Chrome ignores,
   // and the glass panels lose their blur.
   css: { lightningcss: { targets: { chrome: 120 << 16, safari: (18 << 16) | (2 << 8), firefox: 125 << 16, edge: 120 << 16 } } },
+  // The browser tests build a practice copy into .practice while `vite` runs, which must not reload the open pages.
+  server: { watch: { ignored: ['**/.practice/**', '**/dist/**'] } },
   build: { assetsInlineLimit: 100_000_000, cssTarget: 'chrome120' },
 });

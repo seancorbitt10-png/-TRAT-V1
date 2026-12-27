@@ -1,7 +1,7 @@
 // The background picker: what may be saved, how dark a photo gets, and who may see it. Run: node scripts/test-background.mjs
 // The browser side (adding, removing, signing out) is in e2e/signed-in.spec.ts.
 import { readFileSync } from 'node:fs';
-import { BACKGROUNDS, BRIGHTEST, cellsOf, cleanBackground, cleanPhoto, DEFAULT_BACKGROUND, MAX_PHOTOS, PHOTO_CHARS, photoIdOf, shadeFor } from '../src/lib/background.ts';
+import { BACKGROUNDS, BRIGHTEST, cellsOf, cleanBackground, cleanPhoto, DEFAULT_BACKGROUND, MAX_PHOTOS, meanColor, PHOTO_CHARS, photoIdOf, shadeFor, topStrip } from '../src/lib/background.ts';
 let n = 0;
 const fails = [];
 const ok = (c, m) => { n++; if (!c) fails.push(m); };
@@ -16,6 +16,13 @@ for (const v of [undefined, null, 5, {}, '', 'red', 'photo:', 'photo:../../x', '
 for (let v = 0; v <= 255; v += 5) ok(v * (1 - shadeFor([10, v, 3])) <= BRIGHTEST + 1e-9, `brightness ${v} is shaded enough`);
 ok(shadeFor([255]) > shadeFor([120]) && shadeFor([]) === shadeFor([0]) && shadeFor([NaN]) === shadeFor([0]) && shadeFor([0]) > 0, 'a bright photo gets more shade than a dark one, and every photo gets some');
 ok(String(cellsOf([1, 9, 3, 255, 200, 4, 5, 255])) === '9,200', 'the brightest channel of each pixel counts');
+
+// The colour for the phone browser's own bar: the strip of the photo that really shows at the top, under its shade.
+ok(String(topStrip(1000, 2000, 500, 1000)) === '0,0,1000,60', 'a photo of the same shape shows its whole upper edge');
+ok(String(topStrip(3000, 1000, 500, 1000)) === '1250,0,500,30', 'a wide photo on a phone shows the middle of its upper edge');
+ok(String(topStrip(1000, 3000, 1000, 1000)) === '0,1000,1000,30', 'a tall photo on a wide screen starts further down');
+ok(meanColor([255, 255, 255, 255, 255, 255, 255, 255], 0.7) === '#4d4d4d' && meanColor([200, 0, 0, 255, 0, 100, 0, 255], 0) === '#643200' && meanColor([], 0.5) === '#000000', 'the average colour, shaded');
+ok(BACKGROUNDS.every((b) => /^#[0-9a-f]{6}$/.test(b.top)), 'every built-in look has a colour for the bar');
 
 const good = { id: 'abcd1234ef', image: 'data:image/jpeg;base64,/9j/4AAQ', shade: 0.5 };
 ok(JSON.stringify(cleanPhoto({ ...good, extra: 1 })) === JSON.stringify(good), 'a saved photo comes back as it was');
