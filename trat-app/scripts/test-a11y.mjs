@@ -60,7 +60,8 @@ ok(layout.includes('useOnline()') && layout.includes("You're offline."), 'offlin
 ok(layout.includes('Everything is paused, so the AI is off'), 'AI paused banner');
 ok(/key === 'Escape'/.test(layout) && layout.includes('aria-modal="true"'), 'mobile menu closes with Escape and is a modal');
 const bottom = read('src/components/BottomChat.tsx');
-ok(bottom.includes('const off = state.paused || !online') && bottom.includes('disabled={!bizId || off}') && bottom.includes('disabled={!bizId || busy || off || !!reading}'), 'chat bar is off while paused or offline, and says why');
+ok(bottom.includes('const off = state.paused || !online') && (bottom.match(/disabled=\{off\}/g) ?? []).length === 2 && bottom.includes('disabled={off || !!reading}') && bottom.includes('disabled={busy || off || !!reading}'), 'chat bar is off while paused or offline, and says why');
+ok(bottom.includes("'Start a business to unlock the agent'") && bottom.includes('const locked = !bizId && !off') && bottom.includes('onClick={locked ? unlock : undefined}'), 'before the first business the chat bar can be pressed and says what unlocks it');
 ok(read('src/lib/useAgent.ts').includes('if (!isOnline()) return say('), 'no AI call is attempted offline');
 ok(read('src/pages/Run.tsx').includes('not found') || /couldn.t find|isn.t running/i.test(read('src/pages/Run.tsx')), 'run page has a not-found state');
 

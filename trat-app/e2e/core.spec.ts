@@ -58,6 +58,73 @@ test('the bell and the calendar open', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+const LOCKED = 'Start a business to unlock the agent';
+const BAR = [/^Message your agent/, 'Add a file or picture', 'Speak your message', 'Send message'];
+test('before the first business every part of the message bar says what unlocks it', async ({ page, isMobile }) => {
+  const pop = page.getByRole('dialog', { name: LOCKED });
+  for (const name of BAR) {
+    const b = page.getByRole('form', { name: 'Message your agent' }).getByRole('button', { name });
+    // By pointer or finger, closed by pressing elsewhere.
+    await (isMobile ? b.tap() : b.click());
+    await expect(pop.getByRole('heading', { name: LOCKED, exact: true })).toBeVisible();
+    const box = (await pop.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height).toBe(true);
+    await page.locator('main h1').first().click();
+    await expect(pop).toBeHidden();
+    // By keyboard, closed with Escape, which goes back to where the person was.
+    await b.focus();
+    await page.keyboard.press('Enter');
+    await expect(pop).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+    await expect(b).toBeFocused();
+  }
+  await noSideways(page);
+});
+
+test('the pop-up leads to the businesses, and starting one unlocks the bar', async ({ page }) => {
+  const pop = page.getByRole('dialog', { name: LOCKED });
+  await page.getByRole('button', { name: /^Message your agent/ }).focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await expect(pop.getByRole('link', { name: 'See the businesses' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Businesses' })).toBeVisible();
+  await expect(pop).toBeHidden();
+  // On the Businesses page itself the pop-up opens too, and its button closes it.
+  await page.getByRole('button', { name: /^Message your agent/ }).click();
+  await pop.getByRole('link', { name: 'See the businesses' }).click();
+  await expect(pop).toBeHidden();
+  await page.goto(BIZ);
+  await page.getByRole('button', { name: 'Start this business' }).click();
+  await expect(page).toHaveURL(/#\/run\//);
+  const line = page.getByRole('textbox', { name: /^Message your agent about/ });
+  await line.click();
+  await expect(line).toBeFocused();
+  await expect(pop).toBeHidden();
+  await line.fill('Hello');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('Hi, I am your agent (mocked).').first()).toBeVisible();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add a file or picture' }).click();
+  await chooser;
+  await page.goto('/#/');
+  await expect(page.getByRole('textbox', { name: /^Message your agent about/ })).toBeEnabled();
+});
+
+test('paused and offline keep their own words in the message bar', async ({ page, context }) => {
+  const bar = page.getByRole('form', { name: 'Message your agent' });
+  await context.setOffline(true);
+  await expect(bar.getByPlaceholder("You're offline.", { exact: false })).toBeDisabled();
+  await expect(bar.getByRole('button', { name: 'Send message' })).toBeDisabled();
+  await context.setOffline(false);
+  await expect(bar.getByRole('button', { name: /^Message your agent/ })).toBeVisible();
+  await page.goto('/#/settings');
+  await page.getByRole('switch', { name: /Pause everything/ }).click();
+  await expect(bar.getByPlaceholder('Paused.', { exact: false })).toBeDisabled();
+});
+
 test('the message bar sends a message and a text file to the agent', async ({ page }) => {
   await page.goto(BIZ);
   await page.getByRole('button', { name: 'Start this business' }).click();

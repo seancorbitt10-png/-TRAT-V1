@@ -2,6 +2,10 @@
 
 Newest first. "Open PR" means built and tested on a branch but not merged or live.
 
+## Dec 27, 2026 (The message bar says what unlocks it)
+- Before the first business, pressing the message bar, its file button, microphone or Send opens "Start a business to unlock the agent" with a button to Businesses. Before, all four did nothing and said nothing.
+- Small windows (this one, the bell, the calendar, the account menu) now take the keyboard's focus when they open, so Tab goes straight to what is in them.
+
 ## Dec 26, 2026 (Moving cards, backgrounds, files)
 - **Business cards glide** along under the chart when there are more than fit, like the companies in Apple's Stocks. They stop under the pointer, a finger or the keyboard, and can be switched off in Settings.
 - **Background picker** in Settings: the mountain lines stay the default, with three other looks and up to four photos of the user's own, darkened so words stay readable and visible only to them.
